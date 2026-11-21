@@ -240,13 +240,13 @@ case "${1:-}" in
     # Baris lama `--auto` (bila pernah terpasang) ikut dibersihkan.
     SELF="$SCRIPT_DIR/update.sh"
     WATCH="* * * * * $SELF --watch-once >> $SIGNAL_DIR/cron.log 2>&1"
-    ( crontab -l 2>/dev/null | grep -v 'update.sh --watch-once' | grep -v 'update.sh --auto'
+    ( crontab -l 2>/dev/null | grep -v 'update.sh --watch-once' | grep -v 'update.sh --auto' || true
       echo "$WATCH" ) | crontab -
     echo "Watcher tombol Update terpasang (cek permintaan tiap menit)."
     echo "Tidak ada update terjadwal — update hanya saat tombol diklik."
     ;;
   --disable-button|--uninstall-cron)
-    ( crontab -l 2>/dev/null | grep -v 'update.sh --watch-once' | grep -v 'update.sh --auto' ) | crontab - || true
+    ( crontab -l 2>/dev/null | grep -v 'update.sh --watch-once' | grep -v 'update.sh --auto' || true ) | crontab - || true
     echo "Watcher tombol Update dihapus."
     ;;
   *)
