@@ -15,6 +15,7 @@ class WalletTransaction extends Model
         'compensation' => 'Kompensasi',
         'credit'       => 'Kredit',
         'withdraw'     => 'Penarikan',
+        'boost'        => 'Speed Boost',
     ];
 
     protected $fillable = ['customer_id', 'type', 'amount', 'balance_after', 'invoice_id', 'reference', 'note', 'proof_path', 'created_by'];

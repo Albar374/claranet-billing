@@ -96,6 +96,25 @@
     <span class="text-xs font-semibold px-3 py-2 rounded-xl" style="background:rgba(255,255,255,.2);">Top Up <i class="fas fa-chevron-right text-[10px]"></i></span>
 </a>
 @endif
+{{-- Speed Boost (fitur BOOST) --}}
+@if(\Illuminate\Support\Facades\Route::has('pelanggan.boost') && class_exists(\App\Support\Features\BoostView::class) && \App\Support\Features\BoostView::available())
+@php $__boost = \App\Support\Features\BoostView::activeFor($customer); @endphp
+<a href="{{ route('pelanggan.boost') }}" class="flex items-center justify-between rounded-2xl p-4 text-white" style="background:linear-gradient(90deg,#f97316 0%,#db2777 100%);">
+    <div class="flex items-center gap-3 min-w-0">
+        <div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background:rgba(255,255,255,.2);"><i class="fas fa-bolt text-xl"></i></div>
+        <div class="min-w-0">
+            @if($__boost)
+            <p class="text-sm font-bold truncate">Boost aktif: {{ $__boost->boost?->name ?? 'Speed Boost' }}</p>
+            <p class="text-xs opacity-90">Sisa {{ \App\Support\Features\BoostView::remainingLabel($__boost) }}</p>
+            @else
+            <p class="text-sm font-bold">Speed Boost</p>
+            <p class="text-xs opacity-90">Tambah kecepatan sementara, bayar dari saldo</p>
+            @endif
+        </div>
+    </div>
+    <span class="text-xs font-semibold px-3 py-2 rounded-xl shrink-0" style="background:rgba(255,255,255,.2);">{{ $__boost ? 'Lihat' : 'Boost' }} <i class="fas fa-chevron-right text-[10px]"></i></span>
+</a>
+@endif
 {{-- Poin Pelanggan — gradient inline style supaya pasti apply walau class belum ter-bundle --}}
 <div class="rounded-2xl p-5 text-white" style="background:linear-gradient(90deg,#facc15 0%,#fb923c 100%);">
     <div class="flex items-center justify-between">

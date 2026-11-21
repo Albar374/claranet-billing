@@ -76,6 +76,7 @@ class IntegrasiSettingController extends Controller
             'sales'          => 'nullable|boolean',
             'admin_staf'     => 'nullable|boolean',
             'putus_sesi'     => 'nullable|boolean',
+            'owner'          => 'nullable|boolean',
         ], [], [
             'rate_limit'     => 'batas permintaan',
             'verifikasi_jam' => 'lama verifikasi',
@@ -96,6 +97,7 @@ class IntegrasiSettingController extends Controller
         $data['sales']      = $request->boolean('sales') ? '1' : '0';
         $data['admin_staf'] = $request->boolean('admin_staf') ? '1' : '0';
         $data['putus_sesi'] = $request->boolean('putus_sesi') ? '1' : '0';
+        $data['owner']      = $request->boolean('owner') ? '1' : '0';
 
         $before = [];
         foreach (array_keys($data) as $k) $before[$k] = IntegrasiGateway::setting($k);

@@ -127,6 +127,7 @@
 
     fillBilling();
     fillSupervisor();
+    fillOwner();
     fillModem();
     fillCacti();
     fillGoogle();
@@ -299,6 +300,78 @@
       });
       if (res && res.text) out.appendChild(el("pre.tiny", { text: String(res.text) }));
       W.toast("Laporan terkirim.", "success");
+    }).catch(function (err) {
+      out.classList.remove("dim");
+      out.textContent = err.message;
+      W.toast(err.message, "error");
+    }).then(undo);
+  });
+
+  /* ------------------------------------------------------------- owner */
+
+  var OWNER_KEYS = ["owner.enabled", "owner.numbers", "owner.digest_enabled", "owner.digest_times"];
+
+  function ownerCount() {
+    return String(val("owner.numbers", "")).split(",").filter(function (n) {
+      return n.trim() !== "";
+    }).length;
+  }
+
+  function fillOwner() {
+    var f = qs('[data-form="owner"]');
+    if (!f) return;
+    f.elements["owner.enabled"].checked = isTrue(S.settings["owner.enabled"], false);
+    f.elements["owner.numbers"].value = val("owner.numbers", "");
+    // Bawaan hidup: ringkasan harian ikut menyala begitu mode owner dinyalakan.
+    f.elements["owner.digest_enabled"].checked = isTrue(S.settings["owner.digest_enabled"], true);
+    f.elements["owner.digest_times"].value = val("owner.digest_times", "07:00");
+
+    var badge = qs("[data-owner-state]");
+    if (!badge) return;
+    var on = isTrue(S.settings["owner.enabled"], false);
+    var digest = isTrue(S.settings["owner.digest_enabled"], true);
+    var n = ownerCount();
+    var last = String(val("owner.digest_last_run", "")).trim();
+    var text, ok = false;
+    if (!on) text = "Mode owner nonaktif";
+    else if (n === 0) text = "Belum ada nomor owner";
+    else {
+      ok = true;
+      text = W.fmtNum(n) + " nomor · " + (digest ? "ringkasan " + val("owner.digest_times", "07:00") : "ringkasan harian mati");
+      if (digest && last) {
+        var d = new Date(last);
+        if (!isNaN(d.getTime())) text += " · terakhir " + W.fmtDateTime(d);
+      }
+    }
+    badge.textContent = text;
+    badge.className = "badge " + (ok ? "badge-success" : "badge-outline");
+  }
+
+  var ownerForm = qs('[data-form="owner"]');
+  if (ownerForm) ownerForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var f = e.currentTarget;
+    save(f, collect(f, OWNER_KEYS), "Pengaturan owner disimpan.");
+  });
+
+  var ownerDigestBtn = qs("[data-send-owner-digest]");
+  if (ownerDigestBtn) ownerDigestBtn.addEventListener("click", function (e) {
+    var btn = e.currentTarget;
+    var out = qs("[data-owner-output]");
+    var undo = W.busy(btn, "Mengirim");
+    out.classList.add("dim");
+    out.textContent = "Mengambil data dari billing dan mengirim ringkasan…";
+    W.api("POST", "/api/settings/owner-digest", {}).then(function (res) {
+      out.classList.remove("dim");
+      out.textContent = "";
+      var sent = (res && Number(res.sent)) || 0;
+      out.appendChild(el("div", { text: "Terkirim ke " + W.fmtNum(sent) + " nomor" +
+        (res && res.latency_ms ? " · " + W.fmtNum(res.latency_ms) + " ms" : "") + "." }));
+      ((res && res.numbers) || []).forEach(function (num) {
+        out.appendChild(el("div.tiny.dim", { text: String(num) }));
+      });
+      if (res && res.text) out.appendChild(el("pre.tiny", { text: String(res.text) }));
+      W.toast("Ringkasan owner terkirim.", "success");
     }).catch(function (err) {
       out.classList.remove("dim");
       out.textContent = err.message;

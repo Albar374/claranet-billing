@@ -1,69 +1,85 @@
 <?php
 namespace App\Http\Controllers;
 
-use App\Exports\AddonTemplateExport;
-use App\Exports\ComplaintTypeTemplateExport;
-use App\Exports\RepairTypeTemplateExport;
-use App\Exports\VlanTemplateExport;
-use App\Exports\ZoneTemplateExport;
-use App\Imports\VlanImport;
-use App\Imports\ZoneImport;
-use App\Imports\AddonImport;
-use App\Imports\ComplaintTypeImport;
-use App\Imports\RepairTypeImport;
+use App\Support\DataTransfer\Registry;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Log;
+use Maatwebsite\Excel\Concerns\WithMultipleSheets;
 use Maatwebsite\Excel\Facades\Excel;
 
+/**
+ * Pengaturan → Import Data. Jenis data dari App\Support\DataTransfer\Registry (provider Types\*):
+ * Template (xlsx berpetunjuk), Upload (import), Export (data saat ini, kolom = template).
+ * Jenis lama (vlan, zona, addon, jenis-gangguan, jenis-perbaikan) tetap dengan key & importer yang sama.
+ */
 class ImportController extends Controller
 {
-    private const TYPES = [
-        'vlan'           => ['label' => 'VLAN',            'class' => VlanImport::class],
-        'zona'           => ['label' => 'Zona',             'class' => ZoneImport::class],
-        'addon'          => ['label' => 'Addon',            'class' => AddonImport::class],
-        'jenis-gangguan' => ['label' => 'Jenis Gangguan',   'class' => ComplaintTypeImport::class],
-        'jenis-perbaikan'=> ['label' => 'Jenis Perbaikan',  'class' => RepairTypeImport::class],
-    ];
-
     public function index()
     {
-        return view('settings.import');
+        $groups = Registry::grouped();
+        $counts = [];
+        foreach (Registry::all() as $key => $t) {
+            $counts[$key] = Registry::count($t);
+        }
+        return view('settings.import', compact('groups', 'counts'));
     }
 
     public function downloadTemplate(string $type)
     {
-        // Tipe yang punya Excel template (bertabel, dengan instruction sheet)
-        $excelTemplates = [
-            'vlan'            => [new VlanTemplateExport(),           'template-vlan.xlsx'],
-            'zona'            => [new ZoneTemplateExport(),           'template-zona.xlsx'],
-            'jenis-gangguan'  => [new ComplaintTypeTemplateExport(),  'template-jenis-gangguan.xlsx'],
-            'jenis-perbaikan' => [new RepairTypeTemplateExport(),     'template-jenis-perbaikan.xlsx'],
-            'addon'           => [new AddonTemplateExport(),          'template-addon.xlsx'],
-        ];
-        abort_unless(isset($excelTemplates[$type]), 404);
+        $t = Registry::get($type);
+        abort_unless($t && isset($t['template']) && is_callable($t['template']), 404);
 
-        [$export, $filename] = $excelTemplates[$type];
-        return Excel::download($export, $filename);
+        return Excel::download(($t['template'])(), "template-{$type}.xlsx");
+    }
+
+    public function export(string $type)
+    {
+        $t = Registry::get($type);
+        abort_unless($t && isset($t['export']) && is_callable($t['export']), 404);
+
+        @ini_set('memory_limit', '512M');
+        @set_time_limit(300);
+
+        return Excel::download(($t['export'])(), "data-{$type}-" . now()->format('Ymd-His') . '.xlsx');
     }
 
     public function import(Request $request, string $type)
     {
-        abort_unless(isset(self::TYPES[$type]), 404);
+        $t = Registry::get($type);
+        abort_unless($t && !empty($t['import']) && class_exists($t['import']), 404);
 
         $request->validate([
             'file' => 'required|file|mimes:xlsx,xls,csv|max:10240',
         ], ['file.required' => 'Pilih file terlebih dahulu.']);
 
-        $class    = self::TYPES[$type]['class'];
-        $label    = self::TYPES[$type]['label'];
-        $importer = new $class();
-        Excel::import($importer, $request->file('file'));
+        @set_time_limit(300);
 
-        $msg = "{$label}: {$importer->imported} data berhasil diimport";
-        if ($importer->skipped > 0) $msg .= ", {$importer->skipped} dilewati";
+        $label    = $t['label'];
+        $class    = $t['import'];
+        $importer = new $class();
+
+        try {
+            // Hanya sheet PERTAMA yang diimport — sheet Petunjuk / referensi di template diabaikan.
+            Excel::import(new class($importer) implements WithMultipleSheets {
+                public function __construct(private object $importer) {}
+                public function sheets(): array { return [0 => $this->importer]; }
+            }, $request->file('file'));
+        } catch (\Throwable $e) {
+            Log::warning("Import {$type} gagal: " . $e->getMessage());
+            return back()->with('import_error', "{$label}: file gagal diproses — " . \Illuminate\Support\Str::limit($e->getMessage(), 300));
+        }
+
+        $imported = (int) ($importer->imported ?? 0);
+        $skipped  = (int) ($importer->skipped ?? 0);
+        $updated  = (int) ($importer->updated ?? 0);
+
+        $msg = "{$label}: {$imported} data berhasil diimport";
+        if ($updated > 0) $msg .= ", {$updated} diperbarui";
+        if ($skipped > 0) $msg .= ", {$skipped} dilewati";
 
         return back()
             ->with('import_success', $msg)
-            ->with('import_errors', $importer->errors);
+            ->with('import_errors', (array) ($importer->errors ?? []));
     }
 
 }

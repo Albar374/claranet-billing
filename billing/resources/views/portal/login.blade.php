@@ -169,6 +169,19 @@
             </form>
         </div>
 
+        {{-- Aplikasi Pelanggan (halaman publik /aplikasi) --}}
+        <a href="{{ route('customer-app.download') }}"
+           class="mt-5 flex items-center gap-3 p-3 rounded-xl border border-purple-200 bg-purple-50 hover:bg-purple-100 transition-colors">
+            <span class="shrink-0 w-10 h-10 rounded-xl bg-purple-600 text-white flex items-center justify-center">
+                <i class="fas fa-mobile-screen-button"></i>
+            </span>
+            <span class="flex-1 text-left">
+                <span class="block text-sm font-semibold text-purple-700">Unduh Aplikasi Pelanggan</span>
+                <span class="block text-xs text-gray-500">Cek tagihan, bayar & lapor gangguan dari HP</span>
+            </span>
+            <i class="fas fa-chevron-right text-purple-400 text-xs"></i>
+        </a>
+
         <div class="mt-5 pt-5 border-t border-gray-100 text-center">
             <a href="{{ route('landing') }}" class="text-sm text-gray-400 hover:text-gray-600 transition-colors">
                 <i class="fas fa-arrow-left mr-1"></i> Kembali ke Beranda

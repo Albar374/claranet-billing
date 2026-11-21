@@ -387,6 +387,11 @@ type waChat struct {
 	// a *customer* conversation can emit any tool name it likes, including
 	// balas_pelanggan, whether or not it was offered.
 	supervisor bool
+	// owner menandai giliran dari nomor owner terdaftar. Diisi hanya oleh
+	// replyOwner, setelah nomor pengirim terbukti ada di owner.numbers; giliran
+	// owner hanya boleh menjalankan alat owner, dan alat owner tidak pernah
+	// jalan di giliran lain. Lihat runOwnerToolCall.
+	owner bool
 }
 
 // phoneResolver turns a chat address into a telephone number. wa.Manager
@@ -878,6 +883,20 @@ func (e *Engine) chatWithTools(ctx context.Context, bc *billing.Client, req ai.C
 // ditempel di setiap cabang dan satu cabang baru akan mudah terlupa.
 func (e *Engine) runToolCall(ctx context.Context, bc *billing.Client, call ai.ToolCall, binder *customerBinder, ch waChat, sender string) (balasanAlat ai.Message) {
 	name := strings.TrimSpace(call.Function.Name)
+	// Giliran owner dilayani seluruhnya di jalurnya sendiri, sebelum cabang
+	// mana pun di bawah: owner hanya punya alat owner, dan nama lain apa pun
+	// (alat pelanggan, petugas, supervisor) ditolak di sana, bukan dicoba.
+	if ch.owner {
+		return e.runOwnerToolCall(ctx, bc, call, ch, sender)
+	}
+	// Sebaliknya, alat owner tidak pernah jalan di giliran yang bukan owner,
+	// ditawarkan atau tidak: model di percakapan pelanggan bisa menyebut nama
+	// apa pun, dan ringkasan keuangan semua perusahaan bukan untuk pelanggan.
+	if billing.OwnerTool(name) {
+		e.log.Warn("bot: alat owner diminta di luar percakapan owner", "tool", name, "chat", ch.jid)
+		return ai.Message{Role: "tool", ToolCallID: callID(call), Name: name,
+			Content: `{"error":"Alat ini hanya untuk owner."}`}
+	}
 	args := binder.bind(name, json.RawMessage(strings.TrimSpace(call.Function.Arguments)))
 
 	if name == verifyToolName {
@@ -1336,6 +1355,7 @@ var leakyToolNames = func() []string {
 	}
 	tambah(billing.AllowedToolNames()...)
 	tambah(billing.SupervisorToolNames()...)
+	tambah(billing.OwnerToolNames()...)
 	for _, peran := range []string{billing.RoleTechnician, billing.RoleHelpdesk, billing.RoleSales, billing.RoleAdminStaf} {
 		tambah(billing.StaffToolNames(peran)...)
 	}

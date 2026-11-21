@@ -175,6 +175,7 @@ func (s *Scheduler) tick(ctx context.Context) {
 	s.safely("due-schedules", func() { s.runDueSchedules(ctx) })
 	s.safely("due-reports", func() { s.runDueReports(ctx) })
 	s.safely("supervisor-digest", func() { s.runDueDigest(ctx) })
+	s.safely("owner-digest", func() { s.runDueOwnerDigest(ctx) })
 	s.safely("knowledge", func() { s.runDueLearning(ctx) })
 	s.safely("cek-isolir", func() { s.runDueIsolir(ctx) })
 	s.safely("maintenance-recheck", func() { s.runMaintenanceRecheck(ctx) })

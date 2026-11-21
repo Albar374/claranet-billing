@@ -42,6 +42,7 @@ class IntegrasiMyAsistantModule extends SettingsPage
             Field::make('helpdesk', 'Izinkan peran helpdesk')->type('toggle'),
             Field::make('sales', 'Izinkan peran sales')->type('toggle'),
             Field::make('admin_staf', 'Izinkan peran admin kantor')->type('toggle'),
+            Field::make('owner', 'Izinkan peran owner (ringkasan bisnis & analitik)')->type('toggle'),
             Field::make('putus_sesi', 'Izinkan bot memutus sesi PPPoE')->type('toggle'),
         ];
     }

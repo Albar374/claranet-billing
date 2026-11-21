@@ -206,6 +206,14 @@
                     </label>
 
                     <label class="flex items-start gap-3 p-3 rounded-lg border border-gray-100 bg-gray-50">
+                        <input type="checkbox" name="owner" value="1" class="mt-0.5 rounded border-gray-300 text-indigo-600" {{ ($settings['owner'] ?? '0') === '1' ? 'checked' : '' }} {{ $dis }}>
+                        <span>
+                            <span class="block text-sm font-medium text-gray-800">Izinkan peran owner (ringkasan bisnis &amp; analitik)</span>
+                            <span class="block text-xs text-gray-500">Nomor owner di MyAsistant boleh menanyakan pemasukan, tagihan terbit, tunggakan dan pelanggan dengan tunggakan terbesar, jumlah pelanggan aktif/isolir/baru/berhenti, kondisi jaringan dan tiket, serta risiko churn dan proyeksi pendapatan — untuk semua perusahaan sekaligus (per perusahaan + total). Hanya baca, tidak ada alat yang mengubah data. Ini membuka angka keuangan perusahaan ke WhatsApp, jadi daftarkan hanya nomor pemilik. Bila dimatikan, peran owner ditolak 403.</span>
+                        </span>
+                    </label>
+
+                    <label class="flex items-start gap-3 p-3 rounded-lg border border-gray-100 bg-gray-50">
                         <input type="checkbox" name="putus_sesi" value="1" class="mt-0.5 rounded border-gray-300 text-indigo-600" {{ ($settings['putus_sesi'] ?? '1') === '1' ? 'checked' : '' }} {{ $dis }}>
                         <span>
                             <span class="block text-sm font-medium text-gray-800">Izinkan bot memutus sesi PPPoE (segarkan sesi)</span>

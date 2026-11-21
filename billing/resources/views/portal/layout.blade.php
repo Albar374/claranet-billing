@@ -33,6 +33,10 @@
         ['route' => 'pelanggan.device',    'icon' => 'fas fa-network-wired',  'label' => 'Perangkat', 'labelDesktop' => 'Perangkat'],
         ['route' => 'pelanggan.profile',   'icon' => 'fas fa-user',           'label' => 'Profil',    'labelDesktop' => 'Profil Saya'],
     ];
+    // SPEED BOOST: menu sidebar desktop saja (bottom nav mobile tetap 5 item; di mobile lewat kartu dashboard).
+    if (\Illuminate\Support\Facades\Route::has('pelanggan.boost') && class_exists(\App\Support\Features\BoostView::class) && \App\Support\Features\BoostView::available()) {
+        array_splice($navItems, 4, 0, [['route' => 'pelanggan.boost', 'icon' => 'fas fa-bolt', 'label' => 'Boost', 'labelDesktop' => 'Speed Boost', 'desktopOnly' => true]]);
+    }
 @endphp
 
 {{-- Top Navbar --}}
@@ -181,6 +185,7 @@
 <nav class="sm:hidden fixed bottom-0 inset-x-0 bg-white border-t border-gray-200 z-50 safe-pb-mobile shadow-[0_-2px_8px_rgba(0,0,0,0.04)]">
     <div class="flex">
         @foreach($navItems as $nav)
+        @continue(!empty($nav['desktopOnly']))
         @php $active = $current === $nav['route']; @endphp
         <a href="{{ route($nav['route']) }}"
            class="flex-1 flex flex-col items-center justify-center py-3 gap-1 font-medium transition-colors min-w-0 active:bg-purple-50

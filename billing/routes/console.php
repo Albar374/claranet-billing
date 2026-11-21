@@ -544,5 +544,7 @@ Schedule::command('survey:nps')->monthlyOn(5, '10:00')->timezone('Asia/Jakarta')
 Schedule::command('wallet:autopay')->dailyAt('07:00')->timezone('Asia/Jakarta')->name('wallet-autopay')->withoutOverlapping();
 /* PROMO: reward referral tertunda + potong kredit promo ke invoice belum lunas — harian 07:30 */
 Schedule::command('promo:process')->dailyAt('07:30')->timezone('Asia/Jakarta')->name('promo-process')->withoutOverlapping();
+/* SPEED BOOST: kembalikan kecepatan ke paket untuk boost yang sudah habis — tiap menit */
+Schedule::command('boost:expire')->everyMinute()->name('boost-expire')->withoutOverlapping(10);
 /* UPGRADE: mulai cuti berlangganan terjadwal & aktifkan kembali yang masa cutinya selesai — harian 00:20 */
 Schedule::command('subscription:resume-holds')->dailyAt('00:20')->timezone('Asia/Jakarta')->name('subscription-resume-holds')->withoutOverlapping();

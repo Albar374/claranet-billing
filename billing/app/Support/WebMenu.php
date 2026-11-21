@@ -111,6 +111,7 @@ class WebMenu
                 ['route' => 'kemitraan.transaksi',    'icon' => 'fa-money-bill-wave',     'label' => 'Transaksi'],
                 ['route' => 'invoices.titip-bayar',   'icon' => 'fa-hand-holding-dollar', 'label' => 'Titip Bayar'],
                 ['route' => 'saldo.index',            'icon' => 'fa-wallet',              'label' => 'Saldo Pelanggan'],
+                ['route' => 'boosts.index',           'match' => 'boosts.*', 'icon' => 'fa-bolt', 'label' => 'Speed Boost'], // SPEED BOOST
             ]],
             ['section' => 'FINANCE', 'items' => [
                 ['route' => 'finance.index',              'icon' => 'fa-chart-pie',           'label' => 'Dashboard Finance'],
@@ -277,6 +278,8 @@ class WebMenu
                 ['route' => 'inventory-units.index',        'icon' => 'fa-ruler',               'label' => 'Satuan Barang'],
             ]],
             ['section' => 'LAPORAN', 'items' => [
+                // ANALITIK BISNIS: prediksi churn & proyeksi pendapatan
+                ['route' => 'analytics.index',         'icon' => 'fa-chart-line',          'label' => 'Analitik Bisnis'],
                 ['route' => 'reports.index',           'icon' => 'fa-coins',               'label' => 'Laporan Pendapatan'],
                 ['route' => 'reports.invoices',        'icon' => 'fa-receipt',             'label' => 'Laporan Invoice'],
                 ['route' => 'reports.titip-bayar',     'icon' => 'fa-hand-holding-dollar', 'label' => 'Laporan Titip Bayar'],

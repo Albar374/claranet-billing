@@ -42,6 +42,10 @@ class IntegrasiController extends Controller
         if ($this->isSupervisor($request)) {
             return response()->json($this->gateway->supervisorDefinitions());
         }
+        // Peran owner: ringkasan bisnis & analitik semua perusahaan, baca-saja.
+        if ($this->isOwner($request)) {
+            return response()->json($this->gateway->ownerDefinitions());
+        }
         if ($peran = $this->staffRole($request)) {
             return response()->json($this->gateway->roleDefinitions($peran));
         }
@@ -57,6 +61,16 @@ class IntegrasiController extends Controller
     private function isSupervisor(Request $request): bool
     {
         return strtolower(trim((string) $request->header('X-Peran', ''))) === IntegrasiGateway::ROLE_SUPERVISOR;
+    }
+
+    /**
+     * Permintaan ini mengaku sebagai owner? Pagar yang sama dengan supervisor:
+     * header hanya MEMILIH peran, daftar alatnya tetap dibatasi
+     * IntegrasiGateway::OWNER_TOOLS plus saklar `owner` di Pengaturan.
+     */
+    private function isOwner(Request $request): bool
+    {
+        return strtolower(trim((string) $request->header('X-Peran', ''))) === IntegrasiGateway::ROLE_OWNER;
     }
 
     /** Permintaan ini mengaku sebagai teknisi lapangan? Pagar yang sama dengan supervisor. */
@@ -90,8 +104,15 @@ class IntegrasiController extends Controller
         $name = trim($name);
 
         $supervisor = $this->isSupervisor($request);
+        $owner      = $this->isOwner($request);
         $peran      = $this->staffRole($request);
-        if ($supervisor) {
+        if ($owner) {
+            if (!IntegrasiGateway::isAllowedForOwner($name)) {
+                return $this->error(403, IntegrasiGateway::ownerEnabled()
+                    ? "Alat '{$name}' tidak diizinkan untuk peran owner."
+                    : 'Peran owner belum diaktifkan di Pengaturan › Integrasi.');
+            }
+        } elseif ($supervisor) {
             if (!IntegrasiGateway::isAllowedForSupervisor($name)) {
                 return $this->error(403, IntegrasiGateway::supervisorEnabled()
                     ? "Alat '{$name}' tidak diizinkan untuk peran supervisor."
@@ -131,6 +152,18 @@ class IntegrasiController extends Controller
             // Supervisor bukan pelanggan: tidak ada akun yang dicocokkan, dan
             // alatnya tidak berlingkup pelanggan. X-Pengirim tetap wajib di atas
             // supaya tercatat SIAPA yang bertanya.
+            // Owner juga bukan pelanggan, dan semua alatnya baca-saja serta
+            // membaca semua perusahaan; X-Pengirim tetap wajib untuk jejak.
+            if ($owner) {
+                $run = $this->gateway->executeForOwner($name, $args, $sender);
+                return response()->json([
+                    'ok'          => !isset($run['result']['error']),
+                    'name'        => $name,
+                    'company'     => null,
+                    'customer_id' => null,
+                    'result'      => $run['result'],
+                ], 200);
+            }
             if ($supervisor) {
                 // Nomor pengirim diteruskan: alat buat_tiket mencatat supervisor mana
                 // yang meminta, dan itu harus bisa ditelusuri setelahnya.

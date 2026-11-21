@@ -257,7 +257,36 @@ const (
 	RoleSales      = "sales"
 	RoleAdminStaf  = "admin"
 	RoleHelpdesk   = "helpdesk"
+	// RoleOwner adalah pemilik usaha: ringkasan bisnis, tunggakan, kondisi
+	// jaringan, dan analitik SEMUA perusahaan, baca-saja. Sengaja tidak lewat
+	// NormalizeStaffRole — owner bukan petugas, dan nilai peran petugas yang
+	// rusak tidak boleh pernah berubah menjadi owner.
+	RoleOwner      = "owner"
 )
+
+// ownerTools adalah alat billing untuk peran owner. Keempatnya MEMBACA; tidak
+// ada satu pun alat tulis, dan itu keputusan, bukan kelalaian: owner yang
+// ingin mengubah sesuatu punya dashboard billing, tempat ada jejak auditnya.
+// Gerbang billing memegang salinannya sendiri beserta saklar `owner`.
+var ownerTools = map[string]bool{
+	"ringkasan_bisnis":  true, // pemasukan, tagihan terbit, tunggakan, pelanggan, tiket per periode
+	"tunggakan_teratas": true, // pelanggan dengan tunggakan terbesar
+	"kondisi_jaringan":  true, // ringkasan MikroTik + OLT + tiket
+	"analitik_bisnis":   true, // risiko churn + proyeksi pendapatan
+}
+
+// OwnerTool melaporkan apakah satu alat boleh dipanggil atas nama owner.
+func OwnerTool(name string) bool { return ownerTools[strings.TrimSpace(name)] }
+
+// OwnerToolNames mendaftar set itu, untuk halaman pengaturan dan uji.
+func OwnerToolNames() []string {
+	out := make([]string, 0, len(ownerTools))
+	for n := range ownerTools {
+		out = append(out, n)
+	}
+	sort.Strings(out)
+	return out
+}
 
 // supervisorWriteTools adalah bagian dari daftar supervisor yang MENULIS ke
 // billing. Dipisah sebagai daftar tersendiri supaya aturan "alat supervisor
@@ -824,6 +853,27 @@ func (c *Client) StaffToolsFor(ctx context.Context, role string) ([]ai.Tool, err
 	return c.filterTools(data, func(name string) bool { return StaffTool(peran, name) })
 }
 
+// OwnerTools mengambil katalog yang billing tawarkan untuk peran owner, lalu
+// menyaringnya lewat daftar izin owner di sisi ini. Definisi dan kata-katanya
+// tetap milik billing (satu tempat), sama seperti peran petugas. Billing yang
+// saklar `owner`-nya mati menjawab 403, dan itu sampai ke sini sebagai galat:
+// pemanggil lalu tidak menawarkan alat apa pun.
+func (c *Client) OwnerTools(ctx context.Context) ([]ai.Tool, error) {
+	data, _, err := c.doWith(ctx, http.MethodGet, "/api/integrasi/tools", nil, map[string]string{"X-Peran": RoleOwner})
+	if err != nil {
+		return nil, err
+	}
+	return c.filterTools(data, OwnerTool)
+}
+
+// ExecuteOwner menjalankan satu alat owner. Pintu masuk tersendiri, dengan
+// alasan yang sama seperti ExecuteSupervisor: tidak ada jalur yang melayani
+// pelanggan bisa mencapainya hanya dengan mengganti satu argumen. sender
+// adalah nomor owner sendiri, untuk log audit billing.
+func (c *Client) ExecuteOwner(ctx context.Context, sender, name string, args json.RawMessage) (json.RawMessage, error) {
+	return c.execute(ctx, sender, name, args, RoleOwner)
+}
+
 // NormalizeStaffRole memetakan peran apa pun ke salah satu nilai yang dikenal
 // protokol. Tidak dikenal berarti teknisi, peran lapangan yang paling sempit.
 func NormalizeStaffRole(role string) string {
@@ -938,6 +988,8 @@ func (c *Client) execute(ctx context.Context, sender, name string, args json.Raw
 	switch role {
 	case RoleSupervisor:
 		allowed = SupervisorTool(name)
+	case RoleOwner:
+		allowed = OwnerTool(name)
 	case RoleTechnician, RoleSales, RoleAdminStaf, RoleHelpdesk:
 		allowed = StaffTool(role, name)
 	}

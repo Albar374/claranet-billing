@@ -38,6 +38,7 @@ data pelanggan milik nomor itu. Nomor dianggap milik pelanggan bila:
 | `X-Pengirim` | nomor WA pengirim pesan | Wajib untuk `tools/execute`. Format bebas: `08…`, `628…`, `+62 …`, atau JID WhatsApp `628…@s.whatsapp.net` / `628…:12@s.whatsapp.net`. JID `@lid` bukan nomor telepon — kirim nomor aslinya (`senderPn`). |
 | `X-Company` | `a` (default) atau `b` | Opsional. Nilai lain → **422**. `tools/execute` **mengabaikannya**: perusahaan selalu diambil dari pelanggan pengirim. |
 | `X-Peran` | `supervisor` | Opsional. Memilih **peran supervisor**: alat jaringan baca-saja, bukan alat pelanggan. Tanpa header ini, semua perilaku persis seperti sebelumnya. Lihat **Peran supervisor** di bawah. |
+| `X-Peran` | `owner` | Opsional. Memilih **peran owner**: ringkasan bisnis, tunggakan, kondisi jaringan & analitik semua perusahaan, baca-saja. Lihat **Peran owner** di bawah. |
 | `X-Peran` | `teknisi`, `helpdesk`, `sales`, `admin` | Opsional. Memilih **peran petugas internal**: alat tentang satu pelanggan yang disebut, plus tiket milik nomor pengirim. Masing-masing punya saklar sendiri dan daftar alat sendiri. Nilai yang tidak dikenal diperlakukan sebagai permintaan pelanggan. |
 | `Accept` | `application/json` | |
 | `Content-Type` | `application/json` | untuk POST/DELETE |
@@ -82,7 +83,7 @@ tidak pernah ditampilkan.
 | Kunci Layanan | status, terakhir dirotasi, tombol Buat/Rotasi (Developer/Administrator) |
 | Alat yang Diizinkan | daftar `IntegrasiGateway::ALLOWED_TOOLS` apa adanya (hanya tampilan) |
 | Konfigurasi | **Integrasi aktif** (mati → semua permintaan 503 tanpa rotasi kunci), batas permintaan bot/menit (default 300), syarat verifikasi nomor tidak terdaftar (*salah satu: ID atau nomor HP* — default, atau *ketat: ID + 4 digit*), lama verifikasi berlaku (jam, default 24), maks. salah per nomor / 30 menit (5) dan per ID / 60 menit (10) |
-| Peran | saklar per peran — supervisor, **supervisor boleh membuat tiket gangguan**, teknisi, helpdesk, sales, admin kantor — dan saklar pemutusan sesi PPPoE. Semuanya mati secara bawaan; peran yang mati dijawab 403 seolah fiturnya tidak ada |
+| Peran | saklar per peran — supervisor, **supervisor boleh membuat tiket gangguan**, teknisi, helpdesk, sales, admin kantor, **owner** — dan saklar pemutusan sesi PPPoE. Semuanya mati secara bawaan; peran yang mati dijawab 403 seolah fiturnya tidak ada |
 | Nomor terverifikasi | nomor yang lolos verifikasi (lewat ID atau nomor HP) + tombol **Cabut** |
 | Aktivitas terakhir | 25 panggilan/perubahan terakhir dari Log Sistem |
 
@@ -404,6 +405,113 @@ X-Peran: supervisor
 
 Tesnya: `tests/Feature/Integrasi/IntegrasiSupervisorTest.php`.
 
+### Peran owner (`X-Peran: owner`)
+
+Owner adalah **pemilik usaha**, bukan pelanggan dan bukan staf lapangan.
+MyAsistant mengenali nomor owner-nya sendiri (didaftarkan di dashboard
+MyAsistant, sama seperti supervisor), lalu memanggil gerbang ini dengan
+`X-Peran: owner` supaya owner bisa menanyakan pendapatan, tunggakan, kondisi
+jaringan, dan analitik dari WhatsApp. Ringkasan harian otomatis untuk owner
+juga memakai alat yang sama (`ringkasan_bisnis` periode `kemarin` +
+`analitik_bisnis`).
+
+Pagarnya sama dengan supervisor:
+
+1. **Saklar Pengaturan.** Pengaturan › Integrasi › MyAsistant → *Izinkan peran
+   owner* (`integrasi_owner`, default **mati**). Selama mati, `tools/execute`
+   dijawab **403** `Peran owner belum diaktifkan di Pengaturan › Integrasi.`
+   dan `GET tools` mengembalikan `[]`.
+2. **Daftar alat sempit dan BACA-SAJA** (`IntegrasiGateway::OWNER_TOOLS`) —
+   tidak ada satu pun alat tulis (ujinya memeriksa irisan dengan
+   `WRITE_TOOLS`). Alat lain, termasuk alat supervisor, dijawab **403**
+   `Alat '<nama>' tidak diizinkan untuk peran owner.` Sebaliknya, alat owner
+   tidak pernah terbuka untuk pelanggan, supervisor, atau peran petugas.
+3. **`X-Pengirim` tetap wajib** untuk jejak siapa yang bertanya.
+
+Semua alat owner membaca **setiap perusahaan** lalu menjumlahkannya:
+`result.per_perusahaan.a` / `.b` (masing-masing memuat `perusahaan` = nama
+perusahaan dari Pengaturan) dan `result.total` (penjumlahan angka yang bisa
+dijumlah; persentase/skor/daftar tidak). Perusahaan yang gagal dibaca berisi
+`error` dan tidak ikut total (`total.tidak_terbaca: ["B"]`). Pada mode satu
+perusahaan (`APP_SINGLE_COMPANY`) hanya `a` yang dibaca. Semua nominal adalah
+angka Rupiah mentah (float); format Rupiah dilakukan bot.
+
+| Alat | Argumen | Isi |
+|---|---|---|
+| `ringkasan_bisnis` | `periode` opsional: `hari_ini` (default), `kemarin`, `minggu_ini` (mulai Senin), `bulan_ini`, `bulan_lalu`. Nilai lain → `hari_ini` | pembayaran masuk, tagihan terbit, pelanggan baru/berhenti, tiket baru dalam periode; plus posisi saat ini: tunggakan, piutang, pelanggan aktif/isolir, tiket terbuka |
+| `tunggakan_teratas` | `limit` opsional 1–20 (default 10; di atas 20 → 20) | pelanggan dengan tunggakan terbesar dari semua perusahaan, urut nominal |
+| `kondisi_jaringan` | — | perangkat MikroTik & OLT (aktif/nonaktif, terakhir terhubung) + jumlah tiket per status & jenis |
+| `analitik_bisnis` | — | `ChurnService::summary()` + `RevenueForecastService::summary()` per perusahaan; bila modul analitik belum ada → `{"tersedia":false,"catatan":"…"}` |
+
+Definisi:
+
+- **Tunggakan** = tagihan `unpaid`/`overdue`/`partial` dengan sisa > 0 yang
+  lewat jatuh tempo. Tenggat sementara (`pending_due_date`, janji bayar)
+  menggantikan jatuh tempo asli selama ada. **Piutang** = semua tagihan belum
+  lunas, jatuh tempo atau belum.
+- **Pembayaran masuk** = baris `payments` dengan `paid_at` di periode
+  (termasuk pelanggan mitra). **Tagihan terbit** = `invoices.invoice_date` di
+  periode.
+- **Pelanggan berhenti** = status `inactive` yang berubah (`updated_at`) di
+  periode — definisi yang sama dengan dashboard.
+
+```http
+POST /api/integrasi/tools/execute
+X-Service-Key: msk_…
+X-Pengirim: 628129999xxxx
+X-Peran: owner
+
+{"name":"ringkasan_bisnis","arguments":{"periode":"kemarin"}}
+```
+
+```json
+{"ok":true,"name":"ringkasan_bisnis","company":null,"customer_id":null,
+ "result":{"periode":"kemarin","periode_label":"Kemarin","dari":"20/11/2026","sampai":"20/11/2026",
+   "per_perusahaan":{
+     "a":{"perusahaan":"PT Contoh A",
+          "pembayaran_masuk":{"nominal":4250000.0,"jumlah":27},
+          "tagihan_terbit":{"nominal":1500000.0,"jumlah":10},
+          "tunggakan":{"nominal":12300000.0,"jumlah_tagihan":80,"jumlah_pelanggan":61},
+          "piutang":{"nominal":30100000.0,"jumlah_tagihan":190,"jumlah_pelanggan":170},
+          "pelanggan":{"aktif":812,"isolir":34,"baru":2,"berhenti":1},
+          "tiket":{"terbuka":5,"baru":3}},
+     "b":{"perusahaan":"PT Contoh B", "…":"bentuk sama"}},
+   "total":{"pembayaran_masuk":{"nominal":5100000.0,"jumlah":33},"…":"bentuk sama tanpa `perusahaan`"},
+   "catatan":"Tunggakan = …"}}
+```
+
+`tunggakan_teratas`:
+
+```json
+{"limit":10,
+ "daftar":[{"peringkat":1,"company":"b","perusahaan":"PT Contoh B","customer_id":"PLG-123","nama":"Budi",
+            "nominal":450000.0,"nominal_text":"Rp 450.000","jumlah_tagihan":3,"telat_hari":67,
+            "jatuh_tempo_tertua":"15/09/2026","status":"active","status_layanan":"isolir"}],
+ "per_perusahaan":{"a":{"perusahaan":"…","jumlah_pelanggan":61,"nominal":12300000.0},"b":{"…":"…"}},
+ "total":{"jumlah_pelanggan":75,"nominal":15000000.0},
+ "catatan":null}
+```
+
+`kondisi_jaringan` (per perusahaan; `total` berisi `mikrotik`/`olt` total-aktif-nonaktif dan `tiket` per status):
+
+```json
+{"per_perusahaan":{"a":{"perusahaan":"…",
+   "mikrotik":{"total":3,"aktif":3,"nonaktif":0,"perangkat":[{"nama":"MT-Pusat","aktif":true,"terakhir_terhubung":"2026-11-21 06:55"}]},
+   "olt":{"total":2,"aktif":2,"nonaktif":0,"perangkat":[{"nama":"OLT-1","aktif":true,"terakhir_terhubung":null}]},
+   "tiket":{"open":4,"in_progress":1,"terbuka":5,"resolved":120,"closed":300,"per_jenis":{"gangguan":410,"lainnya":15}}}},
+ "total":{"mikrotik":{"total":5,"aktif":5,"nonaktif":0},"olt":{"…":"…"},"tiket":{"…":"…"}}}
+```
+
+`analitik_bisnis`:
+
+```json
+{"per_perusahaan":{"a":{"perusahaan":"…","churn":{"…":"ChurnService::summary()"},"proyeksi":{"…":"RevenueForecastService::summary()"}}},
+ "total":{"churn":{"…":"angka yang bisa dijumlah"},"proyeksi":{"…":"…"}},
+ "catatan":"Skor churn berbasis aturan (bukan kepastian). …"}
+```
+
+Tesnya: `tests/Feature/Integrasi/IntegrasiOwnerTest.php`.
+
 ### Peran petugas internal (`X-Peran: teknisi | helpdesk | sales | admin`)
 
 Staf internal yang bertanya lewat WhatsApp dengan nomor yang sudah
@@ -677,6 +785,7 @@ sasaran: itu **500** dengan `result.error` (`Data pelanggan tidak dapat dipastik
 |---|---|---|
 | 401 | `X-Service-Key` salah/kosong | `Kunci layanan tidak valid.` |
 | 403 | alat di luar daftar izin | `Alat '<nama>' tidak diizinkan untuk integrasi.` |
+| 403 | `X-Peran: owner` saat saklar mati / alat bukan alat owner | `Peran owner belum diaktifkan di Pengaturan › Integrasi.` / `Alat '<nama>' tidak diizinkan untuk peran owner.` |
 | 403 | pengirim belum terdaftar/terverifikasi (`kode: belum_terverifikasi`) | `Nomor pengirim tidak terdaftar sebagai pelanggan. ...` |
 | 403 | pelanggan bukan milik pengirim (`kode: bukan_milik_pengirim`) | `ID pelanggan '<id>' bukan milik nomor pengirim. ...` |
 | 422 | `X-Pengirim` kosong | `Header X-Pengirim (nomor WhatsApp pengirim) wajib diisi.` |

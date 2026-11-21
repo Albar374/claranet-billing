@@ -59,6 +59,7 @@ class RoleController extends Controller
                 ['permission' => 'invoices.manual.index', 'label' => 'Invoice Manual',  'icon' => 'fa-file-invoice'],
                 ['permission' => 'payments.index',        'label' => 'Pembayaran',      'icon' => 'fa-money-bill-wave'],
                 ['permission' => 'saldo.index',           'label' => 'Saldo Pelanggan', 'icon' => 'fa-wallet'],
+                ['permission' => 'boosts.index',          'label' => 'Speed Boost (Edit = produk, beri/hentikan, pengaturan)', 'icon' => 'fa-bolt'], // SPEED BOOST
             ]],
             ['section' => 'TRANSAKSI', 'items' => [
                 ['permission' => 'kemitraan.transaksi',   'label' => 'Transaksi',   'icon' => 'fa-money-bill-wave'],
@@ -209,7 +210,8 @@ class RoleController extends Controller
                 ['permission' => 'inventory-units.index',      'label' => 'Satuan Barang',      'icon' => 'fa-ruler'],
             ]],
             ['section' => 'LAPORAN', 'items' => [
-                ['permission' => 'reports.index',           'label' => 'Laporan Pendapatan',             'icon' => 'fa-coins'],
+                ['permission' => 'analytics.index',         'label' => 'Analitik Bisnis (churn & proyeksi)', 'icon' => 'fa-chart-line'], // ANALITIK BISNIS
+                ['permission' => 'reports.index',          'label' => 'Laporan Pendapatan',             'icon' => 'fa-coins'],
                 ['permission' => 'reports.invoices',        'label' => 'Laporan Invoice',                'icon' => 'fa-receipt'],
                 ['permission' => 'reports.new-customers',   'label' => 'Laporan Invoice Pelanggan Baru', 'icon' => 'fa-user-plus'],
                 ['permission' => 'reports.new-activations', 'label' => 'Laporan Pelanggan Baru',         'icon' => 'fa-user-check'],
@@ -324,6 +326,8 @@ class RoleController extends Controller
         'vendor.report.withdrawals',
         // Laporan voucher hotspot
         'vouchers.report',
+        // Analitik Bisnis (read-only)
+        'analytics.index',
     ];
 
     /** Apakah menu (permission read) punya varian akses Edit. */

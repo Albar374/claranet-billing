@@ -289,6 +289,54 @@
     </div>
   </form>
 
+  <form class="card" data-form="owner" novalidate>
+    <div class="card-head">
+      <div><h3>Owner</h3><p>Pemilik usaha bertanya angka bisnis lewat WhatsApp dan menerima ringkasan harian</p></div>
+      <label class="switch">
+        <input type="checkbox" name="owner.enabled">
+        <span class="switch-track"></span>
+        <span class="switch-label">Aktifkan mode owner</span>
+      </label>
+    </div>
+    <div class="card-body stack">
+      <div class="field">
+        <label for="ownerNumbers">Nomor owner</label>
+        <input class="input mono" type="text" id="ownerNumbers" name="owner.numbers"
+               inputmode="tel" autocomplete="off" placeholder="08123456789, 628987654321">
+        <p class="field-hint">Pisahkan dengan koma. Format 08xxxxxxxxxx, 62xxxxxxxxxx atau +62xxxxxxxxxx; nomor disimpan ulang dalam format 62xxxxxxxxxx. Berlaku di semua perangkat.</p>
+        <p class="field-hint">Nomor ini bisa menanyakan pendapatan hari ini/bulan ini, tunggakan dan pelanggan dengan tunggakan terbesar, kondisi jaringan dan tiket, risiko churn, serta proyeksi pendapatan &mdash; untuk <strong>semua perusahaan</strong>, hanya baca. Nomor yang juga ada di daftar supervisor atau tercatat sebagai petugas di billing dilayani sebagai owner. Sisi billing punya saklar <code class="inline">owner</code> sendiri di halaman Integrasi MyAsistant dan juga harus diaktifkan.</p>
+      </div>
+      <div class="field">
+        <label class="switch">
+          <input type="checkbox" name="owner.digest_enabled">
+          <span class="switch-track"></span>
+          <span class="switch-label">Kirim ringkasan harian ke owner</span>
+        </label>
+        <p class="field-hint">Setiap hari pada jam yang ditentukan, nomor owner menerima ringkasan bisnis kemarin (pembayaran masuk, tagihan terbit, tunggakan, pelanggan, tiket) per perusahaan dan totalnya, ditambah analitik churn dan proyeksi. Angkanya disalin dari billing; AI hanya menambah butir &ldquo;perlu perhatian&rdquo; tanpa angka. Dikirim lewat perangkat yang sama dengan laporan berkala supervisor.</p>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="ownerDigestTimes">Jam kirim ringkasan</label>
+          <input class="input mono" type="text" id="ownerDigestTimes" name="owner.digest_times"
+                 autocomplete="off" placeholder="07:00">
+          <p class="field-hint">Format JJ:MM, zona waktu dari Tampilan &rarr; Zona waktu. Bawaan 07:00; maksimal 3 waktu dipisah koma.</p>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">Ringkasan harian</span>
+        <div class="row wrap">
+          <button type="button" class="btn btn-violet" data-send-owner-digest>{{template "icon_sparkles"}}<span>Kirim ringkasan sekarang</span></button>
+          <span class="badge badge-outline" data-owner-state>Memuat…</span>
+        </div>
+        <div class="test-output dim" data-owner-output>Mengirim ringkasan kemarin ke semua nomor owner sekarang juga &mdash; sekaligus membuktikan nomor owner dan saklar owner di billing. Simpan dulu bila nomor baru diubah.</div>
+      </div>
+    </div>
+    <div class="card-foot row-between">
+      <span class="tiny dim">Mode owner tidak bisa mengubah data apa pun di billing.</span>
+      <button type="submit" class="btn btn-primary">{{template "icon_check"}}<span>Simpan pengaturan owner</span></button>
+    </div>
+  </form>
+
   <div class="card">
     <div class="card-head">
       <div><h3>Masalah yang diteruskan</h3><p>Yang masih terbuka ada di atas; tandai selesai kalau sudah ditangani</p></div>

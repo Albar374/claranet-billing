@@ -631,6 +631,7 @@ func (s *Server) mountSessionAPI(a chi.Router) {
 	a.With(admin).Post("/settings/billing-test", s.apiBillingTest)
 	a.With(admin).Post("/settings/supervisor-test", s.apiSupervisorTest)
 	a.With(admin).Post("/settings/supervisor-digest", s.apiSupervisorDigestNow)
+	a.With(admin).Post("/settings/owner-digest", s.apiOwnerDigestNow)
 	a.With(admin).Post("/settings/cacti-test", s.apiCactiTest)
 	a.With(admin).Post("/settings/google-test", s.apiGoogleTest)
 	a.Get("/escalations", s.apiListEscalations)

@@ -532,6 +532,14 @@ func appendMsg(out []ai.Message, m *store.Message, group bool) []ai.Message {
 }
 
 func (e *Engine) replyAI(ctx context.Context, dev *store.Device, chat *store.Chat, msg *store.Message, vars map[string]string) {
+	// Owner dilayani paling dulu, sebelum supervisor dan petugas: nomor owner
+	// sering juga tercatat sebagai admin di billing atau ikut di daftar
+	// supervisor, dan yang ia tanyakan ke nomor ini adalah angka bisnis.
+	// Nomor yang ada di dua daftar dilayani sebagai owner.
+	if e.isOwnerChat(ctx, dev, chat) {
+		e.replyOwner(ctx, dev, chat, msg, vars)
+		return
+	}
 	// A supervisor is answered in a different mode entirely: their number is
 	// not a customer, and every customer-shaped step below -- the billing
 	// lookup, the verification prompts, the escalation check -- would be wrong

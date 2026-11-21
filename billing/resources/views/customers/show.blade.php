@@ -56,6 +56,14 @@
                         <i class="fas fa-ban text-[9px]"></i> Isolir
                     </span>
                     @endif
+                    {{-- SPEED BOOST: badge boost aktif --}}
+                    @if(class_exists(\App\Support\Features\BoostView::class) && ($__boost = \App\Support\Features\BoostView::activeFor($customer)))
+                    <a href="{{ \Illuminate\Support\Facades\Route::has('boosts.index') ? route('boosts.index') : '#' }}"
+                       title="Speed Boost aktif s/d {{ \App\Support\Features\BoostView::date($__boost->ends_at)?->format('d/m/Y H:i') }}"
+                       class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-semibold bg-orange-100 text-orange-700 hover:bg-orange-200">
+                        <i class="fas fa-bolt text-[9px]"></i> Boost {{ \App\Support\Features\BoostView::speedLabel($__boost->boost) }} · sisa {{ \App\Support\Features\BoostView::remainingLabel($__boost) }}
+                    </a>
+                    @endif
                     @if($customer->inactive_scheduled_at)
                     <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-xs font-medium bg-orange-100 text-orange-700">
                         <i class="fas fa-clock text-[9px]"></i>

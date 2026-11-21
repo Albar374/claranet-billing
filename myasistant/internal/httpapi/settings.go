@@ -138,6 +138,16 @@ var settingKeys = map[string]bool{
 	"supervisor.digest_enabled":      true,
 	"supervisor.digest_times":        true,
 	"supervisor.digest_window_hours": true,
+
+	// Mode owner: nomor owner (pemilik usaha) dilayani asisten bisnis yang
+	// membaca ringkasan bisnis, tunggakan, jaringan, dan analitik semua
+	// perusahaan dari billing (X-Peran: owner, baca-saja), plus ringkasan
+	// harian terjadwal. Mati secara bawaan; billing punya saklar `owner`
+	// sendiri dan keduanya harus hidup.
+	"owner.enabled":        true,
+	"owner.numbers":        true,
+	"owner.digest_enabled": true,
+	"owner.digest_times":   true,
 }
 
 // secretSettings are the keys whose value never leaves the server. Each one is
@@ -489,6 +499,53 @@ func validateSettings(values map[string]string) error {
 	if err := validateSupervisor(values); err != nil {
 		return err
 	}
+	if err := validateOwner(values); err != nil {
+		return err
+	}
+	return nil
+}
+
+// validateOwner memeriksa setelan mode owner dan, untuk nomor serta jam,
+// menulis ulang nilainya ke bentuk baku — sama persis dengan setelan
+// supervisor, supaya yang tersimpan adalah yang benar-benar dibaca bot.
+func validateOwner(values map[string]string) error {
+	for _, key := range []string{"owner.enabled", "owner.digest_enabled"} {
+		if raw, ok := values[key]; ok {
+			if v := strings.TrimSpace(raw); v != "true" && v != "false" {
+				return errors.New(key + " harus true atau false")
+			}
+		}
+	}
+	if raw, ok := values["owner.numbers"]; ok {
+		cleaned, err := normalizeNumberList(raw, "owner")
+		if err != nil {
+			return err
+		}
+		values["owner.numbers"] = cleaned
+	}
+	if raw, ok := values["owner.digest_times"]; ok {
+		mins, err := scheduler.ParseDigestTimes(raw)
+		if err != nil {
+			return err
+		}
+		if len(mins) > 3 {
+			return errors.New("jam ringkasan owner maksimal 3 waktu per hari")
+		}
+		values["owner.digest_times"] = scheduler.FormatDigestTimes(mins)
+	}
+	// Mengaktifkan mode owner tanpa satu pun nomor ditolak, tapi hanya bila
+	// daftar nomornya ikut dikirim: formulir owner selalu mengirim keduanya,
+	// dan PUT sebagian yang mengubah setelan lain tidak boleh ikut gagal.
+	if on, ok := values["owner.enabled"]; ok && strings.TrimSpace(on) == "true" {
+		if nums, ok := values["owner.numbers"]; ok && strings.TrimSpace(nums) == "" {
+			return errors.New("isi minimal satu nomor owner sebelum mengaktifkan mode owner")
+		}
+	}
+	if on, ok := values["owner.digest_enabled"]; ok && strings.TrimSpace(on) == "true" {
+		if times, ok := values["owner.digest_times"]; ok && strings.TrimSpace(times) == "" {
+			return errors.New("isi jam kirim sebelum mengaktifkan ringkasan harian owner")
+		}
+	}
 	return nil
 }
 
@@ -673,6 +730,13 @@ func (s *Server) supervisorHasRecipients(ctx context.Context, values map[string]
 // canonical digits the gateway dials, rejecting the whole value as soon as one
 // entry is unusable — a half-accepted list would page only some of the shift.
 func normalizeSupervisorNumbers(raw string) (string, error) {
+	return normalizeNumberList(raw, "supervisor")
+}
+
+// normalizeNumberList adalah isi normalizeSupervisorNumbers dengan label
+// peran di pesan galatnya, supaya daftar owner divalidasi dengan aturan yang
+// sama persis tanpa menyebut dirinya "nomor supervisor".
+func normalizeNumberList(raw, label string) (string, error) {
 	// ResolveJID needs no live WhatsApp session: it is pure parsing, and this
 	// borrows it so the dashboard normalises numbers exactly like the sender.
 	resolver := &wa.Manager{}
@@ -686,11 +750,11 @@ func normalizeSupervisorNumbers(raw string) (string, error) {
 		}
 		jid, err := resolver.ResolveJID(entry)
 		if err != nil {
-			return "", errors.New("nomor supervisor tidak valid: \"" + entry +
+			return "", errors.New("nomor " + label + " tidak valid: \"" + entry +
 				"\" — pakai format 08xxxxxxxxxx, 62xxxxxxxxxx atau +62xxxxxxxxxx")
 		}
 		if jid.Server != types.DefaultUserServer {
-			return "", errors.New("nomor supervisor \"" + entry +
+			return "", errors.New("nomor " + label + " \"" + entry +
 				"\" bukan nomor pribadi — grup dan alamat tersembunyi tidak bisa dipakai")
 		}
 		if seen[jid.User] {
@@ -1324,6 +1388,31 @@ func (s *Server) apiSupervisorDigestNow(w http.ResponseWriter, r *http.Request) 
 	writeJSON(w, http.StatusOK, map[string]any{
 		"ok": true, "sent": len(res.Sent), "numbers": res.Sent, "chats": res.Chats,
 		"incoming": res.Incoming, "ai_replies": res.AIReplies, "text": res.Text, "latency_ms": latency,
+	})
+}
+
+// apiOwnerDigestNow menjawab POST /api/settings/owner-digest: mengirim
+// ringkasan harian owner saat itu juga tanpa menyentuh jadwal, supaya
+// operator bisa melihat isinya — dan membuktikan nomor owner serta saklar
+// owner di billing — sebelum mempercayai jadwalnya.
+func (s *Server) apiOwnerDigestNow(w http.ResponseWriter, r *http.Request) {
+	if s.bot == nil {
+		writeErr(w, http.StatusServiceUnavailable, "Mesin bot belum siap")
+		return
+	}
+	start := time.Now()
+	res, err := s.bot.SendOwnerDigest(r.Context())
+	latency := time.Since(start).Milliseconds()
+	if err != nil {
+		s.log.Warn("httpapi: ringkasan owner gagal", "err", err)
+		writeJSON(w, http.StatusBadGateway, map[string]any{
+			"ok": false, "error": truncate(err.Error(), 300), "latency_ms": latency,
+		})
+		return
+	}
+	writeJSON(w, http.StatusOK, map[string]any{
+		"ok": true, "sent": len(res.Sent), "numbers": res.Sent, "ai": res.AI,
+		"text": res.Text, "latency_ms": latency,
 	})
 }
 

@@ -118,6 +118,7 @@ class IntegrasiGateway
     public const ROLE_HELPDESK   = 'helpdesk';
     public const ROLE_SALES      = 'sales';
     public const ROLE_ADMIN      = 'admin';
+    public const ROLE_OWNER      = 'owner';
 
     /**
      * Peran petugas internal: staf yang bertanya lewat WhatsApp dengan nomor
@@ -208,6 +209,26 @@ class IntegrasiGateway
      */
     public const STAFF_TICKET_TOOL = 'tiket_petugas';
 
+    /**
+     * Alat untuk PERAN OWNER (header X-Peran: owner): pemilik usaha yang
+     * bertanya lewat WhatsApp soal pendapatan, tunggakan, kondisi jaringan,
+     * dan analitik. Seperti supervisor, owner membaca SEMUA perusahaan
+     * sekaligus dan jawabannya dipecah per perusahaan plus total.
+     *
+     * BACA-SAJA seluruhnya — tidak ada satu pun nama di WRITE_TOOLS, dan
+     * ujinya memeriksa itu. Owner yang ingin mengubah sesuatu tetap ke
+     * dashboard. Daftar ini DAN saklar `owner` di Pengaturan harus lolos.
+     */
+    public const OWNER_TOOLS = [
+        'ringkasan_bisnis',  // pemasukan, tagihan terbit, tunggakan, pelanggan, tiket per periode
+        'tunggakan_teratas', // pelanggan dengan tunggakan terbesar
+        'kondisi_jaringan',  // ringkasan MikroTik + OLT + tiket
+        'analitik_bisnis',   // risiko churn + proyeksi pendapatan (Analytics)
+    ];
+
+    /** Periode yang dikenali `ringkasan_bisnis`; yang lain jatuh ke hari_ini. */
+    public const OWNER_PERIODS = ['hari_ini', 'kemarin', 'minggu_ini', 'bulan_ini', 'bulan_lalu'];
+
     /** Alat milik gerbang ini sendiri (bukan dari AiAssistantTools). */
     private const OWN_TOOLS = ['tagihan_saya', 'riwayat_pembayaran', 'link_pembayaran', 'tiket_saya',
         'status_koneksi_saya', 'putus_sesi_saya'];
@@ -242,6 +263,7 @@ class IntegrasiGateway
         'admin_staf'       => '0',    // izinkan peran admin kantor (lapangan + kondisi jaringan)
         'tiket_supervisor' => '0',    // izinkan supervisor MEMBUAT tiket gangguan lewat chat
         'putus_sesi'       => '1',    // izinkan bot memutus sesi PPPoE (pelanggan sendiri / teknisi) agar modem tersambung ulang
+        'owner'            => '0',    // izinkan peran owner (ringkasan bisnis & analitik semua perusahaan, baca-saja)
     ];
     public const VERIFY_MODES = ['salah_satu', 'id_kode'];
 
@@ -293,6 +315,7 @@ class IntegrasiGateway
             'admin_staf'     => 'Izinkan nomor admin kantor menanyakan data pelanggan dan kondisi jaringan',
             'tiket_supervisor' => 'Izinkan supervisor membuat tiket gangguan lewat chat',
             'putus_sesi'     => 'Izinkan bot memutus sesi PPPoE agar modem tersambung ulang',
+            'owner'          => 'Izinkan nomor owner menanyakan ringkasan bisnis, tunggakan, dan analitik',
         ];
         foreach ($values as $name => $value) {
             if (!array_key_exists($name, self::SETTING_DEFAULTS)) continue;
@@ -1205,6 +1228,373 @@ class IntegrasiGateway
         }
         return ['status' => 200, 'company' => null, 'customer_id' => null,
                 'result' => ['per_perusahaan' => $per]];
+    }
+
+    // ── Peran owner (ringkasan bisnis lewat WhatsApp) ───────────────────────
+
+    /** Peran owner aktif? Default mati: ini membuka angka keuangan perusahaan ke WhatsApp. */
+    public static function ownerEnabled(): bool { return self::setting('owner') === '1'; }
+
+    /** Alat ini boleh dijalankan untuk peran owner? Daftar DAN saklar Pengaturan harus lolos. */
+    public static function isAllowedForOwner(string $name): bool
+    {
+        return self::ownerEnabled() && in_array($name, self::OWNER_TOOLS, true);
+    }
+
+    /** Definisi alat untuk peran owner (format OpenAI function calling, sama dengan definitions()). */
+    public function ownerDefinitions(): array
+    {
+        if (!self::ownerEnabled()) return [];
+        $fn = fn (string $name, string $desc, array $props = []) => [
+            'type'     => 'function',
+            'function' => [
+                'name'        => $name,
+                'description' => $desc,
+                'parameters'  => ['type' => 'object', 'properties' => (object) $props, 'required' => []],
+            ],
+        ];
+        return [
+            $fn('ringkasan_bisnis',
+                'Ringkasan bisnis untuk owner, per perusahaan dan total: pembayaran masuk, tagihan terbit, '
+                . 'tunggakan (lewat jatuh tempo) dan piutang, pelanggan aktif/isolir/baru/berhenti, serta tiket terbuka. '
+                . 'Pakai untuk pertanyaan "pendapatan hari ini", "pemasukan bulan ini", "berapa tunggakan", dsb.',
+                ['periode' => [
+                    'type'        => 'string',
+                    'enum'        => self::OWNER_PERIODS,
+                    'description' => 'Rentang waktu untuk pembayaran, tagihan terbit, pelanggan baru/berhenti, dan tiket baru. Default hari_ini. Tunggakan & piutang selalu posisi saat ini.',
+                ]]),
+            $fn('tunggakan_teratas',
+                'Daftar pelanggan dengan tunggakan (lewat jatuh tempo) terbesar dari semua perusahaan: nama, ID pelanggan, '
+                . 'nominal, jumlah tagihan, dan lama telat (hari).',
+                ['limit' => [
+                    'type'        => 'integer',
+                    'minimum'     => 1,
+                    'maximum'     => 20,
+                    'description' => 'Jumlah pelanggan yang ditampilkan, 1–20. Default 10.',
+                ]]),
+            $fn('kondisi_jaringan',
+                'Kondisi jaringan semua perusahaan: perangkat MikroTik & OLT (aktif/nonaktif, terakhir terhubung) '
+                . 'dan jumlah tiket per status. Tanpa argumen.'),
+            $fn('analitik_bisnis',
+                'Analitik bisnis semua perusahaan: jumlah pelanggan per tingkat risiko churn beserta yang paling berisiko, '
+                . 'MRR, proyeksi pendapatan bulan depan, piutang, dan tren singkat. Tanpa argumen.'),
+        ];
+    }
+
+    /**
+     * Jalankan satu alat owner. Semua alat membaca SETIAP perusahaan lalu
+     * menjumlahkannya; kegagalan satu perusahaan tidak membatalkan yang lain
+     * (pola yang sama dengan executeForSupervisor). Tidak ada pelanggan
+     * pengirim, tidak ada customer_id, dan tidak ada yang ditulis.
+     *
+     * Bentuk hasil: ['per_perusahaan' => ['a' => [...], 'b' => [...]], 'total' => [...]]
+     * plus kunci khusus alat (mis. `periode`, `daftar`).
+     */
+    public function executeForOwner(string $name, array $args = [], string $sender = ''): array
+    {
+        if (!self::isAllowedForOwner($name)) {
+            throw new \InvalidArgumentException("Alat '{$name}' tidak diizinkan untuk peran owner.");
+        }
+        $result = match ($name) {
+            'ringkasan_bisnis'  => $this->ownerSummary($args),
+            'tunggakan_teratas' => $this->ownerTopArrears($args),
+            'kondisi_jaringan'  => $this->ownerNetwork(),
+            'analitik_bisnis'   => $this->ownerAnalytics(),
+        };
+        return ['status' => 200, 'company' => null, 'customer_id' => null, 'result' => $result];
+    }
+
+    /**
+     * Perusahaan yang dibaca owner: koneksi => kode (a|b) beserta namanya.
+     * Mode satu perusahaan hanya A — koneksi B di sana menunjuk database yang
+     * sama, dan menjumlahkannya akan membuat semua total jadi dua kali lipat.
+     */
+    private static function ownerCompanies(): array
+    {
+        $out = [];
+        foreach (self::companies() as $conn => $code) {
+            if ($code === 'b' && CompanyContext::singleCompany()) continue;
+            $out[$conn] = $code;
+        }
+        return $out;
+    }
+
+    private static function companyLabel(string $code): string
+    {
+        try {
+            return (string) CompanyContext::nameFor($code === 'b' ? CompanyContext::COMPANY_B : CompanyContext::COMPANY_A);
+        } catch (\Throwable) {
+            return 'Perusahaan ' . strtoupper($code);
+        }
+    }
+
+    /**
+     * Jalankan $run untuk setiap perusahaan. Konteks perusahaan (koneksi
+     * default) dikembalikan seperti semula sesudahnya supaya log & sisa
+     * request tidak diam-diam pindah ke perusahaan terakhir yang dibaca.
+     */
+    private function perCompany(callable $run): array
+    {
+        $prevConn = DB::getDefaultConnection();
+        $prevId   = app(CompanyContext::class)->id();
+        $per = [];
+        try {
+            foreach (self::ownerCompanies() as $conn => $code) {
+                try {
+                    self::useCompany($code);
+                    $per[$code] = ['perusahaan' => self::companyLabel($code)] + $run($conn, $code);
+                } catch (\Throwable $e) {
+                    report($e);
+                    $per[$code] = ['perusahaan' => self::companyLabel($code),
+                                   'error' => 'Data perusahaan ' . strtoupper($code) . ' tidak bisa dibaca.'];
+                }
+            }
+        } finally {
+            app(CompanyContext::class)->set($prevId);
+            config(['database.default' => $prevConn]);
+            DB::setDefaultConnection($prevConn);
+        }
+        return $per;
+    }
+
+    /** Rentang [mulai, akhir, label] untuk periode owner. */
+    private static function ownerPeriod(string $periode): array
+    {
+        $now = now();
+        return match ($periode) {
+            'kemarin'    => [$now->copy()->subDay()->startOfDay(), $now->copy()->subDay()->endOfDay(), 'Kemarin'],
+            'minggu_ini' => [$now->copy()->startOfWeek(Carbon::MONDAY), $now->copy()->endOfDay(), 'Minggu ini'],
+            'bulan_ini'  => [$now->copy()->startOfMonth(), $now->copy()->endOfDay(), 'Bulan ini'],
+            'bulan_lalu' => [$now->copy()->subMonthNoOverflow()->startOfMonth(), $now->copy()->subMonthNoOverflow()->endOfMonth(), 'Bulan lalu'],
+            default      => [$now->copy()->startOfDay(), $now->copy()->endOfDay(), 'Hari ini'],
+        };
+    }
+
+    /**
+     * Ekspresi SQL "tagihan ini sudah lewat jatuh tempo": tenggat sementara
+     * (pending_due_date, janji bayar) menggantikan jatuh tempo asli selama
+     * ada — pelanggan yang sudah dijanjikan perpanjangan belum menunggak.
+     */
+    private const OVERDUE_DATE_SQL = 'COALESCE(%1$s.pending_due_date, %1$s.due_date)';
+
+    /** ringkasan_bisnis: angka mentah per perusahaan + total. */
+    private function ownerSummary(array $args): array
+    {
+        $periode = strtolower(trim((string) ($args['periode'] ?? 'hari_ini')));
+        if (!in_array($periode, self::OWNER_PERIODS, true)) $periode = 'hari_ini';
+        [$start, $end, $label] = self::ownerPeriod($periode);
+        $today = today()->toDateString();
+        $due   = sprintf(self::OVERDUE_DATE_SQL, 'invoices');
+
+        $per = $this->perCompany(function (string $conn) use ($start, $end, $today, $due) {
+            $db = DB::connection($conn);
+            $pay = $db->table('payments')->whereBetween('paid_at', [$start, $end])
+                ->selectRaw('COUNT(*) as n, COALESCE(SUM(amount), 0) as total')->first();
+            $inv = $db->table('invoices')->whereBetween('invoice_date', [$start->toDateString(), $end->toDateString()])
+                ->selectRaw('COUNT(*) as n, COALESCE(SUM(total_amount), 0) as total')->first();
+            $unpaid = fn () => $db->table('invoices')->whereIn('status', self::UNPAID_STATUSES)
+                ->whereRaw('total_amount > COALESCE(paid_amount, 0)');
+            $tung = $unpaid()->whereRaw("{$due} < ?", [$today])
+                ->selectRaw('COUNT(*) as n, COUNT(DISTINCT customer_id) as pelanggan, COALESCE(SUM(total_amount - COALESCE(paid_amount, 0)), 0) as total')->first();
+            $piut = $unpaid()
+                ->selectRaw('COUNT(*) as n, COUNT(DISTINCT customer_id) as pelanggan, COALESCE(SUM(total_amount - COALESCE(paid_amount, 0)), 0) as total')->first();
+            $cust = fn () => $db->table('customers');
+            $tik  = fn () => $db->table('tickets');
+
+            return [
+                'pembayaran_masuk' => ['nominal' => (float) $pay->total, 'jumlah' => (int) $pay->n],
+                'tagihan_terbit'   => ['nominal' => (float) $inv->total, 'jumlah' => (int) $inv->n],
+                // Posisi SAAT INI, bukan per periode: tunggakan tidak punya "hari ini".
+                'tunggakan'        => ['nominal' => (float) $tung->total, 'jumlah_tagihan' => (int) $tung->n, 'jumlah_pelanggan' => (int) $tung->pelanggan],
+                'piutang'          => ['nominal' => (float) $piut->total, 'jumlah_tagihan' => (int) $piut->n, 'jumlah_pelanggan' => (int) $piut->pelanggan],
+                'pelanggan'        => [
+                    'aktif'    => $cust()->where('status', 'active')->count(),
+                    'isolir'   => $cust()->where('service_status', 'isolir')->count(),
+                    'baru'     => $cust()->whereBetween('join_date', [$start->toDateString(), $end->toDateString()])->count(),
+                    // Sama dengan dashboard: berhenti = status inactive yang
+                    // berubah (updated_at) di dalam periode.
+                    'berhenti' => $cust()->where('status', 'inactive')->whereBetween('updated_at', [$start, $end])->count(),
+                ],
+                'tiket'            => [
+                    'terbuka' => $tik()->whereIn('status', ['open', 'in_progress'])->count(),
+                    'baru'    => $tik()->whereBetween('created_at', [$start, $end])->count(),
+                ],
+            ];
+        });
+
+        return [
+            'periode'        => $periode,
+            'periode_label'  => $label,
+            'dari'           => $start->format('d/m/Y'),
+            'sampai'         => $end->format('d/m/Y'),
+            'per_perusahaan' => $per,
+            'total'          => self::sumCompanies($per),
+            'catatan'        => 'Tunggakan = tagihan belum lunas yang lewat jatuh tempo (posisi saat ini); piutang = semua tagihan belum lunas. Nominal dalam Rupiah.',
+        ];
+    }
+
+    /** tunggakan_teratas: pelanggan menunggak terbesar dari semua perusahaan. */
+    private function ownerTopArrears(array $args): array
+    {
+        $limit = (int) ($args['limit'] ?? 10);
+        $limit = $limit < 1 ? 10 : min(20, $limit);
+        $today = today();
+        $due   = sprintf(self::OVERDUE_DATE_SQL, 'i');
+
+        $rows = [];
+        $per = $this->perCompany(function (string $conn, string $code) use ($limit, $today, $due, &$rows) {
+            $base = fn () => DB::connection($conn)->table('invoices as i')
+                ->whereIn('i.status', self::UNPAID_STATUSES)
+                ->whereRaw('i.total_amount > COALESCE(i.paid_amount, 0)')
+                ->whereRaw("{$due} < ?", [$today->toDateString()]);
+            $sum = $base()->selectRaw('COUNT(DISTINCT i.customer_id) as pelanggan, COALESCE(SUM(i.total_amount - COALESCE(i.paid_amount, 0)), 0) as total')->first();
+            $top = $base()->join('customers as c', 'c.id', '=', 'i.customer_id')
+                ->groupBy('c.id', 'c.customer_id', 'c.name', 'c.status', 'c.service_status')
+                ->selectRaw("c.customer_id, c.name, c.status, c.service_status, COUNT(*) as jumlah_tagihan, "
+                    . "SUM(i.total_amount - COALESCE(i.paid_amount, 0)) as nominal, MIN({$due}) as jatuh_tempo_tertua")
+                ->orderByDesc('nominal')->limit($limit)->get();
+            foreach ($top as $r) {
+                $tertua = $r->jatuh_tempo_tertua ? Carbon::parse($r->jatuh_tempo_tertua) : null;
+                $rows[] = [
+                    'company'            => $code,
+                    'perusahaan'         => self::companyLabel($code),
+                    'customer_id'        => $r->customer_id,
+                    'nama'               => $r->name,
+                    'nominal'            => (float) $r->nominal,
+                    'nominal_text'       => self::rupiah($r->nominal),
+                    'jumlah_tagihan'     => (int) $r->jumlah_tagihan,
+                    'telat_hari'         => $tertua ? (int) $tertua->startOfDay()->diffInDays($today, true) : null,
+                    'jatuh_tempo_tertua' => $tertua?->format('d/m/Y'),
+                    'status'             => $r->status,
+                    'status_layanan'     => $r->service_status,
+                ];
+            }
+            return ['jumlah_pelanggan' => (int) $sum->pelanggan, 'nominal' => (float) $sum->total];
+        });
+
+        usort($rows, fn ($x, $y) => $y['nominal'] <=> $x['nominal']);
+        $rows = array_slice($rows, 0, $limit);
+        foreach ($rows as $i => &$r) $r = ['peringkat' => $i + 1] + $r;
+        unset($r);
+
+        return [
+            'limit'          => $limit,
+            'daftar'         => $rows,
+            'per_perusahaan' => $per,
+            'total'          => self::sumCompanies($per),
+            'catatan'        => $rows ? null : 'Tidak ada pelanggan yang menunggak (lewat jatuh tempo).',
+        ];
+    }
+
+    /** kondisi_jaringan: mikrotik_status + list_olts + stats_tickets, diringkas per perusahaan. */
+    private function ownerNetwork(): array
+    {
+        $device = fn (array $d) => [
+            'nama'               => $d['name'] ?? null,
+            'aktif'              => (bool) ($d['is_active'] ?? false),
+            'terakhir_terhubung' => $d['last_connected'] ?? null,
+        ];
+        $group = function (array $res, string $key) use ($device): array {
+            if (isset($res['error'])) return ['error' => (string) $res['error']];
+            $list = array_map($device, array_values($res[$key] ?? []));
+            $on   = count(array_filter($list, fn ($d) => $d['aktif']));
+            return ['total' => count($list), 'aktif' => $on, 'nonaktif' => count($list) - $on, 'perangkat' => $list];
+        };
+
+        $per = $this->perCompany(function () use ($group) {
+            $tk = $this->tools->execute('stats_tickets', []);
+            $tiket = isset($tk['error']) ? ['error' => (string) $tk['error']] : [
+                'open'        => (int) ($tk['open'] ?? 0),
+                'in_progress' => (int) ($tk['in_progress'] ?? 0),
+                'terbuka'     => (int) ($tk['open'] ?? 0) + (int) ($tk['in_progress'] ?? 0),
+                'resolved'    => (int) ($tk['resolved'] ?? 0),
+                'closed'      => (int) ($tk['closed'] ?? 0),
+                // Hanya tiket yang belum selesai yang menarik bagi owner, tapi
+                // stats_tickets menghitung semua; dikirim apa adanya.
+                'per_jenis'   => collect($tk['by_type'] ?? [])->mapWithKeys(fn ($r) => [
+                    (string) (data_get($r, 'type') ?? 'lainnya') => (int) data_get($r, 'count', 0),
+                ])->all(),
+            ];
+            return [
+                'mikrotik' => $group($this->tools->execute('mikrotik_status', []), 'devices'),
+                'olt'      => $group($this->tools->execute('list_olts', []), 'olts'),
+                'tiket'    => $tiket,
+            ];
+        });
+
+        return ['per_perusahaan' => $per, 'total' => self::sumCompanies($per)];
+    }
+
+    /**
+     * analitik_bisnis: ChurnService::summary() + RevenueForecastService::summary()
+     * per perusahaan. Layanan analitik bisa belum terpasang (fitur terpisah),
+     * jadi keberadaannya diperiksa dulu — tanpa itu owner tetap mendapat
+     * jawaban "belum tersedia", bukan galat 500.
+     */
+    private function ownerAnalytics(): array
+    {
+        $churnClass   = 'App\\Services\\Analytics\\ChurnService';
+        $revenueClass = 'App\\Services\\Analytics\\RevenueForecastService';
+        $call = function (string $class): array {
+            if (!class_exists($class) || !method_exists($class, 'summary')) {
+                return ['tersedia' => false, 'catatan' => 'Modul analitik belum tersedia di billing ini.'];
+            }
+            $out = app($class)->summary();
+            return is_array($out) ? $out : ['tersedia' => false, 'catatan' => 'Hasil analitik tidak terbaca.'];
+        };
+
+        $per = $this->perCompany(fn () => [
+            'churn'    => $call($churnClass),
+            'proyeksi' => $call($revenueClass),
+        ]);
+
+        return [
+            'per_perusahaan' => $per,
+            'total'          => self::sumCompanies($per),
+            'catatan'        => 'Skor churn berbasis aturan (bukan kepastian). Total hanya menjumlah angka yang bisa dijumlah; persentase, skor, dan daftar tidak dijumlah.',
+        ];
+    }
+
+    /**
+     * Potongan nama kunci (dipisah `_`) yang menandai angka TIDAK boleh
+     * dijumlah antarperusahaan: rasio, skor, rata-rata, id. Hanya berlaku
+     * untuk angka; kunci berisi objek (mis. `tingkat` => jumlah per level)
+     * tetap ditelusuri.
+     */
+    private const NON_ADDITIVE_KEYS = ['persen', 'pct', 'percent', 'rate', 'rasio', 'ratio', 'tingkat', 'skor', 'score',
+        'rata', 'avg', 'average', 'id'];
+
+    /**
+     * Jumlahkan hasil per perusahaan menjadi `total`: angka dengan kunci yang
+     * sama dijumlah secara rekursif; daftar (array berurutan), teks, dan kunci
+     * non-aditif (lihat NON_ADDITIVE_KEYS) dilewati. Perusahaan yang gagal
+     * dibaca (`error`) tidak ikut, dan namanya dicatat di `tidak_terbaca`.
+     */
+    private static function sumCompanies(array $per): array
+    {
+        $total = [];
+        $gagal = [];
+        foreach ($per as $code => $data) {
+            if (isset($data['error'])) { $gagal[] = strtoupper((string) $code); continue; }
+            $total = self::sumInto($total, $data);
+        }
+        if ($gagal) $total['tidak_terbaca'] = $gagal;
+        return $total;
+    }
+
+    private static function sumInto(array $acc, array $data): array
+    {
+        foreach ($data as $k => $v) {
+            if (!is_string($k)) continue;
+            if (is_int($v) || is_float($v)) {
+                if (array_intersect(explode('_', strtolower($k)), self::NON_ADDITIVE_KEYS)) continue;
+                $acc[$k] = ($acc[$k] ?? 0) + $v;
+            } elseif (is_array($v) && $v !== [] && !array_is_list($v)) {
+                $sub = self::sumInto(is_array($acc[$k] ?? null) ? $acc[$k] : [], $v);
+                if ($sub !== []) $acc[$k] = $sub;
+            }
+        }
+        return $acc;
     }
 
     public function executeFor(string $name, array $args, array $owned): array

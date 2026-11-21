@@ -64,6 +64,9 @@ Route::get('/storage-file/{path}', function (string $path) {
 Route::get('/', [CustomerPortalController::class, 'landing'])->name('landing');
 // Unduh APK aplikasi Android staf (teknisi, absensi, HR) — publik, dipakai tombol di /login & landing.
 Route::get('/aplikasi-staf/download', [\App\Http\Controllers\StaffAppController::class, 'download'])->name('staff-app.download');
+// ── Aplikasi Pelanggan (publik) — info + unduh APK pelanggan; dipakai landing page perusahaan.
+Route::get('/aplikasi', [\App\Http\Controllers\CustomerAppController::class, 'show'])->name('customer-app.download');
+Route::get('/aplikasi/unduh', [\App\Http\Controllers\CustomerAppController::class, 'download'])->name('customer-app.unduh');
 // Masuk web dari aplikasi MySkynet (tiket sekali-pakai) - dibuka di WebView aplikasi.
 Route::get('/app/sso/{token}', [\App\Http\Controllers\StaffAppController::class, 'sso'])->middleware('throttle:30,1')->name('staff-app.sso');
 Route::post('/installation-request', [InstallationRequestController::class, 'store'])->name('installation-request.store');
@@ -1668,6 +1671,7 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(fu
     Route::post('settings/schedule', [\App\Http\Controllers\ScheduleSettingController::class, 'update'])->name('settings.schedule.update');
     Route::get('settings/import',             [\App\Http\Controllers\ImportController::class, 'index'])->name('settings.import');
     Route::get('settings/import/template/{type}', [\App\Http\Controllers\ImportController::class, 'downloadTemplate'])->name('settings.import.template');
+    Route::get('settings/import/export/{type}',   [\App\Http\Controllers\ImportController::class, 'export'])->name('settings.import.export');
     Route::post('settings/import/{type}',     [\App\Http\Controllers\ImportController::class, 'import'])->name('settings.import.do');
     Route::post('settings', [SettingController::class, 'update'])->name('settings.update');
     // Pengaturan › Integrasi › MyAsistant (bot CS WhatsApp, /api/integrasi).
@@ -1966,6 +1970,8 @@ require __DIR__.'/features/csat.php';
 require __DIR__.'/features/wallet.php';
 require __DIR__.'/features/upgrade.php';
 require __DIR__.'/features/promo.php';
+require __DIR__.'/features/boost_portal.php'; // SPEED BOOST: portal pelanggan
+require __DIR__.'/features/boost_admin.php';  // SPEED BOOST: admin (produk, daftar, beri/hentikan)
 Route::prefix('webhook')->group(function () {
     Route::post('midtrans', [\App\Http\Controllers\Webhook\MidtransController::class, 'handle'])->name('webhook.midtrans');
     Route::post('xendit', [\App\Http\Controllers\Webhook\XenditController::class, 'handle'])->name('webhook.xendit');
@@ -2026,3 +2032,4 @@ Route::prefix('webhook')->group(function () {
 require __DIR__.'/features/status.php';
 
 require __DIR__.'/features/voucher.php';
+require __DIR__.'/features/analytics.php'; // ANALITIK BISNIS: churn & proyeksi pendapatan
