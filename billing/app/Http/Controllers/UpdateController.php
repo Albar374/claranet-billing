@@ -205,6 +205,7 @@ class UpdateController extends Controller
         $data = $request->validate([
             'update_github_repo'   => 'required|string|max:255',
             'update_github_token'  => 'nullable|string|max:255',
+            'license_github_repo'  => 'nullable|string|max:255',
         ]);
 
         Setting::set(
@@ -214,6 +215,11 @@ class UpdateController extends Controller
             'text',
             'update'
         );
+
+        // Hanya ditulis bila field ada di form, agar form lain tidak mengosongkannya.
+        if ($request->has('license_github_repo')) {
+            Setting::set('license_github_repo', trim((string) ($data['license_github_repo'] ?? '')), 'Repository Lisensi GitHub', 'text', 'update');
+        }
 
         // Token rahasia: kolom kosong = pertahankan token lama (token tak pernah ditampilkan
         // ulang di form). Disimpan terenkripsi.

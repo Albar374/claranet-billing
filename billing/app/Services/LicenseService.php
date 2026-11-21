@@ -93,10 +93,14 @@ class LicenseService
 
     public function config(): array
     {
-        $repoRaw = trim((string) Setting::get(
-            'update_github_repo',
-            env('UPDATE_GITHUB_REPO', self::DEFAULT_REPO)
-        ));
+        // Repo lisensi boleh berbeda dari repo update (license_github_repo). Dipakai bila
+        // repo update privat milik akun lain yang tidak bisa dibuka token lisensi, mis.
+        // instalasi yang update-nya lewat deploy key. Kosong = ikut repo update.
+        $repoRaw = trim((string) Setting::get('license_github_repo', ''))
+            ?: trim((string) Setting::get(
+                'update_github_repo',
+                env('UPDATE_GITHUB_REPO', self::DEFAULT_REPO)
+            ));
 
         $repo = $this->normalizeRepo($repoRaw);
 

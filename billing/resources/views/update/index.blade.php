@@ -160,6 +160,21 @@
             </div>
 
             <div>
+                <label for="license_github_repo" class="block text-sm font-medium text-gray-700 mb-1">Repository Lisensi <span class="text-gray-400 font-normal">(opsional)</span></label>
+                <input
+                    type="text"
+                    id="license_github_repo"
+                    name="license_github_repo"
+                    value="{{ old('license_github_repo', \App\Models\Setting::get('license_github_repo', '')) }}"
+                    class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm font-mono focus:border-blue-500 focus:ring-blue-500"
+                    placeholder="Kosongkan = sama dengan Repository GitHub">
+                <p class="text-xs text-gray-500 mt-1">Repo yang dicek token untuk validasi lisensi. Isi bila repo update privat milik akun lain (update lewat deploy key).</p>
+                @error('license_github_repo')
+                <p class="text-xs text-red-600 mt-1">{{ $message }}</p>
+                @enderror
+            </div>
+
+            <div>
                 <label for="update_github_token" class="block text-sm font-medium text-gray-700 mb-1">GitHub Token</label>
                 {{-- Token rahasia: nilainya tidak pernah dirender ke halaman (tidak bisa dilihat/dicopy).
                      Disimpan terenkripsi. Kosongkan kolom = token lama tetap dipakai. --}}
