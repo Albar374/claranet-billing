@@ -1,0 +1,38 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h2>Prospek pelanggan</h2>
+    <p>Rekap orang yang chat ingin memasang internet baru. Dicatat otomatis oleh bot dari percakapan, lalu diproses tim sales.</p>
+  </div>
+  <div class="page-head-actions">
+    <button type="button" class="btn btn-sm" data-reload>{{template "icon_refresh"}}<span>Muat ulang</span></button>
+    <button type="button" class="btn btn-sm btn-primary" data-new-prospect>{{template "icon_plus"}}<span>Tambah manual</span></button>
+  </div>
+</div>
+
+<section class="card">
+  <form class="filterbar" data-filters novalidate>
+    <input class="input fb-q" type="search" name="q" autocomplete="off" aria-label="Cari" placeholder="Cari nama, nomor, alamat, area, paket…">
+    <select class="select" name="status" aria-label="Status">
+      <option value="active">Belum selesai</option>
+      <option value="baru">Baru</option>
+      <option value="dihubungi">Dihubungi</option>
+      <option value="survey">Survey</option>
+      <option value="terpasang">Terpasang</option>
+      <option value="batal">Batal</option>
+      <option value="all">Semua status</option>
+    </select>
+    <span class="fb-date"><span>Dari</span><input class="input" type="date" name="from" aria-label="Dari tanggal"></span>
+    <span class="fb-date"><span>s.d.</span><input class="input" type="date" name="to" aria-label="Sampai tanggal"></span>
+    <button type="button" class="btn-icon" data-filter-reset data-tip="Bersihkan filter" aria-label="Bersihkan filter">{{template "icon_x"}}</button>
+  </form>
+  <div class="card-head">
+    <div><h3>Daftar calon pelanggan</h3><p data-filter-summary></p></div>
+    <span class="badge badge-outline" data-count>0</span>
+  </div>
+  <div class="table-wrap" data-prospects><div class="card-body"><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div></div></div>
+  <div data-prospects-foot></div>
+</section>
+{{end}}
+
+{{define "page_scripts"}}<script defer src="/static/js/prospects.js"></script>{{end}}

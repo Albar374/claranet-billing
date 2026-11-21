@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Server billing bisa berupa IP LAN tanpa HTTPS (mis. http://10.1.200.18:8090),
+     jadi HTTP diizinkan; aplikasi memberi peringatan di layar login bila server memakai HTTP. -->
+<network-security-config>
+    <base-config cleartextTrafficPermitted="true">
+        <trust-anchors>
+            <certificates src="system" />
+        </trust-anchors>
+    </base-config>
+</network-security-config>

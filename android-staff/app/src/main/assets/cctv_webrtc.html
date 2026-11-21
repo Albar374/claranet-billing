@@ -1,0 +1,140 @@
+<!doctype html>
+<html>
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<!-- Klien WebRTC (go2rtc) untuk layar Live MySkynet. Dimuat lewat loadDataWithBaseURL dengan
+     origin gerbang rtc_url sehingga POST /api/webrtc bersifat same-origin (tanpa CORS).
+     Status dilaporkan ke Kotlin lewat CctvNative.state(gen, state, detail):
+     connecting | playing | failed(reason) | http401 -->
+<style>
+  html, body { margin: 0; padding: 0; width: 100%; height: 100%; background: #000; overflow: hidden; }
+  video { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; background: #000; display: block; }
+</style>
+</head>
+<body>
+<video id="v" playsinline autoplay muted></video>
+<script>
+(function () {
+  "use strict";
+  var CFG = __CCTV_CFG__;
+  var v = document.getElementById("v");
+  var pc = null, done = false, playing = false, timer = null, poll = null, dropTimer = null;
+
+  function send(state, detail) {
+    try { window.CctvNative.state(CFG.gen, state, detail ? String(detail).slice(0, 300) : ""); } catch (e) {}
+  }
+  function cleanup() {
+    clearTimeout(timer); clearTimeout(dropTimer); clearInterval(poll);
+    if (pc) { try { pc.close(); } catch (e) {} pc = null; }
+    try { v.srcObject = null; } catch (e) {}
+  }
+  function fail(reason) {
+    if (done) return;
+    done = true; cleanup(); send("failed", reason);
+  }
+
+  window.cctvStop = function () { done = true; cleanup(); };
+  window.cctvMute = function (m) {
+    v.muted = !!m;
+    if (!m) { var p = v.play(); if (p && p.catch) p.catch(function () {}); }
+  };
+
+  function checkFrame() {
+    if (playing || done) return;
+    if (v.videoWidth > 0 && v.readyState >= 2) {
+      playing = true; clearTimeout(timer); clearInterval(poll);
+      send("playing", v.videoWidth + "x" + v.videoHeight);
+    }
+  }
+
+  function waitIce(peer, ms) {
+    return new Promise(function (resolve) {
+      if (peer.iceGatheringState === "complete") return resolve();
+      var t = setTimeout(resolve, ms);
+      peer.addEventListener("icegatheringstatechange", function () {
+        if (peer.iceGatheringState === "complete") { clearTimeout(t); resolve(); }
+      });
+    });
+  }
+
+  function onConn() {
+    if (!pc || done) return;
+    var s = pc.iceConnectionState;
+    if (s === "failed") return fail("ICE gagal (UDP/port WebRTC diblok?)");
+    if (s === "disconnected") {
+      // Putus sesaat bisa pulih sendiri; bila >4 dtk dianggap gagal.
+      clearTimeout(dropTimer);
+      dropTimer = setTimeout(function () {
+        if (pc && pc.iceConnectionState !== "connected" && pc.iceConnectionState !== "completed") fail("koneksi WebRTC terputus");
+      }, 4000);
+    } else if (s === "connected" || s === "completed") clearTimeout(dropTimer);
+  }
+
+  async function start() {
+    if (!window.RTCPeerConnection) return fail("WebRTC tidak didukung WebView ini");
+    send("connecting");
+    // ~6 dtk untuk tersambung; bila ICE sudah tersambung & track datang tapi frame kunci belum tiba
+    // (GOP kamera panjang), beri tambahan sekali ~4 dtk sebelum menyerah.
+    var limit = CFG.timeoutMs || 6000, extended = false, gotTrack = false;
+    function onTimeout() {
+      if (playing || done) return;
+      var ice = pc && pc.iceConnectionState;
+      if (!extended && gotTrack && (ice === "connected" || ice === "completed")) {
+        extended = true; timer = setTimeout(onTimeout, 4000); return;
+      }
+      fail("tidak ada gambar dalam " + Math.round((limit + (extended ? 4000 : 0)) / 1000) + " dtk");
+    }
+    timer = setTimeout(onTimeout, limit);
+    poll = setInterval(checkFrame, 300);
+
+    pc = new RTCPeerConnection({ iceServers: CFG.iceServers || [], bundlePolicy: "max-bundle" });
+    pc.addTransceiver("video", { direction: "recvonly" });
+    pc.addTransceiver("audio", { direction: "recvonly" });
+    var stream = new MediaStream();
+    pc.ontrack = function (e) {
+      gotTrack = true;
+      stream.addTrack(e.track);
+      if (v.srcObject !== stream) v.srcObject = stream;
+      var p = v.play(); if (p && p.catch) p.catch(function () {});
+    };
+    pc.oniceconnectionstatechange = onConn;
+
+    var offer = await pc.createOffer();
+    await pc.setLocalDescription(offer);
+    await waitIce(pc, CFG.iceWaitMs || 2000);
+    if (done || !pc) return;
+
+    var url = CFG.rtcUrl.replace(/\/+$/, "") + "/api/webrtc?src=" + encodeURIComponent(CFG.src);
+    var res = await fetch(url, {
+      method: "POST",
+      headers: { "Content-Type": "application/sdp", "Authorization": "Bearer " + CFG.token },
+      body: pc.localDescription.sdp,
+      cache: "no-store",
+      credentials: "omit",
+    });
+    if (done) return;
+    if (res.status === 401) { done = true; cleanup(); send("http401"); return; }
+    var text = await res.text();
+    if (!res.ok) {
+      var msg = text;
+      try { var j = JSON.parse(text); msg = j.error || j.message || text; } catch (e) {}
+      return fail("HTTP " + res.status + (msg ? ": " + msg : ""));
+    }
+    var sdp = text.replace(/^\s+/, "");
+    if (sdp.charAt(0) === "{") {
+      try { var a = JSON.parse(sdp); sdp = (a && a.sdp) || ""; } catch (e) { sdp = ""; }
+    }
+    if (sdp.indexOf("v=") !== 0) return fail("jawaban SDP tidak valid");
+    if (!/\n$/.test(sdp)) sdp += "\r\n";
+    if (done || !pc) return;
+    await pc.setRemoteDescription({ type: "answer", sdp: sdp });
+  }
+
+  v.muted = CFG.muted !== false;
+  ["loadeddata", "playing", "resize"].forEach(function (ev) { v.addEventListener(ev, checkFrame); });
+  start().catch(function (e) { fail(String((e && e.message) || e || "error")); });
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,20 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h2>Perangkat WhatsApp</h2>
+    <p>Hubungkan nomor WhatsApp, atur balasan otomatis, dan pilih agen AI per perangkat.</p>
+  </div>
+  <div class="page-head-actions">
+    <button type="button" class="btn btn-sm" data-reload>{{template "icon_refresh"}}<span>Muat ulang</span></button>
+    <button type="button" class="btn btn-sm btn-primary" data-add-device>{{template "icon_plus"}}<span>Tambah perangkat</span></button>
+  </div>
+</div>
+
+<section class="grid grid-3" data-device-grid aria-live="polite">
+  <div class="skeleton sk-card"></div>
+  <div class="skeleton sk-card"></div>
+  <div class="skeleton sk-card"></div>
+</section>
+{{end}}
+
+{{define "page_scripts"}}<script defer src="/static/js/devices.js"></script>{{end}}

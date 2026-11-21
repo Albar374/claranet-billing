@@ -1,0 +1,589 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h2>Pengaturan</h2>
+    <p>Konfigurasi penyedia AI, perilaku bot, koneksi billing, kunci API gateway, dan tampilan dashboard.</p>
+  </div>
+  <div class="page-head-actions">
+    <span class="badge badge-outline" data-ai-state>Status AI: memuat…</span>
+  </div>
+</div>
+
+<div class="tabs" role="tablist" aria-label="Kelompok pengaturan">
+  <button type="button" class="tab" role="tab" id="tab-ai" aria-controls="panel-ai" aria-selected="true" data-tab="ai">AI / 9Router</button>
+  <button type="button" class="tab" role="tab" id="tab-bot" aria-controls="panel-bot" aria-selected="false" data-tab="bot">Bot</button>
+  <button type="button" class="tab" role="tab" id="tab-billing" aria-controls="panel-billing" aria-selected="false" data-tab="billing">Billing</button>
+  <button type="button" class="tab" role="tab" id="tab-cacti" aria-controls="panel-cacti" aria-selected="false" data-tab="cacti">Cacti</button>
+  <button type="button" class="tab" role="tab" id="tab-google" aria-controls="panel-google" aria-selected="false" data-tab="google">Google</button>
+  <button type="button" class="tab" role="tab" id="tab-gw" aria-controls="panel-gw" aria-selected="false" data-tab="gw">Gateway</button>
+  <button type="button" class="tab" role="tab" id="tab-ui" aria-controls="panel-ui" aria-selected="false" data-tab="ui">Tampilan</button>
+  <button type="button" class="tab" role="tab" id="tab-resource" aria-controls="panel-resource" aria-selected="false" data-tab="resource">Info Resource</button>
+</div>
+
+<section class="tabpanel" id="panel-ai" role="tabpanel" aria-labelledby="tab-ai" data-panel="ai">
+  <form class="card" data-form="ai" novalidate>
+    <div class="card-head">
+      <div><h3>Penyedia AI</h3><p>Endpoint kompatibel OpenAI, default 9Router</p></div>
+      <label class="switch">
+        <input type="checkbox" name="ai.enabled">
+        <span class="switch-track"></span>
+        <span class="switch-label">Aktifkan AI</span>
+      </label>
+    </div>
+    <div class="card-body stack">
+      <div class="form-grid">
+        <div class="field">
+          <label for="aiBaseUrl">Base URL</label>
+          <input class="input mono" type="url" id="aiBaseUrl" name="ai.base_url" placeholder="https://api.9router.com/v1">
+        </div>
+        <div class="field">
+          <label for="aiApiKey">API key</label>
+          <div class="input-group">
+            <input class="input mono" type="password" id="aiApiKey" name="ai.api_key" autocomplete="off" placeholder="sk-…">
+            <button type="button" class="btn-icon" data-reveal="aiApiKey" aria-label="Tampilkan API key" aria-pressed="false">{{template "icon_eye"}}</button>
+          </div>
+          <p class="field-hint" data-key-hint>Kunci tidak pernah ditampilkan kembali setelah disimpan.</p>
+        </div>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="aiModel">Model default</label>
+          <input class="input mono" type="text" id="aiModel" name="ai.model" list="aiModelList" placeholder="openai/gpt-4o-mini">
+          <datalist id="aiModelList"></datalist>
+          <p class="field-hint"><button type="button" class="link-btn" data-load-models>Muat daftar model</button></p>
+        </div>
+        <div class="field">
+          <label for="aiMaxTokens">Token maksimum</label>
+          <input class="input" type="number" id="aiMaxTokens" name="ai.max_tokens" min="64" max="32000">
+        </div>
+        <div class="field">
+          <label for="aiHistory">Batas riwayat (pesan)</label>
+          <input class="input" type="number" id="aiHistory" name="ai.history_limit" min="0" max="100">
+        </div>
+        <div class="field">
+          <div class="row-between"><label for="aiTemp">Temperatur</label><output class="num small" data-temp-out>0.7</output></div>
+          <input class="range" type="range" id="aiTemp" name="ai.temperature" min="0" max="2" step="0.1">
+          <p class="field-hint">0 = jawaban konsisten, 2 = sangat kreatif.</p>
+        </div>
+      </div>
+      <div class="field">
+        <label for="aiPrompt">System prompt default</label>
+        <textarea class="textarea prompt-input" id="aiPrompt" name="ai.system_prompt" rows="7"
+                  placeholder="Kamu adalah asisten WhatsApp yang menjawab singkat, sopan, dan dalam Bahasa Indonesia."></textarea>
+        <p class="field-hint">Dipakai bila perangkat tidak punya agen khusus.</p>
+      </div>
+      <div class="field">
+        <label class="switch">
+          <input type="checkbox" name="ai.vision">
+          <span class="switch-track"></span>
+          <span class="switch-label">Baca gambar dari pelanggan</span>
+        </label>
+        <p class="field-hint">Foto yang dikirim pelanggan dikecilkan lalu ikut dikirim ke penyedia AI agar bisa dilihat model. Butuh model yang mendukung gambar; kalau modelnya menolak, bot otomatis menjawab ulang tanpa gambar.</p>
+      </div>
+      <div class="field">
+        <label class="switch">
+          <input type="checkbox" name="ai.memory">
+          <span class="switch-track"></span>
+          <span class="switch-label">Ingat percakapan pelanggan</span>
+        </label>
+        <p class="field-hint">Bot menyimpan ringkasan singkat dan beberapa catatan per chat pribadi, lalu membacanya pada percakapan berikutnya — jadi pelanggan tidak perlu menjelaskan ulang dari awal. Nominal tagihan, ID pelanggan, dan nomor rekening tidak pernah ikut disimpan, dan ingatan tidak menggantikan verifikasi. Bisa dilihat, dikoreksi, dan dihapus per chat di halaman Inbox.</p>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="aiMemoryEvery">Perbarui ingatan setiap (pesan)</label>
+          <input class="input" type="number" id="aiMemoryEvery" name="ai.memory_every" min="4" max="200">
+          <p class="field-hint">Satu kali perbarui = satu panggilan AI tambahan. Default 20.</p>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">Tes koneksi</span>
+        <div class="row wrap">
+          <input class="input grow" type="text" data-test-prompt placeholder="halo" aria-label="Pesan percobaan">
+          <button type="button" class="btn btn-violet" data-test-ai>{{template "icon_sparkles"}}<span>Tes koneksi</span></button>
+        </div>
+        <div class="test-output dim" data-test-output>Belum diuji.</div>
+      </div>
+    </div>
+    <div class="card-foot row-between">
+      <span class="tiny dim">Perubahan langsung diterapkan ke klien AI.</span>
+      <button type="submit" class="btn btn-primary">{{template "icon_check"}}<span>Simpan pengaturan AI</span></button>
+    </div>
+  </form>
+</section>
+
+<section class="tabpanel" id="panel-bot" role="tabpanel" aria-labelledby="tab-bot" data-panel="bot" hidden>
+<div class="stack">
+  <form class="card" data-form="bot" novalidate>
+    <div class="card-head"><div><h3>Perilaku bot</h3><p>Aturan umum untuk semua perangkat</p></div></div>
+    <div class="card-body stack">
+      <div class="field">
+        <label for="botScope">Batas tugas bot</label>
+        <textarea class="textarea" id="botScope" name="bot.scope" rows="3"
+                  placeholder="layanan internet: tagihan dan pembayaran, status koneksi, gangguan dan tiket, serta paket dan harga layanan"></textarea>
+        <p class="field-hint">Bot hanya menjawab hal di dalam batas ini. Pertanyaan di luar layanan — termasuk gambar yang tidak berhubungan — ditolak dengan sopan. Aturan ini ditambahkan di luar prompt agen, jadi tidak ikut terhapus saat Anda mengubah persona.</p>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="botTakeover">Durasi ambil alih (menit)</label>
+          <input class="input" type="number" id="botTakeover" name="bot.takeover_minutes" min="1" max="1440">
+          <p class="field-hint">Setelah operator membalas, AI berhenti selama durasi ini.</p>
+        </div>
+        <div class="field">
+          <label for="botDelay">Jeda balas (ms)</label>
+          <input class="input" type="number" id="botDelay" name="bot.reply_delay_ms" min="0" max="60000" step="100">
+          <p class="field-hint">Jeda sebelum bot mengirim agar terlihat alami.</p>
+        </div>
+        <div class="field">
+          <label for="botDebounce">Tunggu kumpulan pesan (ms)</label>
+          <input class="input" type="number" id="botDebounce" name="bot.debounce_ms" min="0" max="30000" step="500">
+          <p class="field-hint">Saat pelanggan mengirim beberapa bubble beruntun, bot menunggu selama ini lalu membalas sekali untuk semuanya (anti-spam). 0 = balas tiap pesan.</p>
+        </div>
+        <div class="field">
+          <label for="botHistWindow">Jendela riwayat (menit)</label>
+          <input class="input" type="number" id="botHistWindow" name="bot.history_window_minutes" min="0" max="1440" step="1">
+          <p class="field-hint">Hanya pesan dalam sekian menit terakhir yang dibaca AI, supaya percakapan lama/kemarin tidak ikut terbaca. 0 = tanpa batas waktu (hanya batas jumlah).</p>
+        </div>
+        <div class="field">
+          <label for="botTrigger">Kata pemicu di grup</label>
+          <input class="input" type="text" id="botTrigger" name="bot.group_trigger" placeholder="@bot">
+          <p class="field-hint">Kosongkan agar bot membalas semua pesan grup.</p>
+        </div>
+      </div>
+      <label class="switch">
+        <input type="checkbox" name="bot.ignore_from_me">
+        <span class="switch-track"></span>
+        <span class="switch-label">Abaikan pesan yang dikirim dari perangkat sendiri</span>
+      </label>
+    </div>
+    <div class="card-foot row-between">
+      <span class="tiny dim">Berlaku untuk seluruh perangkat.</span>
+      <button type="submit" class="btn btn-primary">{{template "icon_check"}}<span>Simpan pengaturan bot</span></button>
+    </div>
+  </form>
+
+  <form class="card" data-form="modem" novalidate>
+    <div class="card-head">
+      <div><h3>Bot modem</h3><p>Ganti nama dan password WiFi lewat chat untuk pelanggan terverifikasi</p></div>
+      <label class="switch">
+        <input type="checkbox" name="modem.wifi_self_service">
+        <span class="switch-track"></span>
+        <span class="switch-label">Izinkan ubah WiFi lewat chat</span>
+      </label>
+    </div>
+    <div class="card-body stack">
+      <p class="field-hint">Bot hanya mengubah WiFi pada modem milik pelanggan yang sedang chat (alamat modem diambil dari sesi PPPoE di billing), setelah pelanggan mengonfirmasi nilai barunya. Butuh Chrome di server dan profil modem di Maintenance › Bot dengan halaman WiFi terisi.</p>
+      <div class="field">
+        <label for="modemCooldown">Jeda antar perubahan per pelanggan (menit)</label>
+        <input class="input" type="number" id="modemCooldown" name="modem.wifi_cooldown_minutes" min="0" max="1440">
+        <p class="field-hint">0 berarti tanpa jeda. Antara 0 dan 1440 menit.</p>
+      </div>
+    </div>
+    <div class="card-foot row-between">
+      <span class="tiny dim">Setiap perubahan tercatat di riwayat Bot modem dan log aktivitas.</span>
+      <button type="submit" class="btn btn-primary">{{template "icon_check"}}<span>Simpan pengaturan bot modem</span></button>
+    </div>
+  </form>
+
+  <form class="card" data-form="supervisor" novalidate>
+    <div class="card-head">
+      <div><h3>Supervisor</h3><p>Bot memanggil manusia saat percakapan tidak bisa ditangani, lalu berhenti membalas chat itu</p></div>
+      <label class="switch">
+        <input type="checkbox" name="supervisor.enabled">
+        <span class="switch-track"></span>
+        <span class="switch-label">Aktifkan eskalasi</span>
+      </label>
+    </div>
+    <div class="card-body stack">
+      <div class="field">
+        <label for="supNumbers">Nomor supervisor</label>
+        <input class="input mono" type="text" id="supNumbers" name="supervisor.numbers"
+               inputmode="tel" autocomplete="off" placeholder="08123456789, 628987654321">
+        <p class="field-hint">Pisahkan dengan koma bila shift bergantian. Format 08xxxxxxxxxx, 62xxxxxxxxxx atau +62xxxxxxxxxx; nomor disimpan ulang dalam format 62xxxxxxxxxx.</p>
+        <p class="field-hint">Ini daftar umum, dipakai oleh setiap perangkat yang tidak punya daftarnya sendiri. Satu perangkat bisa diberi nomor supervisor sendiri di halaman <a href="/devices">Perangkat</a>; daftar itu <strong>menggantikan</strong> daftar umum untuk perangkat tersebut, bukan menambahnya.</p>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="supWindow">Jeda laporan per chat (menit)</label>
+          <input class="input" type="number" id="supWindow" name="supervisor.window_minutes" min="5" max="1440">
+          <p class="field-hint">Satu percakapan dilaporkan paling sering sekali dalam rentang ini. Antara 5 dan 1440 menit.</p>
+        </div>
+        <div class="field">
+          <label for="supMax">Batas laporan per jam</label>
+          <input class="input" type="number" id="supMax" name="supervisor.max_per_hour" min="1" max="200">
+          <p class="field-hint">Batas untuk seluruh gateway, bukan per chat. Antara 1 dan 200.</p>
+        </div>
+      </div>
+      <div class="field">
+        <label class="switch">
+          <input type="checkbox" name="supervisor.allow_ai_request">
+          <span class="switch-track"></span>
+          <span class="switch-label">Izinkan model meminta supervisor sendiri</span>
+        </label>
+        <p class="field-hint">Selain aturan otomatis, model boleh memutuskan bahwa percakapan perlu ditangani manusia.</p>
+      </div>
+      <div class="field">
+        <label class="switch">
+          <input type="checkbox" name="supervisor.fleet_tools">
+          <span class="switch-track"></span>
+          <span class="switch-label">Supervisor boleh menanyakan kondisi jaringan</span>
+        </label>
+        <p class="field-hint">Nomor supervisor bisa menanyakan status perangkat MikroTik, OLT, dan jumlah tiket ke billing — hanya baca, tanpa perintah apa pun ke perangkat. Sisi billing punya saklarnya sendiri dan juga harus diaktifkan. Data keuangan perusahaan sengaja tidak termasuk.</p>
+      </div>
+      <div class="field">
+        <label class="switch">
+          <input type="checkbox" name="supervisor.buat_tiket">
+          <span class="switch-track"></span>
+          <span class="switch-label">Supervisor boleh minta dibuatkan tiket gangguan</span>
+        </label>
+        <p class="field-hint">Supervisor bisa membalas, mis. &ldquo;buatkan tiket, jadwalkan kunjungan besok pagi&rdquo;, dan tiket gangguan dibuat di billing dengan status open tanpa penugasan teknisi. Ini satu-satunya hal yang boleh ditulis bot ke billing. Pelanggan wajib disebut lewat ID atau nomor terdaftar. Sisi billing punya saklarnya sendiri dan juga harus diaktifkan.</p>
+      </div>
+      <div class="field">
+        <label class="switch">
+          <input type="checkbox" name="supervisor.kirim_pesan">
+          <span class="switch-track"></span>
+          <span class="switch-label">Supervisor boleh menyuruh bot menghubungi orang lain</span>
+        </label>
+        <p class="field-hint">Supervisor bisa menulis, mis. &ldquo;hubungi teknisi Andi, suruh ke lokasi&rdquo;, &ldquo;kabari pelanggan PLG-007 bahwa perbaikan selesai&rdquo;, atau &ldquo;buatkan notifikasi ke grup Teknisi&rdquo;. Tujuannya hanya bisa dipilih dari catatan aplikasi ini: petugas terdaftar yang aktif, grup yang bot ikut di dalamnya, dan pelanggan yang pernah berkirim pesan &mdash; bot tidak bisa mengirim ke nomor yang diketik sendiri. Maksimal 3 pesan sekali perintah, dan setiap pengiriman tercatat di Log.</p>
+      </div>
+      <div class="field">
+        <label class="switch">
+          <input type="checkbox" name="supervisor.digest_enabled">
+          <span class="switch-track"></span>
+          <span class="switch-label">Kirim laporan pesan masuk berkala</span>
+        </label>
+        <p class="field-hint">Pada jam yang ditentukan, semua nomor supervisor menerima rekap pelanggan yang dijawab AI: jumlah pesan, pertanyaan awal tiap pelanggan, eskalasi, dan sorotan singkat dari model.</p>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="supDigestTimes">Jam kirim laporan</label>
+          <input class="input mono" type="text" id="supDigestTimes" name="supervisor.digest_times"
+                 autocomplete="off" placeholder="17:00 atau 08:00, 17:00">
+          <p class="field-hint">Format JJ:MM, zona waktu dari Tampilan → Zona waktu. Pisahkan dengan koma untuk beberapa kali sehari, maksimal 6.</p>
+        </div>
+        <div class="field">
+          <label for="supDigestWindow">Rentang laporan (jam)</label>
+          <input class="input" type="number" id="supDigestWindow" name="supervisor.digest_window_hours" min="1" max="168">
+          <p class="field-hint">Percakapan berapa jam ke belakang yang dirangkum. 24 untuk laporan harian, 12 bila dikirim dua kali sehari.</p>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">Laporan berkala</span>
+        <div class="row wrap">
+          <button type="button" class="btn btn-violet" data-send-digest>{{template "icon_sparkles"}}<span>Kirim laporan sekarang</span></button>
+          <span class="badge badge-outline" data-digest-state>Memuat…</span>
+        </div>
+        <div class="test-output dim" data-digest-output>Mengirim rekap untuk rentang yang tersimpan ke semua nomor supervisor. Simpan dulu bila nomor atau rentang baru diubah.</div>
+      </div>
+      <div class="field">
+        <span class="label">Tes kirim</span>
+        <div class="row wrap">
+          <button type="button" class="btn btn-violet" data-test-supervisor>{{template "icon_sparkles"}}<span>Tes kirim</span></button>
+          <span class="badge badge-outline" data-supervisor-state>Memuat…</span>
+        </div>
+        <div class="test-output dim" data-supervisor-output>Belum diuji. Simpan nomor lebih dulu agar tes memakai nilai terbaru.</div>
+      </div>
+    </div>
+    <div class="card-foot row-between">
+      <span class="tiny dim">Pesan berisi tautan dashboard dari Tampilan → Base URL.</span>
+      <button type="submit" class="btn btn-primary">{{template "icon_check"}}<span>Simpan pengaturan supervisor</span></button>
+    </div>
+  </form>
+
+  <div class="card">
+    <div class="card-head">
+      <div><h3>Masalah yang diteruskan</h3><p>Yang masih terbuka ada di atas; tandai selesai kalau sudah ditangani</p></div>
+      <div class="chips" role="group" aria-label="Saring masalah">
+        <button type="button" class="chip" data-esc-filter="terbuka" aria-pressed="true">Terbuka</button>
+        <button type="button" class="chip" data-esc-filter="selesai" aria-pressed="false">Selesai</button>
+        <button type="button" class="chip" data-esc-filter="" aria-pressed="false">Semua</button>
+      </div>
+    </div>
+    <div class="list" data-escalations></div>
+  </div>
+</div>
+</section>
+
+<section class="tabpanel" id="panel-billing" role="tabpanel" aria-labelledby="tab-billing" data-panel="billing" hidden>
+<div class="stack">  <form class="card" data-form="billing" novalidate>
+    <div class="card-head">
+      <div><h3>Billing MyPandawa</h3><p>Bot membaca data pelanggan dan tagihan lewat gerbang layanan billing</p></div>
+      <label class="switch">
+        <input type="checkbox" name="billing.enabled">
+        <span class="switch-track"></span>
+        <span class="switch-label">Aktifkan billing</span>
+      </label>
+    </div>
+    <div class="card-body stack">
+      <div class="form-grid">
+        <div class="field">
+          <label for="billingUrl">URL billing</label>
+          <input class="input mono" type="url" id="billingUrl" name="billing.base_url" placeholder="https://billing.example.com">
+        </div>
+        <div class="field">
+          <label for="billingKey">Kunci layanan</label>
+          <div class="input-group">
+            <input class="input mono" type="password" id="billingKey" name="billing.service_key" autocomplete="off" placeholder="kunci layanan">
+            <button type="button" class="btn-icon" data-reveal="billingKey" aria-label="Tampilkan kunci layanan" aria-pressed="false">{{template "icon_eye"}}</button>
+          </div>
+          <p class="field-hint" data-billing-key-hint>Kunci tidak pernah ditampilkan kembali setelah disimpan.</p>
+        </div>
+        <div class="field">
+          <label for="billingTimeout">Batas waktu (detik)</label>
+          <input class="input" type="number" id="billingTimeout" name="billing.timeout" min="5" max="120">
+          <p class="field-hint">Antara 5 dan 120 detik.</p>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">Tes koneksi</span>
+        <div class="row wrap">
+          <button type="button" class="btn btn-violet" data-test-billing>{{template "icon_sparkles"}}<span>Tes koneksi</span></button>
+          <span class="badge badge-outline" data-billing-state>Memuat…</span>
+        </div>
+        <div class="test-output dim" data-billing-output>Belum diuji. Simpan pengaturan lebih dulu agar tes memakai nilai terbaru.</div>
+      </div>
+    </div>
+    <div class="card-foot row-between">
+      <span class="tiny dim">Perubahan langsung diterapkan ke klien billing.</span>
+      <button type="submit" class="btn btn-primary">{{template "icon_check"}}<span>Simpan pengaturan billing</span></button>
+    </div>
+  </form>
+
+  <div class="card">
+    <div class="card-head"><div><h3>Alat yang diizinkan</h3><p>Hanya alat baca milik pelanggan yang sedang chat</p></div></div>
+    <div class="list" data-billing-tools></div>
+    <div class="card-body">
+      <p class="field-hint">Laporan sekantor (cari pelanggan lain, piutang total, statistik tiket) dan alat berbahaya seperti SQL mentah, pembacaan kode, atau perintah OLT diblokir di MyAsistant, sekalipun billing menawarkannya. Tekan Tes koneksi untuk melihat alat mana yang sudah tersedia di billing.</p>
+    </div>
+  </div>
+</div>
+</section>
+
+<section class="tabpanel" id="panel-cacti" role="tabpanel" aria-labelledby="tab-cacti" data-panel="cacti" hidden>
+  <form class="card" data-form="cacti" novalidate>
+    <div class="card-head">
+      <div><h3>Grafik Cacti</h3><p>Kredensial yang dipakai untuk mengambil gambar grafik dari Cacti</p></div>
+      <span class="badge badge-outline" data-cacti-state>Memuat…</span>
+    </div>
+    <div class="card-body stack">
+      <div class="form-grid">
+        <div class="field span-2">
+          <label for="cactiBaseUrl">Alamat server Cacti</label>
+          <input class="input mono" type="url" id="cactiBaseUrl" name="cacti.base_url" autocomplete="off"
+                 placeholder="https://mrtg.example.com/cacti">
+          <p class="field-hint">Akar instalasi Cacti — alamat yang berakhir di <code>/cacti</code>, bukan alamat
+            gambarnya. Diisi sekali di sini, lalu setiap jadwal grafik cukup menyebut ID grafiknya.</p>
+        </div>
+        <div class="field">
+          <label for="cactiAuth">Mode autentikasi</label>
+          <select class="select" id="cactiAuth" name="cacti.auth" data-search>
+            <option value="none">Tanpa autentikasi</option>
+            <option value="basic">HTTP Basic</option>
+            <option value="session">Login sesi Cacti</option>
+          </select>
+          <p class="field-hint" data-cacti-auth-hint>Pilih cara MyAsistant masuk ke Cacti.</p>
+        </div>
+        <div class="field" data-cacti-cred hidden>
+          <label for="cactiUser">Nama pengguna</label>
+          <input class="input mono" type="text" id="cactiUser" name="cacti.username" autocomplete="off" placeholder="admin">
+          <p class="field-hint">Wajib diisi untuk mode Basic dan Login sesi.</p>
+        </div>
+        <div class="field" data-cacti-cred hidden>
+          <label for="cactiPassword">Kata sandi</label>
+          <div class="input-group">
+            <input class="input mono" type="password" id="cactiPassword" name="cacti.password" autocomplete="off" placeholder="kata sandi">
+            <button type="button" class="btn-icon" data-reveal="cactiPassword" data-reveal-name="kata sandi Cacti"
+                    aria-label="Tampilkan kata sandi Cacti" aria-pressed="false">{{template "icon_eye"}}</button>
+          </div>
+          <p class="field-hint" data-cacti-password-hint>Kata sandi tidak pernah ditampilkan kembali setelah disimpan.</p>
+        </div>
+      </div>
+      <div class="field">
+        <span class="label">Tes ambil grafik</span>
+        <div class="row wrap">
+          <input class="input mono grow" type="text" data-cacti-test-url autocomplete="off" inputmode="text"
+                 placeholder="2570 — atau tempel URL grafik lengkap"
+                 aria-label="ID grafik atau URL grafik yang akan diuji">
+          <button type="button" class="btn btn-violet" data-test-cacti>{{template "icon_sparkles"}}<span>Tes ambil grafik</span></button>
+        </div>
+        <p class="field-hint wrap-any" data-cacti-test-hint>Isi ID grafik saja kalau alamat server sudah diisi di atas; URL lengkap tetap diterima.</p>
+        <div class="test-output dim" data-cacti-output>Belum diuji. Simpan kredensial lebih dulu agar tes memakai nilai terbaru.</div>
+        <p class="field-hint">Tes membuktikan bahwa yang terbaca benar-benar gambar. Cacti membalas HTTP 200 berisi halaman login saat kredensial salah, jadi tanpa tes ini kegagalan tidak terlihat sampai grafik yang terkirim kosong.</p>
+      </div>
+    </div>
+    <div class="card-foot row-between">
+      <span class="tiny dim">Dipakai oleh jadwal berjenis grafik di halaman Penjadwalan.</span>
+      <button type="submit" class="btn btn-primary">{{template "icon_check"}}<span>Simpan pengaturan Cacti</span></button>
+    </div>
+  </form>
+
+</section>
+
+<section class="tabpanel" id="panel-google" role="tabpanel" aria-labelledby="tab-google" data-panel="google" hidden>
+  <form class="card" data-form="google" novalidate>
+    <div class="card-head">
+      <div><h3>Google Calendar &amp; Sheets</h3><p>Kalender jadwal kunjungan dan satu spreadsheet sebagai buku catatan tim, dipakai petugas lewat WhatsApp</p></div>
+      <span class="badge badge-outline" data-google-state>Memuat…</span>
+    </div>
+    <div class="card-body stack">
+      <div class="field">
+        <label for="googleCreds">Berkas kredensial service account (JSON)</label>
+        <textarea class="input mono" id="googleCreds" name="google.credentials" rows="4" spellcheck="false" autocomplete="off" placeholder='{"type":"service_account", …}'></textarea>
+        <p class="field-hint">Buat <em>service account</em> di Google Cloud, unduh kuncinya sebagai JSON, lalu tempel isinya di sini. Dikosongkan berarti yang tersimpan dipertahankan. Bukan OAuth: tidak ada layar persetujuan dan tidak ada token yang kedaluwarsa diam-diam.</p>
+        <p class="field-hint" data-google-email hidden></p>
+      </div>
+      <div class="form-grid">
+        <div class="field">
+          <label for="googleCalId">ID kalender</label>
+          <input class="input mono" id="googleCalId" name="google.calendar_id" type="text" autocomplete="off" placeholder="xxx@group.calendar.google.com">
+          <p class="field-hint">Di Google Calendar: Setelan kalender → <em>Integrasikan kalender</em> → ID kalender.</p>
+        </div>
+        <div class="field">
+          <label for="googleSheetId">ID spreadsheet</label>
+          <input class="input mono" id="googleSheetId" name="google.sheet_id" type="text" autocomplete="off" placeholder="1AbC…">
+          <p class="field-hint">Bagian tengah tautan: docs.google.com/spreadsheets/d/<strong>ID</strong>/edit</p>
+        </div>
+        <div class="field">
+          <label for="googleSheetTab">Nama tab</label>
+          <input class="input" id="googleSheetTab" name="google.sheet_tab" type="text" autocomplete="off" placeholder="Log">
+          <p class="field-hint">Tab tempat baris baru ditambahkan. Kosong berarti <code>Log</code>.</p>
+        </div>
+      </div>
+      <div class="field">
+        <label class="switch">
+          <input type="checkbox" name="google.calendar_enabled">
+          <span class="switch-track"></span>
+          <span class="switch-label">Petugas boleh membaca dan menambah jadwal kunjungan</span>
+        </label>
+        <p class="field-hint">Teknisi, helpdesk, sales, admin, dan supervisor bisa bertanya &ldquo;jadwal hari ini apa&rdquo; dan meminta &ldquo;jadwalkan visit PLG-007 besok jam 9&rdquo;. Jadwal hanya bisa ditambah dari chat &mdash; membatalkan dan menggeser tetap di Google Calendar, supaya satu kalimat yang salah paham tidak bisa menghapus jadwal yang sudah disepakati dengan pelanggan.</p>
+      </div>
+      <div class="field">
+        <label class="switch">
+          <input type="checkbox" name="google.sheets_enabled">
+          <span class="switch-track"></span>
+          <span class="switch-label">Petugas boleh membaca dan menambah catatan di spreadsheet</span>
+        </label>
+        <p class="field-hint">Satu baris per catatan, ditambahkan di bawah data yang sudah ada. Sel tidak pernah ditimpa dan baris tidak pernah dihapus dari chat. Isi sel ditulis apa adanya, jadi teks yang diawali &ldquo;=&rdquo; tidak akan berubah menjadi rumus.</p>
+      </div>
+      <div class="field">
+        <div class="row wrap">
+          <button type="button" class="btn btn-sm" data-google-test>{{template "icon_check"}}<span>Tes sambungan</span></button>
+          <span class="tiny dim" data-google-test-out></span>
+        </div>
+        <p class="field-hint">Satu langkah tidak bisa dikerjakan dari sini: kalender dan spreadsheet-nya harus <strong>dibagikan</strong> ke alamat email service account di atas &mdash; kalender dengan izin &ldquo;Membuat perubahan pada acara&rdquo;, spreadsheet sebagai Editor. Tes ini yang membuktikannya sudah dilakukan.</p>
+      </div>
+    </div>
+    <div class="card-foot row-between">
+      <span class="tiny dim">Maksimal 3 penulisan (jadwal atau catatan) per satu pesan masuk.</span>
+      <button type="submit" class="btn btn-primary">{{template "icon_check"}}<span>Simpan pengaturan Google</span></button>
+    </div>
+  </form>
+</section>
+
+<section class="tabpanel" id="panel-gw" role="tabpanel" aria-labelledby="tab-gw" data-panel="gw" hidden>
+  <div class="card">
+    <div class="card-head">
+      <div><h3>Kunci API gateway</h3><p>Untuk integrasi eksternal seperti n8n atau backend Anda</p></div>
+      <button type="button" class="btn btn-sm btn-primary" data-new-key>{{template "icon_plus"}}<span>Buat kunci</span></button>
+    </div>
+    <div data-keys>
+      <div class="card-body"><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div></div>
+    </div>
+  </div>
+
+  <div class="card curl-card">
+    <div class="card-head"><h3>Contoh pemakaian</h3>
+      <button type="button" class="btn btn-sm" data-copy-curl>{{template "icon_copy"}}<span>Salin</span></button>
+    </div>
+    <div class="card-body">
+      <pre class="code" data-curl>Memuat…</pre>
+      <p class="field-hint">Ganti <code class="inline">KUNCI_ANDA</code> dengan kunci yang Anda buat di atas.</p>
+    </div>
+  </div>
+</section>
+
+<section class="tabpanel" id="panel-ui" role="tabpanel" aria-labelledby="tab-ui" data-panel="ui" hidden>
+  <form class="card" data-form="ui" novalidate>
+    <div class="card-head"><div><h3>Tampilan</h3><p>Nama merek dan tema dashboard</p></div></div>
+    <div class="card-body stack">
+      <div class="field">
+        <label for="appBrand">Nama merek</label>
+        <input class="input" type="text" id="appBrand" name="app.brand" maxlength="40" placeholder="MyAsistant">
+        <p class="field-hint">Tampil di sidebar, judul halaman, dan layar masuk.</p>
+      </div>
+      <div class="field">
+        <label for="appBaseUrl">Base URL dashboard</label>
+        <input class="input mono" type="url" id="appBaseUrl" name="app.base_url" placeholder="https://asisten.example.com">
+        <p class="field-hint">Dipakai untuk menyusun tautan di pesan keluar, misalnya tautan percakapan pada laporan supervisor. Kosongkan untuk memakai nilai dari konfigurasi server.</p>
+      </div>
+      <fieldset class="field">
+        <legend class="label">Tema</legend>
+        <div class="theme-picker">
+          <label class="theme-opt"><input type="radio" name="theme" value="light"><span>{{template "icon_sun"}}Terang</span></label>
+          <label class="theme-opt"><input type="radio" name="theme" value="dark"><span>{{template "icon_moon"}}Gelap</span></label>
+          <label class="theme-opt"><input type="radio" name="theme" value="auto"><span>{{template "icon_settings"}}Ikuti sistem</span></label>
+        </div>
+        <p class="field-hint">Pilihan tema disimpan di peramban ini saja.</p>
+      </fieldset>
+    </div>
+    <div class="card-foot row-between">
+      <span class="tiny dim">Nama merek berlaku untuk semua pengguna.</span>
+      <button type="submit" class="btn btn-primary">{{template "icon_check"}}<span>Simpan tampilan</span></button>
+    </div>
+  </form>
+</section>
+
+<section class="tabpanel" id="panel-resource" role="tabpanel" aria-labelledby="tab-resource" data-panel="resource" hidden>
+  <div class="card">
+    <div class="card-head">
+      <div><h3>Info Resource</h3><p>Pemakaian perangkat VPS tempat aplikasi ini berjalan</p></div>
+      <div class="row" style="gap:8px; align-items:center;">
+        <span class="badge badge-outline" data-res-stamp>—</span>
+        <button type="button" class="btn btn-sm" data-res-refresh>{{template "icon_refresh"}}<span>Muat ulang</span></button>
+      </div>
+    </div>
+    <div class="card-body stack">
+      <p class="field-hint" data-res-note hidden></p>
+      <section class="grid grid-stats" aria-label="Pemakaian resource">
+        <div class="stat is-accent">
+          <div class="stat-top"><span class="stat-label">CPU</span></div>
+          <p class="stat-value" data-res="cpu">—</p>
+          <p class="stat-sub" data-res-sub="cpu">pemakaian prosesor</p>
+        </div>
+        <div class="stat is-violet">
+          <div class="stat-top"><span class="stat-label">RAM</span></div>
+          <p class="stat-value" data-res="mem">—</p>
+          <p class="stat-sub" data-res-sub="mem">terpakai dari total</p>
+        </div>
+        <div class="stat is-info">
+          <div class="stat-top"><span class="stat-label">Disk</span></div>
+          <p class="stat-value" data-res="disk">—</p>
+          <p class="stat-sub" data-res-sub="disk">terpakai dari total</p>
+        </div>
+        <div class="stat is-success">
+          <div class="stat-top"><span class="stat-label">Uptime</span></div>
+          <p class="stat-value" data-res="uptime">—</p>
+          <p class="stat-sub" data-res-sub="uptime">sejak boot</p>
+        </div>
+        <div class="stat">
+          <div class="stat-top"><span class="stat-label">Load average</span></div>
+          <p class="stat-value" data-res="load">—</p>
+          <p class="stat-sub" data-res-sub="load">1 / 5 / 15 menit</p>
+        </div>
+        <div class="stat">
+          <div class="stat-top"><span class="stat-label">Goroutine</span></div>
+          <p class="stat-value" data-res="goroutines">—</p>
+          <p class="stat-sub" data-res-sub="goroutines">heap Go —</p>
+        </div>
+        <div class="stat">
+          <div class="stat-top"><span class="stat-label">Host</span></div>
+          <p class="stat-value" data-res="host">—</p>
+          <p class="stat-sub" data-res-sub="host">nama & jumlah CPU</p>
+        </div>
+      </section>
+      <p class="field-hint">Angka dibaca langsung dari server saat tombol muat ulang ditekan; CPU dihitung dari dua cuplikan ~0,2 detik.</p>
+    </div>
+  </div>
+</section>
+{{end}}
+
+{{define "page_scripts"}}<script defer src="/static/js/settings.js"></script>{{end}}

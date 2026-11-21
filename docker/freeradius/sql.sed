@@ -1,0 +1,14 @@
+s/^\tdialect = "sqlite"/\tdialect = "mysql"/
+s/^\tdriver = "rlm_sql_null"/\tdriver = "rlm_sql_${dialect}"/
+s/^#\tserver = "localhost"/\tserver = $ENV{RADIUS_DB_HOST}/
+s/^#\tport = 3306/\tport = $ENV{RADIUS_DB_PORT}/
+s/^#\tlogin = "radius"/\tlogin = $ENV{RADIUS_DB_USER}/
+s/^#\tpassword = "radpass"/\tpassword = $ENV{RADIUS_DB_PASSWORD}/
+s/^\tradius_db = "radius"/\tradius_db = $ENV{RADIUS_DB_NAME}/
+s/^#\tread_clients = yes/\tread_clients = yes/
+s/^\t\t\ttls_required = yes/\t\t\ttls_required = no/
+s/^\t\t\tca_file = /#\t\t\tca_file = /
+s/^\t\t\tca_path = /#\t\t\tca_path = /
+s/^\t\t\tcertificate_file = /#\t\t\tcertificate_file = /
+s/^\t\t\tprivate_key_file = /#\t\t\tprivate_key_file = /
+s/^\t\t\tcipher = /#\t\t\tcipher = /

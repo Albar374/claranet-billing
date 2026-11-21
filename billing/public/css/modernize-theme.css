@@ -1,0 +1,215 @@
+/* ==========================================================================
+   Modernize-inspired theme (original overlay — BUKAN port/aset template aslinya)
+   Aktif saat <body data-theme="modernize">. Markup Blade tak diubah; hanya
+   warna, radius, bayangan, tipografi, dan sidebar terang yang di-overlay agar
+   bernuansa "Modernize" (biru #5D87FF, kartu radius kecil, shadow lembut).
+   Light + dark. Nilai warna = fakta palet, CSS ditulis sendiri.
+   ========================================================================== */
+
+body[data-theme="modernize"] {
+    --mo-primary: #5d87ff;
+    --mo-primary-dark: #4570ea;
+    --mo-primary-soft: #ecf2ff;
+    --mo-secondary: #49beff;
+    --mo-success: #13deb9;
+    --mo-warning: #ffae1f;
+    --mo-danger: #fa896b;
+    --mo-info: #539bff;
+
+    /* token presisi dari theme MUI Modernize (DefaultColors/Shadows/Typography) */
+    --mo-body-bg: #f6f9fc;
+    --mo-paper: #ffffff;
+    --mo-stroke: #e5eaef;           /* divider */
+    --mo-grey-100: #f2f6fa;
+    --mo-grey-200: #eaeff4;
+    --mo-heading: #2a3547;          /* text.primary / grey.600 */
+    --mo-text: #5a6a85;             /* grey.500 */
+    --mo-text-soft: #7c8fac;        /* grey.400 */
+    --mo-radius: 7px;               /* theme.shape.borderRadius */
+    --mo-shadow: rgba(145, 158, 171, 0.3) 0 0 2px 0, rgba(145, 158, 171, 0.12) 0 12px 24px -4px;
+
+    font-family: 'Plus Jakarta Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background-color: var(--mo-body-bg) !important;
+    color: var(--mo-text);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* --- Background konten ---------------------------------------------------- */
+body[data-theme="modernize"] main,
+body[data-theme="modernize"].bg-gray-50,
+body[data-theme="modernize"] .bg-gray-50 { background-color: var(--mo-body-bg) !important; }
+
+/* --- Header / topbar ------------------------------------------------------ */
+body[data-theme="modernize"] header.bg-white,
+body[data-theme="modernize"] nav.bg-white {
+    background-color: var(--mo-paper) !important;
+    border-color: var(--mo-stroke) !important;
+    box-shadow: var(--mo-shadow);
+}
+
+/* --- Sidebar TERANG (ciri khas Modernize) --------------------------------- */
+body[data-theme="modernize"] aside.bg-gray-900            { background-color: var(--mo-paper) !important; border-right: 1px solid var(--mo-stroke); }
+body[data-theme="modernize"] aside .bg-gray-800           { background-color: #f3f6fb !important; }
+body[data-theme="modernize"] aside .hover\:bg-gray-800:hover { background-color: var(--mo-primary-soft) !important; }
+body[data-theme="modernize"] aside .border-gray-700,
+body[data-theme="modernize"] aside .border-gray-800       { border-color: var(--mo-stroke) !important; }
+/* teks sidebar jadi gelap-di-terang */
+body[data-theme="modernize"] aside .text-gray-300         { color: var(--mo-heading) !important; }
+body[data-theme="modernize"] aside .text-gray-400,
+body[data-theme="modernize"] aside .text-gray-500         { color: var(--mo-text) !important; }
+body[data-theme="modernize"] aside .text-white            { color: var(--mo-heading) !important; }
+body[data-theme="modernize"] aside .hover\:text-white:hover { color: var(--mo-primary) !important; }
+body[data-theme="modernize"] aside .hover\:bg-gray-800:hover .text-gray-400,
+body[data-theme="modernize"] aside .hover\:bg-gray-800:hover .text-gray-500 { color: var(--mo-primary) !important; }
+
+/* Item aktif = pil primary solid, teks/ikon putih */
+body[data-theme="modernize"] aside .bg-blue-600 {
+    background-color: var(--mo-primary) !important;
+    background-image: none !important;
+    box-shadow: 0 2px 6px 0 rgba(93, 135, 255, 0.4) !important;
+    border-radius: var(--mo-radius) !important;
+}
+body[data-theme="modernize"] aside .bg-blue-600,
+body[data-theme="modernize"] aside .bg-blue-600 * { color: #fff !important; }
+body[data-theme="modernize"] aside .bg-blue-600:hover { background-color: var(--mo-primary-dark) !important; }
+body[data-theme="modernize"] aside .bg-blue-500\/20   { background-color: var(--mo-primary-soft) !important; }
+body[data-theme="modernize"] aside .text-blue-300,
+body[data-theme="modernize"] aside .text-blue-400     { color: var(--mo-primary) !important; }
+
+/* Logo/brand area terang → paksa teks gelap bila sebelumnya putih */
+body[data-theme="modernize"] aside .bg-gray-900 .text-white,
+body[data-theme="modernize"] aside h1, body[data-theme="modernize"] aside h2 { color: var(--mo-heading) !important; }
+
+/* --- Kartu: radius kecil + shadow lembut ---------------------------------- */
+body[data-theme="modernize"] .bg-white.rounded-xl,
+body[data-theme="modernize"] .bg-white.rounded-2xl,
+body[data-theme="modernize"] .bg-white.rounded-lg {
+    border-radius: var(--mo-radius) !important;
+    box-shadow: var(--mo-shadow) !important;
+    border-color: transparent !important;
+}
+body[data-theme="modernize"] .border-gray-100,
+body[data-theme="modernize"] .border-gray-200,
+body[data-theme="modernize"] .border-slate-100,
+body[data-theme="modernize"] .border-slate-200 { border-color: var(--mo-stroke) !important; }
+body[data-theme="modernize"] .shadow-sm,
+body[data-theme="modernize"] .shadow,
+body[data-theme="modernize"] .shadow-md,
+body[data-theme="modernize"] .shadow-lg { box-shadow: var(--mo-shadow) !important; }
+body[data-theme="modernize"] .rounded-lg  { border-radius: var(--mo-radius) !important; }
+body[data-theme="modernize"] .rounded-xl  { border-radius: var(--mo-radius) !important; }
+body[data-theme="modernize"] .rounded-2xl { border-radius: 12px !important; }
+
+/* --- Tipografi ------------------------------------------------------------ */
+body[data-theme="modernize"] h1,
+body[data-theme="modernize"] h2,
+body[data-theme="modernize"] h3,
+body[data-theme="modernize"] h4 { color: var(--mo-heading); font-weight: 600; letter-spacing: -0.01em; }
+body[data-theme="modernize"] .text-gray-800 { color: var(--mo-heading) !important; }
+body[data-theme="modernize"] .text-gray-700 { color: var(--mo-text) !important; }
+body[data-theme="modernize"] .text-gray-600 { color: var(--mo-text) !important; }
+body[data-theme="modernize"] .text-gray-500 { color: var(--mo-text-soft) !important; }
+body[data-theme="modernize"] .text-gray-400 { color: var(--mo-text-soft) !important; }
+
+/* --- Tombol & aksen biru (di luar sidebar) -------------------------------- */
+body[data-theme="modernize"] .bg-blue-600:not(aside *),
+body[data-theme="modernize"] .bg-blue-500:not(aside *) {
+    background-color: var(--mo-primary) !important;
+    background-image: none !important;
+    box-shadow: none !important;                 /* tombol Modernize flat (boxShadow:none) */
+    border-color: transparent !important;
+}
+body[data-theme="modernize"] .hover\:bg-blue-700:hover:not(aside *),
+body[data-theme="modernize"] .hover\:bg-blue-600:hover:not(aside *) { background-color: var(--mo-primary-dark) !important; }
+body[data-theme="modernize"] .text-blue-600:not(aside *) { color: var(--mo-primary) !important; }
+body[data-theme="modernize"] .text-blue-700:not(aside *) { color: var(--mo-primary-dark) !important; }
+body[data-theme="modernize"] .hover\:text-blue-700:hover:not(aside *) { color: var(--mo-primary-dark) !important; }
+body[data-theme="modernize"] .bg-blue-50:not(aside *),
+body[data-theme="modernize"] .bg-blue-100:not(aside *) { background-color: var(--mo-primary-soft) !important; }
+body[data-theme="modernize"] .text-blue-800:not(aside *) { color: var(--mo-primary-dark) !important; }
+body[data-theme="modernize"] .border-blue-500,
+body[data-theme="modernize"] .border-blue-300,
+body[data-theme="modernize"] .border-blue-200 { border-color: var(--mo-primary) !important; }
+body[data-theme="modernize"] .ring-blue-500 { --tw-ring-color: var(--mo-primary) !important; }
+body[data-theme="modernize"] .focus\:ring-blue-500:focus { --tw-ring-color: rgba(93, 135, 255, 0.25) !important; }
+body[data-theme="modernize"] .focus\:border-blue-500:focus { border-color: var(--mo-primary) !important; }
+
+/* --- Tabel ---------------------------------------------------------------- */
+body[data-theme="modernize"] thead.bg-gray-50,
+body[data-theme="modernize"] thead .bg-gray-50,
+body[data-theme="modernize"] tr.bg-gray-50 { background-color: var(--mo-grey-100) !important; }
+body[data-theme="modernize"] thead th {
+    text-transform: none;            /* MUI Modernize: header tabel tidak uppercase */
+    letter-spacing: 0; font-weight: 600;
+    color: var(--mo-text) !important;
+}
+body[data-theme="modernize"] tr.hover\:bg-gray-50:hover { background-color: #f6f9fc !important; }
+
+/* --- Form controls -------------------------------------------------------- */
+body[data-theme="modernize"] input,
+body[data-theme="modernize"] select,
+body[data-theme="modernize"] textarea {
+    background-color: var(--mo-paper);
+    border-color: var(--mo-stroke);
+    border-radius: var(--mo-radius);
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+body[data-theme="modernize"] input:focus,
+body[data-theme="modernize"] select:focus,
+body[data-theme="modernize"] textarea:focus {
+    border-color: var(--mo-primary) !important;
+    box-shadow: 0 0 0 3px rgba(93, 135, 255, 0.16) !important;
+}
+
+/* --- Badge status --------------------------------------------------------- */
+body[data-theme="modernize"] .badge-paid,
+body[data-theme="modernize"] .badge-active {
+    background-color: rgba(19, 222, 185, 0.16) !important; color: #06a98d !important;
+}
+body[data-theme="modernize"] .badge-unpaid,
+body[data-theme="modernize"] .badge-pending {
+    background-color: rgba(255, 174, 31, 0.16) !important; color: #c9870d !important;
+}
+body[data-theme="modernize"] .badge-overdue,
+body[data-theme="modernize"] .badge-inactive,
+body[data-theme="modernize"] .badge-suspended {
+    background-color: rgba(250, 137, 107, 0.18) !important; color: #e4603f !important;
+}
+
+/* ==========================================================================
+   DARK MODE — Modernize dark surfaces
+   ========================================================================== */
+html.dark body[data-theme="modernize"] {
+    --mo-body-bg: #1b2635;
+    --mo-paper: #2a3447;
+    --mo-stroke: rgba(255,255,255,0.09);
+    --mo-heading: #e7ecf3;
+    --mo-text: #aeb8c9;
+    --mo-text-soft: #8694a8;
+    --mo-shadow: 0 2px 12px 0 rgba(0, 0, 0, 0.45);
+    background-color: var(--mo-body-bg) !important;
+    color: var(--mo-text);
+}
+html.dark body[data-theme="modernize"] main,
+html.dark body[data-theme="modernize"] .bg-gray-50 { background-color: var(--mo-body-bg) !important; }
+html.dark body[data-theme="modernize"] .bg-white,
+html.dark body[data-theme="modernize"] header.bg-white,
+html.dark body[data-theme="modernize"] nav.bg-white { background-color: var(--mo-paper) !important; }
+/* Dark: sidebar ikut gelap (bukan putih) */
+html.dark body[data-theme="modernize"] aside.bg-gray-900 { background-color: #212b3b !important; border-right-color: var(--mo-stroke); }
+html.dark body[data-theme="modernize"] aside .text-gray-300 { color: #cdd5e2 !important; }
+html.dark body[data-theme="modernize"] aside .text-gray-400,
+html.dark body[data-theme="modernize"] aside .text-gray-500 { color: #96a2b5 !important; }
+html.dark body[data-theme="modernize"] aside .bg-gray-800 { background-color: #1b2432 !important; }
+html.dark body[data-theme="modernize"] aside .hover\:bg-gray-800:hover { background-color: rgba(93,135,255,0.14) !important; }
+html.dark body[data-theme="modernize"] thead.bg-gray-50,
+html.dark body[data-theme="modernize"] thead .bg-gray-50,
+html.dark body[data-theme="modernize"] tr.bg-gray-50 { background-color: #313c50 !important; }
+html.dark body[data-theme="modernize"] tr.hover\:bg-gray-50:hover { background-color: #374257 !important; }
+html.dark body[data-theme="modernize"] .text-gray-800 { color: var(--mo-heading) !important; }
+html.dark body[data-theme="modernize"] .border-gray-100,
+html.dark body[data-theme="modernize"] .border-gray-200 { border-color: var(--mo-stroke) !important; }
+
+/* --- Kartu pilihan tema di halaman Pengaturan ----------------------------- */
+.theme-option-card { cursor: pointer; transition: border-color .15s, transform .15s; }
+.theme-option-card:hover { transform: translateY(-1px); }

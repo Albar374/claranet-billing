@@ -1,0 +1,210 @@
+/* ==========================================================================
+   Sneat-inspired theme (overlay) — berdasar Sneat Free (ThemeSelection, MIT).
+   Aktif saat <body data-theme="sneat">. App ini Tailwind (Sneat = Bootstrap),
+   jadi ini overlay token/skin — bukan menempel CSS Bootstrap-nya. Markup Blade
+   tak diubah; hanya warna, radius, bayangan, tipografi, dan sidebar terang.
+   Light + dark. Nilai palet mengikuti Sneat.
+   ========================================================================== */
+
+body[data-theme="sneat"] {
+    --sn-primary: #696cff;
+    --sn-primary-dark: #5f61e6;
+    --sn-primary-soft: #e7e7ff;
+    --sn-secondary: #8592a3;
+    --sn-success: #71dd37;
+    --sn-info: #03c3ec;
+    --sn-warning: #ffab00;
+    --sn-danger: #ff3e1d;
+
+    --sn-body-bg: #f5f5f9;
+    --sn-paper: #ffffff;
+    --sn-stroke: #d9dee3;
+    --sn-heading: #566a7f;          /* headings */
+    --sn-strong: #384551;           /* menu/strong */
+    --sn-text: #697a8d;             /* body text */
+    --sn-text-soft: #a1acb8;        /* muted */
+    --sn-radius: 0.5rem;            /* card radius */
+    --sn-radius-sm: 0.375rem;       /* button/input radius */
+    --sn-shadow: 0 0.25rem 1.125rem rgba(75, 70, 92, 0.10);
+
+    font-family: 'Public Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background-color: var(--sn-body-bg) !important;
+    color: var(--sn-text);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* --- Background konten ---------------------------------------------------- */
+body[data-theme="sneat"] main,
+body[data-theme="sneat"].bg-gray-50,
+body[data-theme="sneat"] .bg-gray-50 { background-color: var(--sn-body-bg) !important; }
+
+/* --- Header / topbar ------------------------------------------------------ */
+body[data-theme="sneat"] header.bg-white,
+body[data-theme="sneat"] nav.bg-white {
+    background-color: var(--sn-paper) !important;
+    border-color: var(--sn-stroke) !important;
+    box-shadow: var(--sn-shadow);
+}
+
+/* --- Sidebar TERANG (ciri khas Sneat) ------------------------------------- */
+body[data-theme="sneat"] aside.bg-gray-900            { background-color: var(--sn-paper) !important; border-right: 1px solid var(--sn-stroke); }
+body[data-theme="sneat"] aside .bg-gray-800           { background-color: #f1f1f6 !important; }
+body[data-theme="sneat"] aside .hover\:bg-gray-800:hover { background-color: var(--sn-primary-soft) !important; }
+body[data-theme="sneat"] aside .border-gray-700,
+body[data-theme="sneat"] aside .border-gray-800       { border-color: var(--sn-stroke) !important; }
+body[data-theme="sneat"] aside .text-gray-300         { color: var(--sn-strong) !important; }
+body[data-theme="sneat"] aside .text-gray-400,
+body[data-theme="sneat"] aside .text-gray-500         { color: var(--sn-text) !important; }
+body[data-theme="sneat"] aside .text-white            { color: var(--sn-strong) !important; }
+body[data-theme="sneat"] aside .hover\:text-white:hover { color: var(--sn-primary) !important; }
+body[data-theme="sneat"] aside .hover\:bg-gray-800:hover .text-gray-400,
+body[data-theme="sneat"] aside .hover\:bg-gray-800:hover .text-gray-500 { color: var(--sn-primary) !important; }
+
+/* Item aktif = pil gradien ungu + teks/ikon putih (ciri Sneat) */
+body[data-theme="sneat"] aside .bg-blue-600 {
+    background-image: linear-gradient(72.47deg, var(--sn-primary) 22.16%, rgba(105,108,255,0.7) 76.47%) !important;
+    background-color: var(--sn-primary) !important;
+    box-shadow: 0 2px 6px 0 rgba(105, 108, 255, 0.48) !important;
+    border-radius: var(--sn-radius-sm) !important;
+}
+body[data-theme="sneat"] aside .bg-blue-600,
+body[data-theme="sneat"] aside .bg-blue-600 * { color: #fff !important; }
+body[data-theme="sneat"] aside .bg-blue-600:hover { filter: brightness(1.03); }
+body[data-theme="sneat"] aside .bg-blue-500\/20   { background-color: var(--sn-primary-soft) !important; }
+body[data-theme="sneat"] aside .text-blue-300,
+body[data-theme="sneat"] aside .text-blue-400     { color: var(--sn-primary) !important; }
+body[data-theme="sneat"] aside h1, body[data-theme="sneat"] aside h2 { color: var(--sn-strong) !important; }
+
+/* --- Kartu: radius .5rem + shadow lembut ---------------------------------- */
+body[data-theme="sneat"] .bg-white.rounded-xl,
+body[data-theme="sneat"] .bg-white.rounded-2xl,
+body[data-theme="sneat"] .bg-white.rounded-lg {
+    border-radius: var(--sn-radius) !important;
+    box-shadow: var(--sn-shadow) !important;
+    border-color: transparent !important;
+}
+body[data-theme="sneat"] .border-gray-100,
+body[data-theme="sneat"] .border-gray-200,
+body[data-theme="sneat"] .border-slate-100,
+body[data-theme="sneat"] .border-slate-200 { border-color: var(--sn-stroke) !important; }
+body[data-theme="sneat"] .shadow-sm,
+body[data-theme="sneat"] .shadow,
+body[data-theme="sneat"] .shadow-md,
+body[data-theme="sneat"] .shadow-lg { box-shadow: var(--sn-shadow) !important; }
+body[data-theme="sneat"] .rounded-lg  { border-radius: var(--sn-radius-sm) !important; }
+body[data-theme="sneat"] .rounded-xl  { border-radius: var(--sn-radius) !important; }
+body[data-theme="sneat"] .rounded-2xl { border-radius: 0.625rem !important; }
+
+/* --- Tipografi ------------------------------------------------------------ */
+body[data-theme="sneat"] h1,
+body[data-theme="sneat"] h2,
+body[data-theme="sneat"] h3,
+body[data-theme="sneat"] h4 { color: var(--sn-heading); font-weight: 600; letter-spacing: -0.01em; }
+body[data-theme="sneat"] .text-gray-800 { color: var(--sn-strong) !important; }
+body[data-theme="sneat"] .text-gray-700 { color: var(--sn-heading) !important; }
+body[data-theme="sneat"] .text-gray-600 { color: var(--sn-text) !important; }
+body[data-theme="sneat"] .text-gray-500 { color: var(--sn-text-soft) !important; }
+body[data-theme="sneat"] .text-gray-400 { color: var(--sn-text-soft) !important; }
+
+/* --- Tombol & aksen ungu (di luar sidebar) -------------------------------- */
+body[data-theme="sneat"] .bg-blue-600:not(aside *),
+body[data-theme="sneat"] .bg-blue-500:not(aside *) {
+    background-color: var(--sn-primary) !important;
+    background-image: none !important;
+    box-shadow: 0 0.125rem 0.25rem 0 rgba(105, 108, 255, 0.4) !important;
+    border-color: transparent !important;
+}
+body[data-theme="sneat"] .hover\:bg-blue-700:hover:not(aside *),
+body[data-theme="sneat"] .hover\:bg-blue-600:hover:not(aside *) { background-color: var(--sn-primary-dark) !important; }
+body[data-theme="sneat"] .text-blue-600:not(aside *) { color: var(--sn-primary) !important; }
+body[data-theme="sneat"] .text-blue-700:not(aside *) { color: var(--sn-primary-dark) !important; }
+body[data-theme="sneat"] .hover\:text-blue-700:hover:not(aside *) { color: var(--sn-primary-dark) !important; }
+body[data-theme="sneat"] .bg-blue-50:not(aside *),
+body[data-theme="sneat"] .bg-blue-100:not(aside *) { background-color: var(--sn-primary-soft) !important; }
+body[data-theme="sneat"] .text-blue-800:not(aside *) { color: var(--sn-primary-dark) !important; }
+body[data-theme="sneat"] .border-blue-500,
+body[data-theme="sneat"] .border-blue-300,
+body[data-theme="sneat"] .border-blue-200 { border-color: var(--sn-primary) !important; }
+body[data-theme="sneat"] .ring-blue-500 { --tw-ring-color: var(--sn-primary) !important; }
+body[data-theme="sneat"] .focus\:ring-blue-500:focus { --tw-ring-color: rgba(105, 108, 255, 0.25) !important; }
+body[data-theme="sneat"] .focus\:border-blue-500:focus { border-color: var(--sn-primary) !important; }
+
+/* --- Tabel ---------------------------------------------------------------- */
+body[data-theme="sneat"] thead.bg-gray-50,
+body[data-theme="sneat"] thead .bg-gray-50,
+body[data-theme="sneat"] tr.bg-gray-50 { background-color: #f5f5f9 !important; }
+body[data-theme="sneat"] thead th {
+    text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.72rem;
+    color: var(--sn-text-soft) !important;
+}
+body[data-theme="sneat"] tr.hover\:bg-gray-50:hover { background-color: #f5f5f9 !important; }
+
+/* --- Form controls -------------------------------------------------------- */
+body[data-theme="sneat"] input,
+body[data-theme="sneat"] select,
+body[data-theme="sneat"] textarea {
+    background-color: var(--sn-paper);
+    border-color: var(--sn-stroke);
+    border-radius: var(--sn-radius-sm);
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+body[data-theme="sneat"] input:focus,
+body[data-theme="sneat"] select:focus,
+body[data-theme="sneat"] textarea:focus {
+    border-color: var(--sn-primary) !important;
+    box-shadow: 0 0 0 3px rgba(105, 108, 255, 0.16) !important;
+}
+
+/* --- Badge status --------------------------------------------------------- */
+body[data-theme="sneat"] .badge-paid,
+body[data-theme="sneat"] .badge-active {
+    background-color: rgba(113, 221, 55, 0.16) !important; color: #5fbb2d !important;
+}
+body[data-theme="sneat"] .badge-unpaid,
+body[data-theme="sneat"] .badge-pending {
+    background-color: rgba(255, 171, 0, 0.16) !important; color: #cc8900 !important;
+}
+body[data-theme="sneat"] .badge-overdue,
+body[data-theme="sneat"] .badge-inactive,
+body[data-theme="sneat"] .badge-suspended {
+    background-color: rgba(255, 62, 29, 0.14) !important; color: #e63417 !important;
+}
+
+/* ==========================================================================
+   DARK MODE — Sneat dark surfaces
+   ========================================================================== */
+html.dark body[data-theme="sneat"] {
+    --sn-body-bg: #232333;
+    --sn-paper: #2b2c40;
+    --sn-stroke: rgba(255,255,255,0.08);
+    --sn-heading: #cfcfe6;
+    --sn-strong: #e4e4f2;
+    --sn-text: #b2b2c6;
+    --sn-text-soft: #8a8aa3;
+    --sn-shadow: 0 0.25rem 1.125rem rgba(15, 20, 34, 0.55);
+    background-color: var(--sn-body-bg) !important;
+    color: var(--sn-text);
+}
+html.dark body[data-theme="sneat"] main,
+html.dark body[data-theme="sneat"] .bg-gray-50 { background-color: var(--sn-body-bg) !important; }
+html.dark body[data-theme="sneat"] .bg-white,
+html.dark body[data-theme="sneat"] header.bg-white,
+html.dark body[data-theme="sneat"] nav.bg-white { background-color: var(--sn-paper) !important; }
+/* Dark: sidebar ikut gelap (bukan putih) */
+html.dark body[data-theme="sneat"] aside.bg-gray-900 { background-color: #2b2c40 !important; border-right-color: var(--sn-stroke); }
+html.dark body[data-theme="sneat"] aside .text-gray-300 { color: #d2d2e6 !important; }
+html.dark body[data-theme="sneat"] aside .text-gray-400,
+html.dark body[data-theme="sneat"] aside .text-gray-500 { color: #a0a0bd !important; }
+html.dark body[data-theme="sneat"] aside .bg-gray-800 { background-color: #232333 !important; }
+html.dark body[data-theme="sneat"] aside .hover\:bg-gray-800:hover { background-color: rgba(105,108,255,0.16) !important; }
+html.dark body[data-theme="sneat"] thead.bg-gray-50,
+html.dark body[data-theme="sneat"] thead .bg-gray-50,
+html.dark body[data-theme="sneat"] tr.bg-gray-50 { background-color: #313248 !important; }
+html.dark body[data-theme="sneat"] tr.hover\:bg-gray-50:hover { background-color: #363752 !important; }
+html.dark body[data-theme="sneat"] .text-gray-800 { color: var(--sn-strong) !important; }
+html.dark body[data-theme="sneat"] .border-gray-100,
+html.dark body[data-theme="sneat"] .border-gray-200 { border-color: var(--sn-stroke) !important; }
+
+/* --- Kartu pilihan tema di halaman Pengaturan ----------------------------- */
+.theme-option-card { cursor: pointer; transition: border-color .15s, transform .15s; }
+.theme-option-card:hover { transform: translateY(-1px); }

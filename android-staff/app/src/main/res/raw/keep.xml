@@ -1,0 +1,4 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Lisensi SIL OFL 1.1 font yang dibundel (res/font) wajib ikut terdistribusi: jangan dibuang shrinkResources. -->
+<resources xmlns:tools="http://schemas.android.com/tools"
+    tools:keep="@raw/ofl_inter,@raw/ofl_plus_jakarta_sans,@font/*" />

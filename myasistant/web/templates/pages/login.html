@@ -1,0 +1,163 @@
+{{define "layout"}}<!doctype html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>{{.Title}} · {{.Brand}}</title>
+<link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg">
+<link rel="stylesheet" href="/static/css/app.css">
+<script>
+(function(){try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light"){document.documentElement.setAttribute("data-theme",t);}}catch(e){}})();
+</script>
+</head>
+<body data-page="login">
+<div class="auth">
+
+  <section class="auth-panel">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <img src="/static/img/logo.svg" alt="" width="38" height="38">
+        <span>
+          <strong>{{.Brand}}</strong>
+          <small>Ai automation</small>
+        </span>
+      </div>
+
+      <h1>Masuk ke dashboard</h1>
+      <p class="lead">Gunakan akun operator Anda untuk membuka inbox, agen AI, dan laporan grup.</p>
+
+      {{if .Error}}
+      <div class="alert alert-danger" role="alert">
+        {{template "icon_warning"}}<span>{{.Error}}</span>
+      </div>
+      {{end}}
+      {{if .Flash}}
+      <div class="alert alert-success" role="status">
+        {{template "icon_check"}}<span>{{.Flash}}</span>
+      </div>
+      {{end}}
+
+      <form class="auth-form" method="post" action="/login" novalidate id="loginForm">
+        <input type="hidden" name="next" value="{{with .Data.next}}{{.}}{{end}}">
+
+        <div class="field">
+          <label for="username">Nama pengguna</label>
+          <input class="input" type="text" id="username" name="username" autocomplete="username"
+                 placeholder="admin" required autofocus spellcheck="false"
+                 aria-describedby="usernameError">
+          <p class="field-error" id="usernameError" hidden>Nama pengguna wajib diisi.</p>
+        </div>
+
+        <div class="field">
+          <label for="password">Kata sandi</label>
+          <div class="input-group">
+            <input class="input" type="password" id="password" name="password"
+                   autocomplete="current-password" placeholder="••••••••" required
+                   aria-describedby="passwordError">
+            <button type="button" class="btn-icon" id="togglePw" aria-label="Tampilkan kata sandi" aria-pressed="false">
+              <span data-pw-show>{{template "icon_eye"}}</span>
+              <span data-pw-hide hidden>{{template "icon_eye_off"}}</span>
+            </button>
+          </div>
+          <p class="field-error" id="passwordError" hidden>Kata sandi wajib diisi.</p>
+        </div>
+
+        <button type="submit" class="btn btn-primary btn-lg btn-block">
+          {{template "icon_logout"}}<span>Masuk</span>
+        </button>
+      </form>
+
+      <p class="auth-foot">{{.Brand}} v{{.Version}} · Semua aktivitas tercatat di log audit.</p>
+    </div>
+  </section>
+
+  <aside class="auth-aside">
+    <div class="auth-pitch">
+      <h2>Satu konsol untuk semua percakapan WhatsApp.</h2>
+      <p>Hubungkan beberapa nomor, biarkan AI menjawab pertanyaan rutin, dan ambil alih kapan saja saat percakapan butuh sentuhan manusia.</p>
+      <div class="pitch-list">
+        <div class="pitch-item">
+          <span class="pitch-ico">{{template "icon_sparkles"}}</span>
+          <div>
+            <strong>Balasan AI yang bisa diatur</strong>
+            <p>Persona, nada bicara, dan batas riwayat percakapan diatur per perangkat.</p>
+          </div>
+        </div>
+        <div class="pitch-item">
+          <span class="pitch-ico">{{template "icon_inbox"}}</span>
+          <div>
+            <strong>Inbox operator</strong>
+            <p>Lihat semua chat masuk, ambil alih dari AI, dan balas langsung dari dashboard.</p>
+          </div>
+        </div>
+        <div class="pitch-item">
+          <span class="pitch-ico">{{template "icon_clock"}}</span>
+          <div>
+            <strong>Pesan terjadwal</strong>
+            <p>Kirim pengumuman sekali jalan atau berulang dengan jadwal cron.</p>
+          </div>
+        </div>
+        <div class="pitch-item">
+          <span class="pitch-ico">{{template "icon_report"}}</span>
+          <div>
+            <strong>Laporan grup otomatis</strong>
+            <p>Ringkasan harian percakapan grup, lengkap dengan kontributor teratas.</p>
+          </div>
+        </div>
+      </div>
+    </div>
+  </aside>
+
+</div>
+
+<script>
+(function () {
+  var form = document.getElementById("loginForm");
+  if (!form) return;
+  var pw = document.getElementById("password");
+  var user = document.getElementById("username");
+  var toggle = document.getElementById("togglePw");
+
+  toggle.addEventListener("click", function () {
+    var show = pw.type === "password";
+    pw.type = show ? "text" : "password";
+    toggle.setAttribute("aria-pressed", show ? "true" : "false");
+    toggle.setAttribute("aria-label", show ? "Sembunyikan kata sandi" : "Tampilkan kata sandi");
+    toggle.querySelector("[data-pw-show]").hidden = show;
+    toggle.querySelector("[data-pw-hide]").hidden = !show;
+    pw.focus();
+  });
+
+  function mark(input, errId, ok) {
+    var err = document.getElementById(errId);
+    input.setAttribute("aria-invalid", ok ? "false" : "true");
+    err.hidden = ok;
+    return ok;
+  }
+
+  [user, pw].forEach(function (i) {
+    i.addEventListener("input", function () {
+      if (i.getAttribute("aria-invalid") === "true" && i.value.trim()) {
+        mark(i, i.id + "Error", true);
+      }
+    });
+  });
+
+  form.addEventListener("submit", function (e) {
+    var okUser = mark(user, "usernameError", user.value.trim().length > 0);
+    var okPw = mark(pw, "passwordError", pw.value.length > 0);
+    if (!okUser || !okPw) {
+      e.preventDefault();
+      (okUser ? pw : user).focus();
+      return;
+    }
+    var btn = form.querySelector('button[type="submit"]');
+    btn.disabled = true;
+    btn.innerHTML = '<span class="spinner"></span><span>Memeriksa…</span>';
+  });
+})();
+</script>
+</body>
+</html>
+{{end}}

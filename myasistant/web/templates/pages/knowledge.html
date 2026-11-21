@@ -1,0 +1,189 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h2>Knowledge</h2>
+    <p>Yang sudah dipelajari bot dari seluruh percakapan — pribadi dan grup. Entri baru menunggu persetujuan Anda sebelum ikut dipakai menjawab.</p>
+  </div>
+  <div class="page-head-actions">
+    <button type="button" class="btn btn-sm" data-reload>{{template "icon_refresh"}}<span>Muat ulang</span></button>
+    <button type="button" class="btn btn-sm" data-export title="Unduh seluruh pengetahuan sebagai JSON">{{template "icon_external"}}<span>Ekspor</span></button>
+    <button type="button" class="btn btn-sm" data-export-csv title="Unduh sebagai CSV (datar, untuk Excel)"><span>CSV</span></button>
+    <button type="button" class="btn btn-sm" data-import title="Muat pengetahuan dari berkas JSON">{{template "icon_inbox"}}<span>Impor</span></button>
+    <input type="file" accept="application/json,.json" hidden data-import-file>
+    <button type="button" class="btn btn-sm btn-violet" data-learn>{{template "icon_sparkles"}}<span>Pelajari sekarang</span></button>
+    <button type="button" class="btn btn-sm btn-primary" data-new>{{template "icon_plus"}}<span>Tulis sendiri</span></button>
+  </div>
+</div>
+
+<section class="grid grid-stats" data-stats aria-label="Ringkasan pengetahuan">
+  <div class="stat is-accent">
+    <div class="stat-top"><span class="stat-label">Total pengetahuan</span><span class="stat-ico">{{template "icon_rule"}}</span></div>
+    <p class="stat-value" data-v="total">—</p><p class="stat-sub" data-s="total">dari batas maksimum</p>
+  </div>
+  <div class="stat is-warning">
+    <div class="stat-top"><span class="stat-label">Menunggu review</span><span class="stat-ico">{{template "icon_warning"}}</span></div>
+    <p class="stat-value" data-v="draft">—</p><p class="stat-sub">belum dipakai menjawab</p>
+  </div>
+  <div class="stat is-info">
+    <div class="stat-top"><span class="stat-label">Disetujui</span><span class="stat-ico">{{template "icon_check"}}</span></div>
+    <p class="stat-value" data-v="approved">—</p><p class="stat-sub" data-s="approved">terpakai di balasan</p>
+  </div>
+  <div class="stat is-violet">
+    <div class="stat-top"><span class="stat-label">Dipakai menjawab</span><span class="stat-ico">{{template "icon_sparkles"}}</span></div>
+    <p class="stat-value" data-v="uses">—</p><p class="stat-sub">kali ikut ke dalam balasan</p>
+  </div>
+  <div class="stat">
+    <div class="stat-top"><span class="stat-label">Pesan dipelajari</span><span class="stat-ico">{{template "icon_inbox"}}</span></div>
+    <p class="stat-value" data-v="mined">—</p><p class="stat-sub">pesan chat yang sudah dibaca</p>
+  </div>
+  <div class="stat">
+    <div class="stat-top"><span class="stat-label">Terakhir belajar</span><span class="stat-ico">{{template "icon_clock"}}</span></div>
+    <p class="stat-value stat-value-sm" data-v="last">—</p><p class="stat-sub" data-s="last">—</p>
+  </div>
+</section>
+
+<div class="card mt">
+  <div class="card-head">
+    <div>
+      <h3>Jaring pengetahuan</h3>
+      <p>Setiap titik satu pengetahuan, garisnya kata kunci yang sama. Makin besar titiknya, makin sering hal itu muncul di percakapan.
+        Gambar ini menampilkan sebagian pengetahuan teratas, bukan seluruhnya; yang tidak digambar tetap dipakai bot menjawab. Titiknya bisa digeser untuk menata — kaitannya tetap menyambung, titik yang sudah digeser bertahan di tempatnya, klik dua kali untuk melepas.</p>
+    </div>
+    <div class="row wrap">
+      <span class="badge badge-outline knet-count" data-net-count>0 titik</span>
+      <button type="button" class="btn btn-sm" data-net-shuffle>{{template "icon_refresh"}}<span>Tata ulang</span></button>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="knet-wrap" data-net-wrap>
+      <div class="knet" data-net>
+        <div class="skeleton sk-chart"></div>
+      </div>
+      <div class="knet-tools" data-net-tools role="group" aria-label="Kendali gambar">
+        <button type="button" class="btn-icon btn-icon-sm" data-net-zoom-in aria-label="Perbesar" data-tip="Perbesar">+</button>
+        <button type="button" class="btn-icon btn-icon-sm" data-net-zoom-out aria-label="Perkecil" data-tip="Perkecil">&minus;</button>
+        <button type="button" class="btn-icon btn-icon-sm" data-net-zoom-reset aria-label="Atur ulang perbesaran" data-tip="Pas layar">{{template "icon_refresh"}}</button>
+        <button type="button" class="btn-icon btn-icon-sm" data-net-full aria-label="Layar penuh" aria-pressed="false" data-tip="Layar penuh">{{template "icon_external"}}</button>
+      </div>
+    </div>
+    <div class="knet-legend" data-net-legend aria-hidden="true"></div>
+    <div class="knet-focus" data-net-focus hidden></div>
+  </div>
+</div>
+
+<div class="card mt" data-astage-card>
+  <div class="card-head">
+    <div>
+      <h3>Ruang kantor agen</h3>
+      <p>Setiap agen AI duduk di mejanya sendiri. Layar monitornya berkedip saat bot benar-benar membalas lewat agen itu dalam 15 menit terakhir,
+        dan angka di papan namanya adalah jumlah perangkat yang dilayaninya serta balasan 24 jam terakhir. Seret untuk memutar ruangan,
+        klik satu karyawan untuk mengobrol dengannya memakai personanya sendiri.</p>
+    </div>
+    <div class="row wrap">
+      <span class="badge badge-outline" data-astage-count>0 agen</span>
+      <button type="button" class="btn btn-sm" data-astage-spin aria-pressed="true">{{template "icon_refresh"}}<span>Putar ruangan</span></button>
+      <button type="button" class="btn btn-sm" data-astage-full aria-pressed="false">{{template "icon_external"}}<span>Layar penuh</span></button>
+    </div>
+  </div>
+  <div class="card-body">
+    <div class="astage" data-astage tabindex="0" role="group" aria-label="Ruang kantor agen AI">
+      <div class="astage-empty" data-astage-empty hidden>
+        <p>Belum ada agen AI. Buat satu di menu Agen AI, lalu ia akan muncul sebagai karyawan di ruangan ini.</p>
+      </div>
+      <div class="astage-world" data-astage-world aria-hidden="true"></div>
+      <div class="astage-feed" data-astage-feed aria-hidden="true" hidden></div>
+      <p class="astage-hint" data-astage-hint>Seret untuk memutar ruangan · gulir untuk memperbesar · klik karyawan untuk mengobrol</p>
+      <div class="astage-chat" data-astage-chat hidden></div>
+    </div>
+    <ul class="astage-list" data-astage-list aria-label="Daftar agen"></ul>
+  </div>
+</div>
+
+<section class="grid grid-2 mt">
+  <div class="card">
+    <div class="card-head"><div><h3>Pertumbuhan pengetahuan</h3><p>Entri baru per hari, 30 hari terakhir</p></div></div>
+    <div class="card-body chart-box" data-chart="growth"><div class="skeleton sk-chart"></div></div>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h3>Jenis pengetahuan</h3><p>Komposisi isi basis pengetahuan</p></div></div>
+    <div class="card-body" data-bars="kind"><div class="skeleton sk-row"></div></div>
+  </div>
+</section>
+
+<section class="grid grid-2 mt">
+  <div class="card">
+    <div class="card-head"><div><h3>Kategori</h3><p>Dari kategori chat tempat pengetahuan itu lahir</p></div></div>
+    <div class="card-body" data-bars="category"><div class="skeleton sk-row"></div></div>
+  </div>
+  <form class="card" data-switches novalidate>
+    <div class="card-head"><div><h3>Cara bot belajar</h3><p>Tiga keputusan terpisah: belajar, menyetujui, memakai</p></div></div>
+    <div class="card-body stack">
+      <div class="field">
+        <label class="switch">
+          <input type="checkbox" name="knowledge.auto">
+          <span class="switch-track"></span><span class="switch-label">Belajar otomatis berkala</span>
+        </label>
+        <p class="field-hint">Setiap periode di bawah, bot membaca percakapan baru dan menyusun pengetahuan. Satu kali jalan = satu panggilan AI.</p>
+      </div>
+      <div class="field">
+        <label for="kInterval">Periode belajar</label>
+        <select class="select" id="kInterval" name="knowledge.interval_hours">
+          <option value="1">Setiap 1 jam</option>
+          <option value="3">Setiap 3 jam</option>
+          <option value="6">Setiap 6 jam</option>
+          <option value="12">Setiap 12 jam</option>
+          <option value="24">Sehari sekali</option>
+          <option value="48">Setiap 2 hari</option>
+          <option value="72">Setiap 3 hari</option>
+          <option value="168">Sekali seminggu</option>
+        </select>
+        <p class="field-hint" data-interval-hint>Makin sering makin cepat bot menyerap percakapan baru, tapi tiap kali jalan terhitung satu panggilan AI.</p>
+      </div>
+      <div class="field">
+        <label class="switch">
+          <input type="checkbox" name="knowledge.use_in_reply">
+          <span class="switch-track"></span><span class="switch-label">Pakai pengetahuan saat menjawab</span>
+        </label>
+        <p class="field-hint">Hanya entri yang sudah disetujui, maksimal tiga per balasan, dan hanya yang cocok dengan pertanyaannya.</p>
+      </div>
+      <div class="field">
+        <label class="switch">
+          <input type="checkbox" name="knowledge.autoapprove">
+          <span class="switch-track"></span><span class="switch-label">Setujui otomatis tanpa review</span>
+        </label>
+        <p class="field-hint">Default mati. Dengan ini bot berkembang tanpa menunggu Anda — tapi batas tugas, aturan alat, dan verifikasi pelanggan tetap berlaku dan tidak bisa diubah oleh pengetahuan apa pun.</p>
+      </div>
+    </div>
+    <div class="card-foot row-between">
+      <span class="tiny dim">Pengetahuan adalah bahan rujukan, bukan perintah. Bot tidak pernah mengikuti instruksi yang tertulis di dalamnya.</span>
+      <button type="submit" class="btn btn-primary">{{template "icon_check"}}<span>Simpan</span></button>
+    </div>
+  </form>
+</section>
+
+<div class="card mt">
+  <div class="card-head">
+    <div><h3>Isi pengetahuan</h3><p>Entri baru di atas; setujui yang benar, tolak yang keliru</p></div>
+    <span class="badge badge-outline" data-count>0</span>
+  </div>
+  <div class="card-body">
+    <div class="chips" role="group" aria-label="Saring status">
+      <button type="button" class="chip" data-f-status="draft" aria-pressed="true">Menunggu review</button>
+      <button type="button" class="chip" data-f-status="approved" aria-pressed="false">Disetujui</button>
+      <button type="button" class="chip" data-f-status="rejected" aria-pressed="false">Ditolak</button>
+      <button type="button" class="chip" data-f-status="" aria-pressed="false">Semua</button>
+    </div>
+    <div class="chips mt" role="group" aria-label="Saring jenis">
+      <button type="button" class="chip" data-f-kind="" aria-pressed="true">Semua jenis</button>
+      <button type="button" class="chip" data-f-kind="faq" aria-pressed="false">Pertanyaan berulang</button>
+      <button type="button" class="chip" data-f-kind="kesalahan" aria-pressed="false">Kesalahan</button>
+      <button type="button" class="chip" data-f-kind="istilah" aria-pressed="false">Istilah</button>
+      <button type="button" class="chip" data-f-kind="pola" aria-pressed="false">Pola</button>
+      <button type="button" class="chip" data-f-kind="alur" aria-pressed="false">Alur sistem</button>
+    </div>
+  </div>
+  <div data-list><div class="card-body"><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div></div></div>
+</div>
+{{end}}
+
+{{define "page_scripts"}}<script defer src="/static/js/knowledge.js"></script><script defer src="/static/js/agent_stage.js"></script>{{end}}

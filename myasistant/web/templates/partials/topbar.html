@@ -1,0 +1,53 @@
+{{define "topbar"}}
+<header class="topbar">
+  <button type="button" class="btn-icon only-mobile" data-sidebar-open aria-label="Buka menu navigasi" aria-controls="sidebar" aria-expanded="false">{{template "icon_menu"}}</button>
+
+  <h1 class="topbar-title">{{.Title}}</h1>
+
+  <form class="topbar-search" role="search" data-global-search autocomplete="off">
+    <label class="sr-only" for="globalSearch">Cari pesan atau chat</label>
+    {{template "icon_search"}}
+    <input type="search" id="globalSearch" name="q" placeholder="Cari pesan atau chat…" aria-describedby="globalSearchHint">
+    <kbd aria-hidden="true">/</kbd>
+    <span class="sr-only" id="globalSearchHint">Tekan garis miring untuk memfokuskan pencarian</span>
+    <div class="search-results" data-search-results hidden aria-label="Hasil pencarian"></div>
+  </form>
+
+  <div class="topbar-actions">
+    <span class="conn" data-conn-pill title="Status koneksi realtime">
+      <span class="dot" data-conn-dot></span>
+      <span class="conn-text" data-conn-text>Menghubungkan…</span>
+    </span>
+
+    <button type="button" class="btn-icon" data-theme-toggle aria-label="Ganti tema terang/gelap">
+      <span class="only-light">{{template "icon_moon"}}</span>
+      <span class="only-dark">{{template "icon_sun"}}</span>
+    </button>
+
+    {{if .User}}
+    <div class="menu" data-menu>
+      <button type="button" class="user-btn" data-menu-trigger aria-haspopup="menu" aria-expanded="false">
+        <span class="avatar" aria-hidden="true">{{initials .User.DisplayName}}</span>
+        <span class="user-meta">
+          <strong>{{.User.DisplayName}}</strong>
+          <small>{{.User.Role}}</small>
+        </span>
+        {{template "icon_chevron"}}
+      </button>
+      <div class="dropdown" data-menu-panel role="menu" hidden>
+        <div class="dropdown-head">
+          <strong>{{.User.DisplayName}}</strong>
+          <small class="muted">@{{.User.Username}}</small>
+        </div>
+        <a class="dropdown-item" role="menuitem" href="/profile">{{template "icon_user"}}<span>Profil saya</span></a>
+        <a class="dropdown-item" role="menuitem" href="/settings">{{template "icon_settings"}}<span>Pengaturan</span></a>
+        <div class="dropdown-sep" role="separator"></div>
+        <form method="post" action="/logout">
+          <button type="submit" class="dropdown-item is-danger" role="menuitem">{{template "icon_logout"}}<span>Keluar</span></button>
+        </form>
+      </div>
+    </div>
+    {{end}}
+  </div>
+</header>
+{{end}}

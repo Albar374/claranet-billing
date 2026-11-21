@@ -1,0 +1,120 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h2>Ringkasan operasional</h2>
+    <p>Pantau lalu lintas pesan, performa AI, dan status perangkat secara langsung.</p>
+  </div>
+  <div class="page-head-actions">
+    <span class="badge badge-outline" data-updated>Memuat…</span>
+    <button type="button" class="btn btn-sm" data-refresh>{{template "icon_refresh"}}<span>Muat ulang</span></button>
+    <a class="btn btn-sm btn-primary" href="/inbox">{{template "icon_inbox"}}<span>Buka inbox</span></a>
+  </div>
+</div>
+
+<section class="grid grid-stats" data-stats aria-label="Statistik ringkas">
+  <div class="stat is-accent">
+    <div class="stat-top"><span class="stat-label">Pesan hari ini</span><span class="stat-ico">{{template "icon_inbox"}}</span></div>
+    <p class="stat-value" data-stat="messages_today">—</p>
+    <p class="stat-sub" data-stat-sub="messages_today">Masuk & keluar</p>
+  </div>
+  <div class="stat is-violet">
+    <div class="stat-top"><span class="stat-label">Balasan AI</span><span class="stat-ico">{{template "icon_sparkles"}}</span></div>
+    <p class="stat-value" data-stat="ai_replies_today">—</p>
+    <p class="stat-sub" data-stat-sub="ai_replies_today">Hari ini</p>
+  </div>
+  <div class="stat is-info">
+    <div class="stat-top"><span class="stat-label">Chat aktif</span><span class="stat-ico">{{template "icon_group"}}</span></div>
+    <p class="stat-value" data-stat="chats">—</p>
+    <p class="stat-sub" data-stat-sub="chats">Grup & pribadi</p>
+  </div>
+  <div class="stat is-success">
+    <div class="stat-top"><span class="stat-label">Perangkat online</span><span class="stat-ico">{{template "icon_device"}}</span></div>
+    <p class="stat-value" data-stat="devices_online">—</p>
+    <p class="stat-sub" data-stat-sub="devices_online">Dari total perangkat</p>
+  </div>
+  <div class="stat is-warning">
+    <div class="stat-top"><span class="stat-label">Terjadwal aktif</span><span class="stat-ico">{{template "icon_clock"}}</span></div>
+    <p class="stat-value" data-stat="active_schedules">—</p>
+    <p class="stat-sub" data-stat-sub="active_schedules">Menunggu dikirim</p>
+  </div>
+  <div class="stat">
+    <div class="stat-top"><span class="stat-label">Laporan</span><span class="stat-ico">{{template "icon_report"}}</span></div>
+    <p class="stat-value" data-stat="reports">—</p>
+    <p class="stat-sub" data-stat-sub="reports">Total tersimpan</p>
+  </div>
+</section>
+
+<div class="grid grid-dash dash-main">
+  <div class="stack">
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h3>Lalu lintas 24 jam terakhir</h3>
+          <p>Jumlah pesan masuk dan keluar per jam</p>
+        </div>
+        <div class="chart-legend" aria-hidden="true">
+          <span><i data-legend="in"></i>Masuk</span>
+          <span><i data-legend="out"></i>Keluar</span>
+        </div>
+      </div>
+      <div class="card-body chart-box" data-chart="hour">
+        <div class="skeleton sk-chart"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <div>
+          <h3>Tren 14 hari</h3>
+          <p>Volume harian pesan masuk dan keluar</p>
+        </div>
+        <div class="chart-legend" aria-hidden="true">
+          <span><i data-legend="in"></i>Masuk</span>
+          <span><i data-legend="out"></i>Keluar</span>
+        </div>
+      </div>
+      <div class="card-body chart-box" data-chart="day">
+        <div class="skeleton sk-chart"></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h3>Chat paling ramai</h3>
+        <a class="small" href="/inbox">Lihat semua</a>
+      </div>
+      <div class="card-body" data-top-chats>
+        <div class="skeleton sk-row"></div><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div>
+      </div>
+    </section>
+
+  </div>
+
+  <div class="stack">
+
+    <section class="card">
+      <div class="card-head">
+        <h3>Status perangkat</h3>
+        <a class="small" href="/devices">Kelola</a>
+      </div>
+      <div class="card-body flush" data-devices>
+        <div class="card-body"><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div></div>
+      </div>
+    </section>
+
+    <section class="card">
+      <div class="card-head">
+        <h3>Aktivitas terbaru</h3>
+        <span class="badge badge-outline" data-feed-count>0</span>
+      </div>
+      <div class="card-body flush activity-scroll" data-activity>
+        <div class="card-body"><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div></div>
+      </div>
+    </section>
+
+  </div>
+</div>
+{{end}}
+
+{{define "page_scripts"}}<script defer src="/static/js/dashboard.js"></script>{{end}}

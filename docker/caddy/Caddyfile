@@ -1,0 +1,14 @@
+# Reverse proxy HTTPS untuk molbe-billing (profile "proxy").
+# Sertifikat Let's Encrypt diambil & diperpanjang otomatis; HTTP → HTTPS otomatis.
+# Domain diambil dari APP_DOMAIN di .env (DNS domain harus mengarah ke server ini,
+# port 80 & 443 harus terbuka dari internet).
+{$APP_DOMAIN} {
+	encode zstd gzip
+	reverse_proxy web:80
+	header {
+		Strict-Transport-Security "max-age=31536000"
+		X-Content-Type-Options "nosniff"
+		Referrer-Policy "strict-origin-when-cross-origin"
+		-Server
+	}
+}

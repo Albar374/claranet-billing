@@ -1,0 +1,596 @@
+/* ==========================================================================
+   Dark mode overrides
+   Activated when <html class="dark">. Works for both Tailwind and
+   NextAdmin themes, layered on top via high-specificity selectors.
+   ========================================================================== */
+
+html.dark {
+    color-scheme: dark;
+    --dm-bg:         #0F172A;   /* page bg */
+    --dm-surface:    #1E293B;   /* cards */
+    --dm-surface-2:  #111827;   /* elevated / table header */
+    --dm-stroke:     #334155;   /* borders */
+    --dm-stroke-soft:#1F2937;
+    --dm-text:       #E2E8F0;
+    --dm-text-soft:  #94A3B8;
+    --dm-primary:    #60A5FA;
+    --dm-primary-soft:#1E3A5F;
+}
+
+html.dark body {
+    background-color: var(--dm-bg) !important;
+    color: var(--dm-text);
+}
+
+/* Page / main backgrounds */
+html.dark .bg-gray-50    { background-color: var(--dm-bg) !important; }
+html.dark .bg-gray-100   { background-color: var(--dm-surface-2) !important; }
+html.dark .bg-white      { background-color: var(--dm-surface) !important; }
+html.dark .bg-slate-50   { background-color: var(--dm-bg) !important; }
+html.dark .bg-slate-100  { background-color: var(--dm-surface-2) !important; }
+
+/* Text colors */
+html.dark .text-gray-900 { color: #F1F5F9 !important; }
+html.dark .text-gray-800 { color: #E2E8F0 !important; }
+html.dark .text-gray-700 { color: #CBD5E1 !important; }
+html.dark .text-gray-600 { color: #94A3B8 !important; }
+html.dark .text-gray-500 { color: #94A3B8 !important; }
+html.dark .text-gray-400 { color: #64748B !important; }
+html.dark .text-gray-300 { color: #475569 !important; }
+
+html.dark h1, html.dark h2, html.dark h3, html.dark h4 { color: #F1F5F9; }
+
+/* Borders */
+html.dark .border-gray-300,
+html.dark .border-slate-200 { border-color: var(--dm-stroke) !important; }
+
+/* Light-weight borders (gray-100/200 / slate-100) stay subtle in dark mode */
+html.dark .border-gray-100,
+html.dark .border-gray-200,
+html.dark .border-slate-100 { border-color: rgba(255,255,255,0.06) !important; }
+
+/* Row dividers — near-invisible for divide-gray-50 (default tbody divider) */
+html.dark .divide-gray-50 > :not([hidden]) ~ :not([hidden]) {
+    border-color: rgba(255,255,255,0.04) !important;
+}
+html.dark .divide-gray-100 > :not([hidden]) ~ :not([hidden]),
+html.dark .divide-gray-200 > :not([hidden]) ~ :not([hidden]) {
+    border-color: rgba(255,255,255,0.06) !important;
+}
+
+/* Table rows: no visible dividers in dark mode — rely on spacing only */
+html.dark table tbody tr                 { border-color: transparent !important; }
+html.dark table tbody.divide-y > :not([hidden]) ~ :not([hidden]),
+html.dark table tbody tr.border-b,
+html.dark table tbody tr.border-t        { border-color: transparent !important; }
+
+/* Thead underline keeps a hair-line only */
+html.dark table thead tr.border-b        { border-bottom-color: rgba(255,255,255,0.05) !important; }
+
+/* Also zero out any cell-level borders in case a td/th uses them */
+html.dark table td,
+html.dark table th { border-color: transparent !important; }
+
+/* Cards / surfaces - subtle */
+html.dark .shadow-sm { box-shadow: 0 1px 2px rgba(0,0,0,0.4) !important; }
+html.dark .shadow    { box-shadow: 0 2px 6px rgba(0,0,0,0.45) !important; }
+html.dark .shadow-lg { box-shadow: 0 10px 20px rgba(0,0,0,0.5) !important; }
+
+/* Sidebar stays dark navy in both; only tweak contrast slightly */
+html.dark aside .bg-gray-900 { background-color: #0B1220 !important; }
+
+/* Top header */
+html.dark header.bg-white { background-color: var(--dm-surface) !important; border-color: var(--dm-stroke) !important; }
+
+/* Tables */
+html.dark thead.bg-gray-50,
+html.dark thead .bg-gray-50,
+html.dark tr.bg-gray-50        { background-color: var(--dm-surface-2) !important; }
+html.dark thead th             { color: #94A3B8 !important; }
+html.dark tr.hover\:bg-gray-50:hover { background-color: rgba(51,65,85,0.35) !important; }
+html.dark tbody tr td          { color: var(--dm-text); }
+
+/* Form controls */
+html.dark input, html.dark select, html.dark textarea {
+    background-color: var(--dm-surface-2) !important;
+    color: var(--dm-text) !important;
+    border-color: var(--dm-stroke) !important;
+}
+html.dark input::placeholder,
+html.dark textarea::placeholder { color: #64748B !important; }
+html.dark input:focus, html.dark select:focus, html.dark textarea:focus {
+    border-color: var(--dm-primary) !important;
+    box-shadow: 0 0 0 3px rgba(96,165,250,0.18) !important;
+}
+
+/* Links / primary accents */
+html.dark .text-blue-600 { color: #93C5FD !important; }
+html.dark .text-blue-700 { color: #BFDBFE !important; }
+html.dark .bg-blue-50    { background-color: rgba(59,130,246,0.12) !important; }
+html.dark .bg-blue-100   { background-color: rgba(59,130,246,0.18) !important; }
+html.dark .border-blue-200 { border-color: rgba(59,130,246,0.35) !important; }
+
+/* Soft status badges — remap onto dark bases */
+html.dark .bg-green-50,
+html.dark .bg-green-100  { background-color: rgba(34,197,94,0.15) !important; color: #86EFAC !important; }
+html.dark .bg-yellow-50,
+html.dark .bg-yellow-100 { background-color: rgba(234,179,8,0.15) !important; color: #FDE68A !important; }
+html.dark .bg-red-50,
+html.dark .bg-red-100    { background-color: rgba(239,68,68,0.15) !important; color: #FCA5A5 !important; }
+html.dark .bg-amber-50,
+html.dark .bg-amber-100  { background-color: rgba(245,158,11,0.15) !important; color: #FCD34D !important; }
+html.dark .bg-emerald-50,
+html.dark .bg-emerald-100{ background-color: rgba(16,185,129,0.15) !important; color: #6EE7B7 !important; }
+html.dark .bg-indigo-50,
+html.dark .bg-indigo-100 { background-color: rgba(99,102,241,0.15) !important; color: #A5B4FC !important; }
+html.dark .bg-purple-50,
+html.dark .bg-purple-100 { background-color: rgba(168,85,247,0.15) !important; color: #D8B4FE !important; }
+html.dark .bg-orange-50,
+html.dark .bg-orange-100 { background-color: rgba(249,115,22,0.15) !important; color: #FDBA74 !important; }
+html.dark .bg-sky-50,
+html.dark .bg-sky-100    { background-color: rgba(14,165,233,0.15) !important; color: #7DD3FC !important; }
+
+/* Hover states on light gray become subtle lift */
+html.dark .hover\:bg-gray-50:hover  { background-color: rgba(255,255,255,0.04) !important; }
+html.dark .hover\:bg-gray-100:hover { background-color: rgba(255,255,255,0.06) !important; }
+
+/* Dropdowns / popovers */
+html.dark .rounded-xl.bg-white,
+html.dark .rounded-lg.bg-white { background-color: var(--dm-surface) !important; }
+
+/* NextAdmin theme in dark: tune primary-soft */
+html.dark body[data-theme="nextadmin"] .bg-blue-50  { background-color: rgba(60,80,224,0.18) !important; }
+html.dark body[data-theme="nextadmin"] .bg-blue-100 { background-color: rgba(60,80,224,0.22) !important; }
+
+/* Status badges keep existing @apply styles from app.blade.php — ensure contrast */
+html.dark .badge-paid, html.dark .badge-active     { background-color: rgba(34,197,94,0.18) !important; color: #86EFAC !important; }
+html.dark .badge-unpaid, html.dark .badge-pending  { background-color: rgba(234,179,8,0.18) !important; color: #FDE68A !important; }
+html.dark .badge-overdue, html.dark .badge-inactive, html.dark .badge-suspended { background-color: rgba(239,68,68,0.18) !important; color: #FCA5A5 !important; }
+html.dark .badge-partial                           { background-color: rgba(59,130,246,0.18) !important; color: #93C5FD !important; }
+
+/* Toggle button specifics */
+.theme-toggle-btn { position: relative; }
+.theme-toggle-btn .tt-icon { transition: transform 0.25s ease, opacity 0.2s ease; }
+
+/* ==========================================================================
+   Custom @apply-ed classes that don't expose underlying utility classnames
+   (these are declared in layouts/app.blade.php <style> block)
+   ========================================================================== */
+
+/* Stat card on dashboard */
+html.dark .stat-card {
+    background-color: var(--dm-surface) !important;
+    border-color: var(--dm-stroke) !important;
+    color: var(--dm-text);
+}
+
+/* Status badges — re-map onto dark bases via CSS vars */
+html.dark .badge-paid      { background-color: rgba(34,197,94,0.18) !important;  color: #86EFAC !important; }
+html.dark .badge-unpaid    { background-color: rgba(234,179,8,0.18) !important;  color: #FDE68A !important; }
+html.dark .badge-overdue   { background-color: rgba(239,68,68,0.18) !important;  color: #FCA5A5 !important; }
+html.dark .badge-partial   { background-color: rgba(59,130,246,0.18) !important; color: #93C5FD !important; }
+html.dark .badge-cancelled { background-color: rgba(148,163,184,0.2) !important; color: #CBD5E1 !important; }
+html.dark .badge-active    { background-color: rgba(34,197,94,0.18) !important;  color: #86EFAC !important; }
+html.dark .badge-suspended { background-color: rgba(239,68,68,0.18) !important;  color: #FCA5A5 !important; }
+html.dark .badge-pending   { background-color: rgba(234,179,8,0.18) !important;  color: #FDE68A !important; }
+html.dark .badge-disconnected { background-color: rgba(148,163,184,0.2) !important; color: #CBD5E1 !important; }
+html.dark .badge-inactive  { background-color: rgba(239,68,68,0.18) !important;  color: #FCA5A5 !important; }
+html.dark .badge-temporarily_off { background-color: rgba(168,85,247,0.2) !important; color: #D8B4FE !important; }
+
+/* ==========================================================================
+   Additional utility classes commonly missed (gradients, colored backgrounds,
+   specific shades used across dashboards, modals, etc.)
+   ========================================================================== */
+
+/* Gray-200 backgrounds (e.g. secondary chips) */
+html.dark .bg-gray-200      { background-color: #334155 !important; }
+html.dark .bg-gray-300      { background-color: #475569 !important; }
+
+/* Modal overlays stay translucent black (no override needed), but the
+   modal panels themselves use .bg-white which is already covered. */
+
+/* Tab headers / buttons with rounded-full bg-white */
+html.dark button.bg-white,
+html.dark a.bg-white { background-color: var(--dm-surface) !important; }
+
+/* Gradients used on cards: replace start/end colors where possible */
+html.dark [class*="from-white"] { --tw-gradient-from: var(--dm-surface) var(--tw-gradient-from-position) !important; }
+html.dark [class*="to-gray-50"] { --tw-gradient-to:   var(--dm-bg)      var(--tw-gradient-to-position)   !important; }
+html.dark [class*="from-gray-50"] { --tw-gradient-from: var(--dm-bg) var(--tw-gradient-from-position) !important; }
+
+/* Tooltips / popovers with border-gray */
+html.dark .bg-black\/70, html.dark .bg-black\/50 { background-color: rgba(0,0,0,0.75) !important; }
+
+/* Chart.js canvas: ensure text labels readable (Chart.js reads color from CSS) */
+html.dark canvas { color: var(--dm-text); }
+
+/* ==========================================================================
+   LIGHT MODE — Sidebar putih
+   Hanya berlaku saat html TIDAK punya class .dark (light mode aktif).
+   Override dark sidebar default (bg-gray-900) jadi putih + teks gelap.
+   ========================================================================== */
+
+html:not(.dark) aside.bg-gray-900 {
+    background-color: #ffffff !important;
+    color: #1f2937;
+    border-right: 1px solid #e5e7eb;
+}
+
+/* Logo area & header sidebar */
+html:not(.dark) aside .border-gray-700,
+html:not(.dark) aside .border-gray-800 { border-color: #e5e7eb !important; }
+
+/* Teks menu items (default abu-abu di dark) → ubah jadi abu gelap */
+html:not(.dark) aside .text-gray-300 { color: #374151 !important; }
+html:not(.dark) aside .text-gray-400 { color: #6b7280 !important; }
+html:not(.dark) aside .text-gray-500 { color: #6b7280 !important; }
+
+/* Hover background (bg-gray-800) → abu sangat terang */
+html:not(.dark) aside .hover\:bg-gray-800:hover { background-color: #f3f4f6 !important; }
+html:not(.dark) aside .bg-gray-800            { background-color: #f3f4f6 !important; }
+
+/* Hover text → tetap gelap di light mode (bukan putih) */
+html:not(.dark) aside .hover\:text-white:hover { color: #111827 !important; }
+
+/* Active group/item header: gantikan "text-white bg-gray-800" → text-gray-900 bg-gray-100 */
+html:not(.dark) aside button.text-white { color: #111827 !important; }
+
+/* Tombol active item (bg-blue-600 text-white) — biarkan tetap biru terang ke putih */
+html:not(.dark) aside .bg-blue-600 { background-color: #2563eb !important; color: #ffffff !important; }
+
+/* Sub-menu: ml-3 pl-3 border-l border-gray-700 → terangkan border */
+html:not(.dark) aside .border-l.border-gray-700 { border-left-color: #e5e7eb !important; }
+
+/* Search box di nav (bg-gray-800 text-gray-200 placeholder-gray-500) */
+html:not(.dark) aside input[type="text"].bg-gray-800 {
+    background-color: #f3f4f6 !important;
+    color: #111827 !important;
+    border-color: #e5e7eb !important;
+}
+html:not(.dark) aside input[type="text"].placeholder-gray-500::placeholder {
+    color: #9ca3af !important;
+}
+
+/* Logout button merah di sidebar — softer di light mode */
+html:not(.dark) aside .text-red-300 { color: #dc2626 !important; }
+html:not(.dark) aside .hover\:bg-red-500\/20:hover { background-color: #fee2e2 !important; }
+
+/* Section divider/heading (UTAMA, MIKROTIK, etc) text */
+html:not(.dark) aside .text-gray-500.uppercase { color: #9ca3af !important; }
+
+/* --- Staff portal (teknisi/gudang) specifics ----------------------------- */
+/* Mobile bottom nav active/inactive states */
+html.dark .text-blue-600.bg-blue-50 { background-color: rgba(96,165,250,0.18) !important; color: #93C5FD !important; }
+html.dark .hover\:bg-gray-50:hover  { background-color: rgba(255,255,255,0.05) !important; }
+
+/* Alert boxes used by staff portal layout */
+html.dark .bg-emerald-50 { background-color: rgba(16,185,129,0.15) !important; }
+html.dark .border-emerald-200 { border-color: rgba(16,185,129,0.35) !important; }
+html.dark .text-emerald-800 { color: #6EE7B7 !important; }
+html.dark .text-red-800 { color: #FCA5A5 !important; }
+
+/* Sidebar pills in staff portal use active bg-gray-700/800 — keep darker */
+html.dark .bg-gray-700 { background-color: #111827 !important; }
+html.dark .bg-gray-800 { background-color: #0F172A !important; }
+
+/* ==========================================================================
+   Colored text — lighten all *-600/700/800/900 shades so they stay
+   readable on dark surfaces while preserving color identity.
+   ========================================================================== */
+
+/* Red */
+html.dark .text-red-600    { color: #F87171 !important; }
+html.dark .text-red-700    { color: #FCA5A5 !important; }
+html.dark .text-red-800    { color: #FCA5A5 !important; }
+html.dark .text-red-900    { color: #FECACA !important; }
+
+/* Green */
+html.dark .text-green-600  { color: #4ADE80 !important; }
+html.dark .text-green-700  { color: #86EFAC !important; }
+html.dark .text-green-800  { color: #86EFAC !important; }
+html.dark .text-green-900  { color: #BBF7D0 !important; }
+
+/* Emerald */
+html.dark .text-emerald-600 { color: #34D399 !important; }
+html.dark .text-emerald-700 { color: #6EE7B7 !important; }
+html.dark .text-emerald-800 { color: #6EE7B7 !important; }
+
+/* Yellow */
+html.dark .text-yellow-600 { color: #FACC15 !important; }
+html.dark .text-yellow-700 { color: #FDE68A !important; }
+html.dark .text-yellow-800 { color: #FDE68A !important; }
+
+/* Amber */
+html.dark .text-amber-600  { color: #FBBF24 !important; }
+html.dark .text-amber-700  { color: #FCD34D !important; }
+html.dark .text-amber-800  { color: #FCD34D !important; }
+html.dark .text-amber-900  { color: #FDE68A !important; }
+
+/* Orange */
+html.dark .text-orange-600 { color: #FB923C !important; }
+html.dark .text-orange-700 { color: #FDBA74 !important; }
+
+/* Blue (besides already-covered 600/700) */
+html.dark .text-blue-800   { color: #BFDBFE !important; }
+html.dark .text-blue-900   { color: #DBEAFE !important; }
+
+/* Sky */
+html.dark .text-sky-600    { color: #38BDF8 !important; }
+
+/* Indigo */
+html.dark .text-indigo-600 { color: #818CF8 !important; }
+html.dark .text-indigo-700 { color: #A5B4FC !important; }
+
+/* Violet */
+html.dark .text-violet-600 { color: #A78BFA !important; }
+
+/* Purple */
+html.dark .text-purple-600 { color: #C084FC !important; }
+html.dark .text-purple-700 { color: #D8B4FE !important; }
+html.dark .text-purple-800 { color: #D8B4FE !important; }
+html.dark .text-purple-900 { color: #E9D5FF !important; }
+
+/* Pink */
+html.dark .text-pink-700   { color: #F9A8D4 !important; }
+
+/* Teal */
+html.dark .text-teal-600   { color: #2DD4BF !important; }
+html.dark .text-teal-700   { color: #5EEAD4 !important; }
+
+/* Slate */
+html.dark .text-slate-600  { color: #94A3B8 !important; }
+html.dark .text-slate-700  { color: #CBD5E1 !important; }
+html.dark .text-slate-800  { color: #E2E8F0 !important; }
+
+/* Generic placeholder/muted helper */
+html.dark .text-gray-900   { color: #F8FAFC !important; }
+
+/* Ensure anchors inherit lightened colors (class-based links already covered) */
+html.dark a:not([class]) { color: #93C5FD; }
+
+/* Buttons with solid colored bg keep their white/light text as-is.
+   But if a button uses bg-*-50 + text-*-700 pattern, text-*-700 is
+   already remapped above to a lighter shade for readability. */
+
+/* Inline-styled texts commonly used for stat figures */
+html.dark [style*="color:#1e293b"],
+html.dark [style*="color:#0f172a"],
+html.dark [style*="color:#111827"],
+html.dark [style*="color:#1f2937"],
+html.dark [style*="color:#374151"],
+html.dark [style*="color:#4b5563"] { color: var(--dm-text) !important; }
+
+/* ==========================================================================
+   Modal / Dialog dark-mode overrides
+   Uses IDs added to the inner panel <div> of each modal.
+   ========================================================================== */
+
+/* Panel backgrounds */
+html.dark #custom-alert-panel,
+html.dark #custom-confirm-panel,
+html.dark #modal-resend-wa-panel,
+html.dark #modal-pending-due-panel,
+html.dark #modal-bulk-generate-panel {
+    background: var(--dm-surface) !important;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.65) !important;
+}
+
+/* Inline text colors inside modal panels */
+html.dark #custom-alert-panel [style*="color:#374151"],
+html.dark #custom-confirm-panel [style*="color:#374151"],
+html.dark #modal-resend-wa-panel [style*="color:#374151"],
+html.dark #modal-pending-due-panel [style*="color:#374151"],
+html.dark #modal-bulk-generate-panel [style*="color:#374151"],
+html.dark #modal-resend-wa-panel [style*="color:#111827"],
+html.dark #modal-pending-due-panel [style*="color:#111827"],
+html.dark #modal-bulk-generate-panel [style*="color:#111827"],
+html.dark #modal-resend-wa-panel [style*="color:#6b7280"],
+html.dark #modal-pending-due-panel [style*="color:#6b7280"],
+html.dark #modal-bulk-generate-panel [style*="color:#6b7280"] { color: var(--dm-text) !important; }
+
+/* Secondary / cancel buttons inside modals (light gray bg) */
+html.dark #custom-confirm-cancel-btn,
+html.dark #modal-resend-wa-panel button[onclick*="closeResendWa"],
+html.dark #modal-pending-due-panel button[onclick*="closePendingModal"],
+html.dark #modal-bulk-generate-panel button[onclick*="closeBulkGenerateModal"] {
+    background: #374151 !important;
+    color: #E2E8F0 !important;
+}
+
+/* Section blocks inside bulk-generate modal */
+html.dark #modal-bulk-generate-panel [style*="background:#f8faff"] { background: rgba(59,130,246,0.12) !important; border-color: rgba(59,130,246,0.35) !important; }
+html.dark #modal-bulk-generate-panel [style*="background:#f0fdf4"] { background: rgba(34,197,94,0.12) !important;  border-color: rgba(34,197,94,0.35) !important; }
+
+/* Icon accent backgrounds inside modals */
+html.dark #custom-alert-panel [style*="background:#eff6ff"],
+html.dark #modal-pending-due-panel [style*="background:#eff6ff"] { background: rgba(59,130,246,0.18) !important; }
+html.dark #custom-confirm-panel [style*="background:#fef2f2"]     { background: rgba(239,68,68,0.18) !important; }
+html.dark #modal-resend-wa-panel [style*="background:#f0fdf4"]    { background: rgba(34,197,94,0.18) !important; }
+
+/* ==========================================================================
+   Dismantle modals & context menu
+   ========================================================================== */
+
+/* Panel backgrounds */
+html.dark #modal-take-panel,
+html.dark #modal-action-panel,
+html.dark #modal-done-dismantle-panel,
+html.dark #modal-approve-dismantle-panel,
+html.dark #modal-resolve-panel,
+html.dark #modal-dismantle-ticket-panel {
+    background: var(--dm-surface) !important;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.65) !important;
+}
+
+/* Context menu */
+html.dark #dismantle-ctx-menu {
+    background: var(--dm-surface) !important;
+    border-color: var(--dm-border) !important;
+    box-shadow: 0 12px 40px rgba(0,0,0,0.5) !important;
+}
+html.dark #dismantle-ctx-menu a,
+html.dark #dismantle-ctx-menu button:not(.text-red-600) {
+    color: var(--dm-text) !important;
+}
+html.dark #dismantle-ctx-menu a:hover,
+html.dark #dismantle-ctx-menu button:not(.text-red-600):hover { background: var(--dm-hover) !important; }
+html.dark #dismantle-ctx-menu .border-t { border-color: var(--dm-border) !important; }
+
+/* Text inside dismantle modal panels */
+html.dark #modal-take-panel [style*="color:#111827"],
+html.dark #modal-take-panel [style*="color:#374151"],
+html.dark #modal-take-panel [style*="color:#6b7280"],
+html.dark #modal-action-panel [style*="color:#111827"],
+html.dark #modal-action-panel [style*="color:#374151"],
+html.dark #modal-action-panel [style*="color:#6b7280"],
+html.dark #modal-approve-dismantle-panel [style*="color:#111827"],
+html.dark #modal-approve-dismantle-panel [style*="color:#374151"],
+html.dark #modal-approve-dismantle-panel [style*="color:#6b7280"],
+html.dark #modal-resolve-panel [style*="color:#111827"],
+html.dark #modal-resolve-panel [style*="color:#374151"],
+html.dark #modal-resolve-panel [style*="color:#6b7280"],
+html.dark #modal-dismantle-ticket-panel [style*="color:#111827"],
+html.dark #modal-dismantle-ticket-panel [style*="color:#374151"],
+html.dark #modal-dismantle-ticket-panel [style*="color:#6b7280"] { color: var(--dm-text) !important; }
+
+/* Cancel / secondary buttons */
+html.dark #modal-take-panel button[onclick*="closeTakeModal"],
+html.dark #modal-action-panel button[onclick*="closeActionModal"],
+html.dark #modal-approve-dismantle-panel button[onclick*="closeApproveModal"],
+html.dark #modal-resolve-panel button[onclick*="closeResolveModal"],
+html.dark #modal-dismantle-ticket-panel button[onclick*="closeAssignModal"] {
+    background: #374151 !important;
+    color: #E2E8F0 !important;
+}
+
+/* Inputs & textareas inside dismantle modals */
+html.dark #modal-take-panel input,
+html.dark #modal-take-panel textarea,
+html.dark #modal-take-panel select,
+html.dark #modal-action-panel textarea,
+html.dark #modal-approve-dismantle-panel textarea,
+html.dark #modal-resolve-panel textarea,
+html.dark #modal-dismantle-ticket-panel select,
+html.dark #modal-dismantle-ticket-panel textarea {
+    background: var(--dm-input, #1e293b) !important;
+    border-color: var(--dm-border) !important;
+    color: var(--dm-text) !important;
+}
+
+/* Checkbox labels inside take-modal */
+html.dark #modal-take-panel label { color: var(--dm-text) !important; }
+html.dark #modal-take-panel label:hover { background: var(--dm-hover) !important; }
+html.dark #modal-take-panel [style*="border:1.5px solid #d1d5db"] {
+    border-color: var(--dm-border) !important;
+}
+html.dark #modal-take-panel [style*="border-bottom:1px solid #f3f4f6"] {
+    border-color: var(--dm-border) !important;
+}
+
+/* Info/notice blocks inside modals */
+html.dark #modal-take-panel [style*="background:#fffbeb"],
+html.dark #modal-approve-dismantle-panel [style*="background:#fffbeb"],
+html.dark #modal-dismantle-ticket-panel [style*="background:#fffbeb"] {
+    background: rgba(234,179,8,0.12) !important;
+    border-color: rgba(234,179,8,0.3) !important;
+}
+html.dark #modal-approve-dismantle-panel [style*="background:#f0fdf4"] {
+    background: rgba(34,197,94,0.12) !important;
+    border-color: rgba(34,197,94,0.3) !important;
+}
+html.dark #modal-action-panel [style*="background:#faf5ff"] {
+    background: rgba(139,61,255,0.12) !important;
+    border-color: rgba(139,61,255,0.3) !important;
+}
+html.dark #modal-action-panel [style*="background:#fff7ed"] {
+    background: rgba(234,88,12,0.12) !important;
+    border-color: rgba(234,88,12,0.3) !important;
+}
+
+/* Icon accent circles */
+html.dark #modal-action-panel [style*="background:#f3e8ff"] { background: rgba(139,61,255,0.18) !important; }
+html.dark #modal-action-panel [style*="background:#fff7ed"] { background: rgba(234,88,12,0.15) !important; }
+html.dark #modal-approve-dismantle-panel [style*="background:#f0fdf4"] { background: rgba(34,197,94,0.15) !important; }
+html.dark #modal-resolve-panel [style*="background:#f0fdf4"]  { background: rgba(34,197,94,0.15) !important; }
+html.dark #modal-resolve-panel [style*="background:#fef2f2"]  { background: rgba(239,68,68,0.15) !important; }
+html.dark #modal-dismantle-ticket-panel [style*="background:#f0fdf4"] { background: rgba(34,197,94,0.15) !important; }
+
+/* ── Dismantle Take Panel — new info block ── */
+html.dark #modal-take-panel [style*="background:#f0fdf4"] {
+    background: rgba(34,197,94,0.12) !important;
+    border-color: rgba(34,197,94,0.3) !important;
+}
+
+/* ==========================================================================
+   Teknisi Infra Modals — ODP/ODC Detail
+   ========================================================================== */
+
+/* Panel backgrounds — override hardcoded light slate */
+html.dark #modal-odp-detail-t-panel,
+html.dark #modal-odc-detail-t-panel {
+    background: var(--dm-surface) !important;
+    box-shadow: 0 25px 60px rgba(0,0,0,0.65) !important;
+}
+
+/* Inner section backgrounds (was f1f5f9 / f8fafc) */
+html.dark #modal-odp-detail-t-panel [style*="background:#f1f5f9"],
+html.dark #modal-odc-detail-t-panel [style*="background:#f1f5f9"] {
+    background: var(--dm-surface) !important;
+}
+html.dark #modal-odp-detail-t-panel [style*="background:#f8fafc"],
+html.dark #modal-odc-detail-t-panel [style*="background:#f8fafc"] {
+    background: var(--dm-surface-2) !important;
+}
+
+/* Notes block (warning amber bg) */
+html.dark #modal-odp-detail-t-panel [style*="background:#fffbeb"],
+html.dark #modal-odc-detail-t-panel [style*="background:#fffbeb"] {
+    background: rgba(251,191,36,0.12) !important;
+    border-color: rgba(251,191,36,0.35) !important;
+}
+html.dark #modal-odp-detail-t-panel [style*="color:#92400e"],
+html.dark #modal-odc-detail-t-panel [style*="color:#92400e"],
+html.dark #modal-odp-detail-t-panel [style*="color:#78350f"],
+html.dark #modal-odc-detail-t-panel [style*="color:#78350f"] {
+    color: #FCD34D !important;
+}
+
+/* Text colors — labels, values */
+html.dark #modal-odp-detail-t-panel [style*="color:#1e293b"],
+html.dark #modal-odc-detail-t-panel [style*="color:#1e293b"],
+html.dark #modal-odp-detail-t-panel [style*="color:#374151"],
+html.dark #modal-odc-detail-t-panel [style*="color:#374151"] {
+    color: var(--dm-text) !important;
+}
+html.dark #modal-odp-detail-t-panel [style*="color:#9ca3af"],
+html.dark #modal-odc-detail-t-panel [style*="color:#9ca3af"],
+html.dark #modal-odp-detail-t-panel [style*="color:#6b7280"],
+html.dark #modal-odc-detail-t-panel [style*="color:#6b7280"] {
+    color: var(--dm-text-soft) !important;
+}
+
+/* Borders */
+html.dark #modal-odp-detail-t-panel [style*="border:1px solid #e5e7eb"],
+html.dark #modal-odc-detail-t-panel [style*="border:1px solid #e5e7eb"],
+html.dark #modal-odp-detail-t-panel [style*="border:1px solid #e2e8f0"],
+html.dark #modal-odc-detail-t-panel [style*="border:1px solid #e2e8f0"] {
+    border-color: var(--dm-stroke) !important;
+}
+
+/* ──────────────────────────────────────────────────────────────
+   LIGHT MODE — tombol sekunder/Batal/Tutup di portal reseller.
+   Kelas bg-gray-100 (#f3f4f6) nyaris menyatu dgn panel modal putih
+   sehingga tombol terlihat "putih". Beri background lebih tegas +
+   border supaya jelas terbaca sebagai tombol. Hanya light mode &
+   hanya elemen tombol/anchor (badge span tidak terpengaruh).
+   ────────────────────────────────────────────────────────────── */
+html:not(.dark) .rs-portal button.bg-gray-100,
+html:not(.dark) .rs-portal a.bg-gray-100 {
+    background-color: #e5e7eb !important;   /* gray-200 */
+    border: 1px solid #d1d5db !important;   /* gray-300 */
+}
+html:not(.dark) .rs-portal button.bg-gray-100:hover,
+html:not(.dark) .rs-portal a.bg-gray-100:hover {
+    background-color: #d1d5db !important;   /* gray-300 */
+    border-color: #9ca3af !important;       /* gray-400 */
+}

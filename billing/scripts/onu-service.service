@@ -1,0 +1,31 @@
+[Unit]
+Description=ONU Sync Service - Billing ISP
+Documentation=https://github.com/yourrepo/billing
+After=network.target mysql.service
+Wants=mysql.service
+
+[Service]
+Type=simple
+User=www-data
+Group=www-data
+
+# Sesuaikan path berikut dengan lokasi project di server
+WorkingDirectory=/www/wwwroot/billing
+
+# AAPanel PHP 8.2
+ExecStart=/www/server/php/82/bin/php /www/wwwroot/billing/artisan onu:sync --loop --interval=300
+
+# Restart otomatis jika crash
+Restart=always
+RestartSec=10
+
+# Logging ke file Laravel
+StandardOutput=append:/www/wwwroot/billing/storage/logs/onu-service.log
+StandardError=append:/www/wwwroot/billing/storage/logs/onu-service-error.log
+
+# Batasi resource
+LimitNOFILE=65536
+TimeoutStopSec=30
+
+[Install]
+WantedBy=multi-user.target

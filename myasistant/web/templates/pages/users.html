@@ -1,0 +1,35 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h2>Pengguna dashboard</h2>
+    <p>Kelola akun operator, atur peran, dan nonaktifkan akses yang tidak lagi dipakai.</p>
+  </div>
+  <div class="page-head-actions">
+    <button type="button" class="btn btn-sm" data-reload>{{template "icon_refresh"}}<span>Muat ulang</span></button>
+    <button type="button" class="btn btn-sm btn-primary" data-new-user>{{template "icon_plus"}}<span>Pengguna baru</span></button>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <div><h3>Daftar pengguna</h3><p>Peran menentukan halaman yang bisa diakses</p></div>
+    <span class="badge badge-outline" data-count>0</span>
+  </div>
+  <div data-users>
+    <div class="card-body"><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div></div>
+  </div>
+</section>
+
+<section class="card role-note">
+  <div class="card-body">
+    <h3>Arti peran</h3>
+    <dl class="role-list">
+      <div><dt><span class="badge badge-accent">admin</span></dt><dd>Akses penuh, termasuk pengguna, kunci API, dan pengaturan sistem.</dd></div>
+      <div><dt><span class="badge badge-info">operator</span></dt><dd>Membalas chat, mengelola jadwal, agen, aturan, dan laporan.</dd></div>
+      <div><dt><span class="badge badge-outline">viewer</span></dt><dd>Hanya membaca dashboard, inbox, dan laporan.</dd></div>
+    </dl>
+  </div>
+</section>
+{{end}}
+
+{{define "page_scripts"}}<script defer src="/static/js/users.js"></script>{{end}}

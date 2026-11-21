@@ -1,0 +1,58 @@
+{{define "content"}}
+<div data-report-detail data-report-id="{{with .Data.report_id}}{{.}}{{end}}">
+  <div class="page-head no-print">
+    <div>
+      <a class="small" href="/reports">&larr; Semua laporan</a>
+      <h2 data-report-title>Memuat laporan…</h2>
+      <p data-report-period></p>
+    </div>
+    <div class="page-head-actions">
+      <button type="button" class="btn btn-sm" data-copy>{{template "icon_copy"}}<span>Salin</span></button>
+      <button type="button" class="btn btn-sm" data-print>{{template "icon_print"}}<span>Cetak</span></button>
+      <button type="button" class="btn btn-sm btn-danger-ghost" data-delete>{{template "icon_trash"}}<span>Hapus</span></button>
+    </div>
+  </div>
+
+  <div class="grid grid-dash">
+    <section class="card">
+      <div class="card-head"><h3>Ringkasan</h3><span class="badge badge-violet">{{template "icon_sparkles"}}<span>Dibuat AI</span></span></div>
+      <div class="card-body">
+        <div class="prose" data-summary>
+          <div class="skeleton sk-line w-80"></div>
+          <div class="skeleton sk-line"></div>
+          <div class="skeleton sk-line w-60"></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="stack">
+      <section class="grid grid-stats report-stat-grid">
+        <div class="stat">
+          <div class="stat-top"><span class="stat-label">Pesan</span><span class="stat-ico">{{template "icon_inbox"}}</span></div>
+          <p class="stat-value" data-stat-messages>—</p>
+        </div>
+        <div class="stat">
+          <div class="stat-top"><span class="stat-label">Partisipan</span><span class="stat-ico">{{template "icon_users"}}</span></div>
+          <p class="stat-value" data-stat-participants>—</p>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h3>Kontributor teratas</h3></div>
+        <div class="card-body" data-top-senders>
+          <div class="skeleton sk-row"></div><div class="skeleton sk-row"></div>
+        </div>
+      </section>
+
+      <section class="card">
+        <div class="card-head"><h3>Informasi</h3></div>
+        <div class="card-body">
+          <dl class="stack-sm" data-report-info></dl>
+        </div>
+      </section>
+    </div>
+  </div>
+</div>
+{{end}}
+
+{{define "page_scripts"}}<script defer src="/static/js/reports.js"></script>{{end}}

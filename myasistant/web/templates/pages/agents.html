@@ -1,0 +1,21 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h2>Agen AI</h2>
+    <p>Persona yang dipakai bot untuk membalas pesan. Setiap perangkat bisa memakai agen berbeda.</p>
+  </div>
+  <div class="page-head-actions">
+    <button type="button" class="btn btn-sm" data-reload>{{template "icon_refresh"}}<span>Muat ulang</span></button>
+    <button type="button" class="btn btn-sm btn-primary" data-new-agent>{{template "icon_plus"}}<span>Agen baru</span></button>
+  </div>
+</div>
+
+<section class="grid grid-3" data-agent-grid aria-live="polite">
+  <div class="skeleton sk-card"></div>
+  <div class="skeleton sk-card"></div>
+</section>
+
+<script id="agentTasks" type="application/json">{{json .Data.tasks}}</script>
+{{end}}
+
+{{define "page_scripts"}}<script defer src="/static/js/agents.js"></script>{{end}}

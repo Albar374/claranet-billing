@@ -1,0 +1,16 @@
+.git
+node_modules
+vendor
+wa-gateway
+storage/framework/cache
+storage/framework/sessions
+storage/framework/views
+storage/logs
+public/build
+public/storage
+.env
+*.log
+tests
+docs
+template-frontend
+ui-new

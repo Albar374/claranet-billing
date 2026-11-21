@@ -1,0 +1,149 @@
+{{define "content"}}
+<div class="inbox" data-inbox data-max-upload="{{.Data.max_upload}}">
+
+  <section class="pane pane-chats" aria-label="Daftar percakapan">
+    <div class="inbox-head">
+      <div class="row-between">
+        <strong>Percakapan</strong>
+        <div class="row">
+          <button type="button" class="btn-icon btn-icon-sm" data-reload-chats aria-label="Muat ulang daftar chat">{{template "icon_refresh"}}</button>
+        </div>
+      </div>
+      <div class="chat-search">
+        {{template "icon_search"}}
+        <label class="sr-only" for="chatSearch">Cari percakapan</label>
+        <input class="input" type="search" id="chatSearch" placeholder="Cari nama atau nomor…" autocomplete="off">
+      </div>
+      <div class="chips" role="group" aria-label="Filter percakapan">
+        <button type="button" class="chip" data-filter="all" aria-pressed="true">Semua</button>
+        <button type="button" class="chip" data-filter="private" aria-pressed="false">Pribadi</button>
+        <button type="button" class="chip" data-filter="group" aria-pressed="false">Grup</button>
+        <button type="button" class="chip" data-filter="unread" aria-pressed="false">Belum dibaca</button>
+        <button type="button" class="chip" data-filter="ai" aria-pressed="false">AI</button>
+        <button type="button" class="chip" data-filter="manual" aria-pressed="false">Manual</button>
+      </div>
+      <label class="sr-only" for="deviceFilter">Saring menurut perangkat</label>
+      <select class="select" id="deviceFilter" data-device-filter data-search>
+        <option value="">Semua perangkat</option>
+      </select>
+    </div>
+    <div class="chat-list" data-chat-list tabindex="-1"></div>
+  </section>
+
+  <section class="pane pane-conv" aria-label="Percakapan terpilih">
+    <header class="conv-head" data-conv-head hidden>
+      <button type="button" class="btn-icon only-mobile" data-back aria-label="Kembali ke daftar chat">{{template "icon_chevron"}}</button>
+      <span class="avatar" data-conv-avatar aria-hidden="true">?</span>
+      <div class="conv-title truncate">
+        <strong data-conv-name>—</strong>
+        <small data-conv-jid></small>
+      </div>
+      <div class="conv-actions">
+        <span class="badge" data-conv-kind hidden>Pribadi</span>
+        <span class="badge badge-warning" data-conv-supervisor hidden title="Bot berhenti membalas, chat ini menunggu supervisor">Supervisor</span>
+        <button type="button" class="ai-toggle" data-ai-toggle data-mode="auto" aria-label="Ubah mode AI percakapan">
+          {{template "icon_sparkles"}}<span data-ai-label>AI aktif</span>
+        </button>
+        <button type="button" class="btn btn-sm btn-success" data-finish data-tip="Tutup tindak lanjut, kembalikan ke bot" aria-label="Selesaikan chat ini">{{template "icon_check"}}<span>Selesaikan</span></button>
+        <button type="button" class="btn-icon btn-icon-sm" data-mark-read data-tip="Tandai sudah dibaca" aria-label="Tandai sudah dibaca">{{template "icon_check"}}</button>
+        <button type="button" class="btn-icon btn-icon-sm" data-pin data-tip="Sematkan" aria-label="Sematkan percakapan">{{template "icon_pin"}}</button>
+        <button type="button" class="btn-icon btn-icon-sm" data-archive data-tip="Arsipkan" aria-label="Arsipkan percakapan">{{template "icon_archive"}}</button>
+        <button type="button" class="btn-icon btn-icon-sm" data-info-toggle data-tip="Detail chat" aria-label="Tampilkan detail chat" aria-expanded="false">{{template "icon_panel"}}</button>
+      </div>
+    </header>
+
+    <div class="thread" data-thread tabindex="0" aria-live="polite" aria-relevant="additions">
+      {{template "empty" dict "title" "Pilih percakapan" "text" "Pilih salah satu chat di sebelah kiri untuk membaca riwayat dan membalas pesan."}}
+    </div>
+
+    <button type="button" class="btn-icon scroll-bottom" data-scroll-bottom hidden aria-label="Lompat ke pesan terbaru">{{template "icon_chevron"}}</button>
+
+    <div class="composer" data-composer hidden>
+      <div class="composer-attach" data-attach-preview hidden>
+        <span class="composer-attach-thumb" data-attach-thumb aria-hidden="true">{{template "icon_file"}}</span>
+        <div class="composer-attach-body">
+          <span class="composer-attach-name" data-attach-name></span>
+          <span class="composer-attach-sub" data-attach-sub></span>
+          <div class="upload-bar" data-upload-bar hidden role="progressbar" aria-label="Kemajuan unggahan" aria-valuemin="0" aria-valuemax="100"><i data-upload-fill></i></div>
+        </div>
+        <button type="button" class="btn-icon btn-icon-sm" data-attach-clear data-tip="Hapus lampiran" aria-label="Hapus lampiran">{{template "icon_x"}}</button>
+      </div>
+      <div class="composer-box">
+        <label class="sr-only" for="composerInput">Tulis pesan</label>
+        <textarea id="composerInput" data-composer-input rows="1" placeholder="Tulis pesan… (Enter kirim, Shift+Enter baris baru)"></textarea>
+        <label class="sr-only" for="composerFile">Pilih berkas lampiran</label>
+        <input class="offscreen" type="file" id="composerFile" data-file-input tabindex="-1">
+        <button type="button" class="btn-icon" data-attach data-tip="Lampirkan gambar atau berkas" aria-label="Lampirkan gambar atau berkas">{{template "icon_clip"}}</button>
+        <button type="button" class="btn-icon" data-send-location data-tip="Kirim lokasi" aria-label="Kirim lokasi">{{template "icon_map"}}</button>
+        <button type="button" class="btn-icon" data-suggest data-tip="Saran AI" aria-label="Minta saran balasan dari AI">{{template "icon_sparkles"}}</button>
+        <button type="button" class="btn btn-primary" data-send aria-label="Kirim pesan">{{template "icon_send"}}<span>Kirim</span></button>
+      </div>
+      <div class="composer-hint">
+        <span data-composer-note>Mengirim pesan akan mengambil alih chat dari AI.</span>
+        <span data-composer-count class="num"></span>
+      </div>
+    </div>
+  </section>
+
+  <aside class="pane pane-info" data-info-pane hidden aria-label="Detail percakapan">
+    <div class="info-section row-between">
+      <strong>Detail chat</strong>
+      <button type="button" class="btn-icon btn-icon-sm" data-info-close aria-label="Tutup panel detail">{{template "icon_x"}}</button>
+    </div>
+    <div class="info-section">
+      <dl class="stack-sm" data-info-list></dl>
+    </div>
+    <div class="info-section stack-sm">
+      <strong class="small">Mode AI</strong>
+      <div class="btn-group" role="group" aria-label="Mode AI">
+        <button type="button" class="btn btn-sm" data-mode="auto">Otomatis</button>
+        <button type="button" class="btn btn-sm" data-mode="manual">Ambil alih</button>
+        <button type="button" class="btn btn-sm" data-mode="off">Matikan</button>
+      </div>
+      <p class="tiny dim" data-takeover-note></p>
+    </div>
+    <div class="info-section stack-sm" data-memory-section hidden>
+      <div class="row-between">
+        <strong class="small">Ingatan AI</strong>
+        <span class="tiny dim" data-memory-meta></span>
+      </div>
+      <p class="tiny dim" data-memory-summary>Belum ada ringkasan.</p>
+      <ul class="target-chips" data-memory-facts></ul>
+      <div class="field">
+        <label for="memoryKey">Tambah / ubah catatan</label>
+        <div class="row wrap">
+          <select class="select" id="memoryKey" data-memory-key aria-label="Jenis catatan"></select>
+          <input class="input grow" type="text" data-memory-value maxlength="160" placeholder="isi catatan" aria-label="Isi catatan">
+          <button type="button" class="btn btn-sm" data-memory-save>{{template "icon_check"}}<span>Simpan</span></button>
+        </div>
+        <p class="tiny dim" data-memory-hint></p>
+      </div>
+      <div class="row wrap">
+        <button type="button" class="btn btn-sm" data-memory-refresh>{{template "icon_sparkles"}}<span>Perbarui sekarang</span></button>
+        <button type="button" class="btn btn-sm btn-danger-ghost" data-memory-forget>{{template "icon_trash"}}<span>Lupakan</span></button>
+      </div>
+    </div>
+    <div class="info-section stack-sm">
+      <strong class="small">Buat laporan cepat</strong>
+      <div class="field">
+        <label for="reportHours">Rentang waktu</label>
+        <select class="select" id="reportHours" data-report-hours>
+          <option value="6">6 jam terakhir</option>
+          <option value="12">12 jam terakhir</option>
+          <option value="24" selected>24 jam terakhir</option>
+          <option value="48">2 hari terakhir</option>
+          <option value="168">7 hari terakhir</option>
+        </select>
+      </div>
+      <div class="field">
+        <label for="reportPrompt">Instruksi tambahan (opsional)</label>
+        <textarea class="textarea" id="reportPrompt" data-report-prompt rows="3" placeholder="Contoh: fokuskan pada keluhan pelanggan dan tindak lanjut."></textarea>
+      </div>
+      <button type="button" class="btn btn-violet btn-block" data-make-report>{{template "icon_report"}}<span>Buat laporan</span></button>
+    </div>
+  </aside>
+
+</div>
+{{end}}
+
+{{define "page_scripts"}}<script defer src="/static/js/inbox.js"></script>{{end}}

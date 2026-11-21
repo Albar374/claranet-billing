@@ -1,0 +1,300 @@
+# skynet-billing — orkestrasi Docker untuk RGL Billing (SATU PERUSAHAAN).
+# Build context = ./billing (salinan source di dalam folder ini; self-contained).
+# Source asli di ../billing TIDAK pernah disentuh.
+#
+#   docker compose up -d --build
+#
+# Service inti: app (php-fpm), web (nginx), db (mariadb), scheduler.
+# Service opsional (profile): wa, queue, redis, radius, cctv.
+
+services:
+  app:
+    build:
+      context: ./billing
+      dockerfile: ../Dockerfile
+      target: runtime
+    image: skynet-billing:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      CONTAINER_ROLE: app
+    volumes:
+      - ./docker/php.ini:/usr/local/etc/php/conf.d/zz-skynet.ini:ro
+      - ./docker/entrypoint.sh:/usr/local/bin/entrypoint:ro
+      - storage:/var/www/storage/app/public
+      # Disk 'private' (default 'local'). Saat ini upload baru diarahkan ke disk
+      # 'public', tapi path ini dipersist juga agar TIDAK ADA data di bawah
+      # storage/app yang hilang saat container di-recreate (mis. file KTP lama).
+      - storage_private:/var/www/storage/app/private
+      - logs:/var/www/storage/logs
+      # Penghubung tombol "Update" (dalam container) ⇄ updater host (update.sh).
+      # Tombol menulis request.json di sini; update.sh menulis progress.json &
+      # current_version yang dibaca kembali oleh halaman Info Aplikasi.
+      - ./docker/update-signal:/var/www/storage/app/update-signal
+    depends_on:
+      db:
+        condition: service_healthy
+
+  web:
+    build:
+      context: ./billing
+      dockerfile: ../Dockerfile
+      target: web
+    image: skynet-billing-web:latest
+    restart: unless-stopped
+    # default: app/php-fpm; cctv_net: proxy /cctv-engine/ & /cctv-rtc/ (go2rtc).
+    networks: [default, cctv_net]
+    ports:
+      - "${APP_PORT:-8090}:80"
+    volumes:
+      - ./docker/nginx.conf:/etc/nginx/conf.d/default.conf:ro
+      - storage:/var/www/public/storage:ro
+    depends_on:
+      - app
+
+  db:
+    image: mariadb:11
+    restart: unless-stopped
+    environment:
+      MARIADB_ROOT_PASSWORD: ${DB_ROOT_PASSWORD:-rootsecret}
+      MARIADB_DATABASE: ${DB_DATABASE:-skynet_billing}
+      MARIADB_USER: ${DB_USERNAME:-skynet}
+      MARIADB_PASSWORD: ${DB_PASSWORD:-skynetsecret}
+      RADIUS_DB_NAME: ${RADIUS_DB_NAME:-radius}
+      RADIUS_DB_USER: ${RADIUS_DB_USER:-radius}
+      RADIUS_DB_PASSWORD: ${RADIUS_DB_PASSWORD:-}
+    volumes:
+      - db:/var/lib/mysql
+      - ./docker/initdb:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD", "healthcheck.sh", "--connect", "--innodb_initialized"]
+      interval: 10s
+      timeout: 5s
+      retries: 12
+
+  scheduler:
+    build:
+      context: ./billing
+      dockerfile: ../Dockerfile
+      target: runtime
+    image: skynet-billing:latest
+    restart: unless-stopped
+    env_file: .env
+    environment:
+      CONTAINER_ROLE: scheduler
+    command: sh -c "while true; do php artisan schedule:run --no-interaction; sleep 60; done"
+    volumes:
+      - ./docker/php.ini:/usr/local/etc/php/conf.d/zz-skynet.ini:ro
+      - ./docker/entrypoint.sh:/usr/local/bin/entrypoint:ro
+      - storage:/var/www/storage/app/public
+      # Disk 'private' (default 'local'). Saat ini upload baru diarahkan ke disk
+      # 'public', tapi path ini dipersist juga agar TIDAK ADA data di bawah
+      # storage/app yang hilang saat container di-recreate (mis. file KTP lama).
+      - storage_private:/var/www/storage/app/private
+      - logs:/var/www/storage/logs
+    depends_on:
+      - app
+
+  # --- WhatsApp Gateway (Baileys, profile "wa") — provider WA "Lokal".
+  wa-gateway:
+    build:
+      context: ./billing/wa-gateway
+    image: skynet-wa-gateway:latest
+    restart: unless-stopped
+    profiles: ["wa"]
+    environment:
+      API_KEY: ${WA_GATEWAY_KEY:-}
+      LARAVEL_URL: http://web
+      TZ: Asia/Jakarta
+    volumes:
+      - wa_sessions:/app/data
+    depends_on:
+      - web
+
+  # --- OPSIONAL: worker queue (aktifkan bila QUEUE_CONNECTION != sync) ---
+  queue:
+    build:
+      context: ./billing
+      dockerfile: ../Dockerfile
+      target: runtime
+    image: skynet-billing:latest
+    restart: unless-stopped
+    profiles: ["queue"]
+    env_file: .env
+    environment:
+      CONTAINER_ROLE: queue
+    command: php artisan queue:work --tries=3 --timeout=120 --sleep=3
+    volumes:
+      - ./docker/php.ini:/usr/local/etc/php/conf.d/zz-skynet.ini:ro
+      - ./docker/entrypoint.sh:/usr/local/bin/entrypoint:ro
+      - storage:/var/www/storage/app/public
+      # Disk 'private' (default 'local'). Saat ini upload baru diarahkan ke disk
+      # 'public', tapi path ini dipersist juga agar TIDAK ADA data di bawah
+      # storage/app yang hilang saat container di-recreate (mis. file KTP lama).
+      - storage_private:/var/www/storage/app/private
+      - logs:/var/www/storage/logs
+    depends_on:
+      - app
+
+  # --- OPSIONAL: redis — docker compose --profile redis up -d
+  redis:
+    image: redis:7-alpine
+    restart: unless-stopped
+    profiles: ["redis"]
+    volumes:
+      - redis:/data
+
+  # --- MyAsistant (Go, AI assistant + WA bot) — self-contained, DB SQLite sendiri.
+  # Source disalin ke ./myasistant (asli di ~/development/myasistant tidak disentuh).
+  # Berdiri sendiri; tidak butuh MariaDB billing. Data persist di volume myasistant_data.
+  myasistant:
+    build:
+      context: ./myasistant
+    image: skynet-myasistant:latest
+    restart: unless-stopped
+    environment:
+      APP_NAME: ${MYASISTANT_APP_NAME:-MyAsistant}
+      APP_ENV: production
+      LISTEN_ADDR: ":8080"
+      DATA_DIR: /data
+      TZ_NAME: Asia/Jakarta
+      BASE_URL: ${MYASISTANT_BASE_URL:-http://localhost:8091}
+      ADMIN_USERNAME: ${MYASISTANT_ADMIN_USERNAME:-admin}
+      ADMIN_PASSWORD: ${MYASISTANT_ADMIN_PASSWORD:-ganti-password-ini}
+      # Paksa reset password admin ke ADMIN_PASSWORD saat boot (pemulihan akses).
+      # Akun admin hanya dibuat saat DB kosong, jadi set true sekali bila lupa/ganti
+      # password setelah DB terisi, lalu kembalikan ke false.
+      ADMIN_RESET_PASSWORD: ${MYASISTANT_ADMIN_RESET:-false}
+      # Cookie Secure butuh HTTPS. Default false agar login jalan saat diakses via
+      # http://<ip>:8091 (browser menolak cookie Secure di atas HTTP non-localhost).
+      # Set true bila MyAsistant sudah di belakang HTTPS/reverse proxy.
+      SECURE_COOKIE: ${MYASISTANT_SECURE_COOKIE:-false}
+      AI_BASE_URL: ${MYASISTANT_AI_BASE_URL:-https://api.9router.com/v1}
+      AI_API_KEY: ${MYASISTANT_AI_API_KEY:-}
+      AI_MODEL: ${MYASISTANT_AI_MODEL:-openai/gpt-4o-mini}
+      # Integrasi billing (opsional). Di satu VPS bisa diarahkan ke http://web.
+      BILLING_BASE_URL: ${MYASISTANT_BILLING_BASE_URL:-}
+      BILLING_SERVICE_KEY: ${MYASISTANT_BILLING_SERVICE_KEY:-}
+      API_KEY: ${MYASISTANT_API_KEY:-}
+    ports:
+      - "${MYASISTANT_PORT:-8091}:8080"
+    volumes:
+      - myasistant_data:/data
+
+  # --- FreeRADIUS 3.2 (profile "radius") — auth PPPoE dari DB `radius`.
+  radius:
+    build:
+      context: ./docker/freeradius
+    image: skynet-freeradius:latest
+    restart: unless-stopped
+    profiles: ["radius"]
+    environment:
+      RADIUS_DB_HOST: db
+      RADIUS_DB_PORT: 3306
+      RADIUS_DB_NAME: ${RADIUS_DB_NAME:-radius}
+      RADIUS_DB_USER: ${RADIUS_DB_USER:-radius}
+      RADIUS_DB_PASSWORD: ${RADIUS_DB_PASSWORD:-}
+      TZ: Asia/Jakarta
+    ports:
+      - "${RADIUS_AUTH_PORT:-1812}:1812/udp"
+      - "${RADIUS_ACCT_PORT:-1813}:1813/udp"
+    depends_on:
+      db:
+        condition: service_healthy
+
+  # --- Mesin CCTV (Node + FFmpeg + ONVIF + AI ONNX, profile "cctv") ---
+  # Salinan backend CCTV Monitoring Lite di ./cctv; HANYA API/stream (UI di billing).
+  # Tidak expose port publik: browser memanggil lewat nginx billing /cctv-engine/,
+  # billing server-side lewat http://cctv:4200. Login = SSO token billing
+  # (AUTH_SECRET = CCTV_SSO_SECRET di .env). Lihat docs/cctv-engine.md.
+  cctv:
+    build:
+      context: ./cctv
+    image: skynet-cctv:latest
+    restart: unless-stopped
+    profiles: ["cctv"]
+    networks: [default, cctv_net]
+    environment:
+      PORT: "4200"
+      HOST: "0.0.0.0"
+      AUTH_SECRET: ${CCTV_SSO_SECRET:-}
+      REQUIRE_AUTH: "true"
+      CORS_ORIGIN: "*"
+      # Kosong = mesin tidak menyajikan UI React.
+      FRONTEND_DIST: ""
+      # Setup akun lokal darurat hanya lewat token SSO admin billing.
+      SETUP_REQUIRES_SSO: "true"
+      # Playback menghitung tanggal (date=YYYY-MM-DD) dengan TZ kontainer.
+      TZ: Asia/Jakarta
+      # Default ringan (VPS berbagi dengan billing). Naikkan bila CPU longgar.
+      AI_ENGINE: "onnx"
+      AI_ONNX_INTRAOP: "1"
+      AI_ONNX_WORKERS: "2"
+      PREWARM_ALL_CAMERAS: "0"
+      UV_THREADPOOL_SIZE: "8"
+      NODE_OPTIONS: "--max-old-space-size=1536"
+      # Live view WebRTC lewat go2rtc (service di bawah). Kosong = WebRTC mati
+      # (kamera dikirim dengan rtc:null, klien memakai mode lama).
+      GO2RTC_URL: ${GO2RTC_URL-http://go2rtc:1984}
+    volumes:
+      - cctv_data:/app/backend/data
+      - cctv_storage:/app/backend/storage
+      - cctv_logs:/app/backend/logs
+    tmpfs:
+      - /tmp/cctv_hls:size=2G,mode=1777
+    ulimits:
+      nofile:
+        soft: 65536
+        hard: 65536
+    stop_grace_period: 20s
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+  # --- go2rtc (profile "cctv") — live view WebRTC hampir tanpa jeda ---
+  # Stream didaftarkan dinamis oleh mesin CCTV lewat API :1984 (internal saja,
+  # TIDAK di-publish). Browser/aplikasi hanya lewat nginx /cctv-rtc/ (auth_request
+  # ke mesin CCTV). Yang di-publish hanya port media WebRTC (TCP+UDP).
+  # Config read-only cctv/go2rtc/go2rtc.yaml; stream dinamis hanya di memori
+  # (kredensial kamera tidak ke disk). HANYA di network cctv_net (web + cctv),
+  # tidak di default (app/db/radius). Lihat docs/cctv-engine.md bagian WebRTC.
+  go2rtc:
+    image: alexxit/go2rtc:1.9.15
+    restart: unless-stopped
+    profiles: ["cctv"]
+    command: ["go2rtc", "-config", "/config/go2rtc.yaml"]
+    networks: [cctv_net]
+    environment:
+      TZ: Asia/Jakarta
+      GO2RTC_WEBRTC_PORT: ${GO2RTC_WEBRTC_PORT:-8555}
+      # Opsional: IP_PUBLIK:PORT (mis. 103.250.14.70:8555). Kosong = STUN saja.
+      GO2RTC_WEBRTC_CANDIDATE: ${GO2RTC_WEBRTC_CANDIDATE:-}
+    volumes:
+      - ./cctv/go2rtc/go2rtc.yaml:/config/go2rtc.yaml:ro
+    ports:
+      - "${GO2RTC_WEBRTC_PORT:-8555}:${GO2RTC_WEBRTC_PORT:-8555}/tcp"
+      - "${GO2RTC_WEBRTC_PORT:-8555}:${GO2RTC_WEBRTC_PORT:-8555}/udp"
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+
+volumes:
+  wa_sessions:
+  db:
+  storage:
+  storage_private:
+  logs:
+  redis:
+  myasistant_data:
+  cctv_data:
+  cctv_storage:
+  cctv_logs:
+
+networks:
+  default:
+  # Jaringan khusus CCTV: web (nginx) ⇄ cctv ⇄ go2rtc. go2rtc hanya di sini.
+  cctv_net:

@@ -1,0 +1,14 @@
+{{define "content"}}
+<section class="card error-page">
+  <div class="empty">
+    <div class="empty-art">{{template "icon_warning"}}</div>
+    <p class="error-code">{{with .Data.code}}{{.}}{{else}}500{{end}}</p>
+    <h3>{{with .Data.heading}}{{.}}{{else}}Terjadi kesalahan{{end}}</h3>
+    <p>{{with .Error}}{{.}}{{else}}Halaman yang Anda cari tidak ditemukan atau sedang bermasalah. Coba muat ulang halaman, atau kembali ke dashboard.{{end}}</p>
+    <div class="btn-group">
+      <a class="btn btn-primary" href="/">{{template "icon_dashboard"}}<span>Kembali ke dashboard</span></a>
+      <a class="btn" href="/inbox">{{template "icon_inbox"}}<span>Buka inbox</span></a>
+    </div>
+  </div>
+</section>
+{{end}}

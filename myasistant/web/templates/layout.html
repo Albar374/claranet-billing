@@ -1,0 +1,36 @@
+{{define "layout"}}<!doctype html>
+<html lang="id" data-theme-default="auto">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="color-scheme" content="light dark">
+<title>{{.Title}} · {{.Brand}}</title>
+<link rel="icon" type="image/svg+xml" href="/static/img/favicon.svg">
+<link rel="stylesheet" href="/static/css/app.css">
+<script>
+(function(){try{var t=localStorage.getItem("theme");if(t==="dark"||t==="light"){document.documentElement.setAttribute("data-theme",t);}if(localStorage.getItem("sidebar")==="collapsed"){document.documentElement.classList.add("sidebar-collapsed");}}catch(e){}})();
+</script>
+</head>
+<body data-page="{{.Page}}" data-user="{{if .User}}{{.User.Username}}{{end}}" data-role="{{if .User}}{{.User.Role}}{{end}}">
+<a class="skip-link" href="#main">Lewati ke konten utama</a>
+
+{{template "sidebar" .}}
+<div class="scrim" data-sidebar-scrim></div>
+
+<div class="shell">
+  {{template "topbar" .}}
+  <main class="main" id="main" tabindex="-1">
+    {{if .Flash}}<div class="alert alert-success" role="status">{{template "icon_check"}}<span>{{.Flash}}</span></div>{{end}}
+    {{if .Error}}<div class="alert alert-danger" role="alert">{{template "icon_warning"}}<span>{{.Error}}</span></div>{{end}}
+    {{template "content" .}}
+  </main>
+</div>
+
+{{template "modal" .}}
+<div class="toast-stack" id="toastStack" role="status" aria-live="polite" aria-atomic="false"></div>
+
+<script defer src="/static/js/app.js"></script>
+{{block "page_scripts" .}}{{end}}
+</body>
+</html>
+{{end}}

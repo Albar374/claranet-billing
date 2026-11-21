@@ -1,0 +1,57 @@
+# go2rtc (alexxit/go2rtc:1.9.15) — live view WebRTC untuk fitur CCTV.
+# Lihat docs/cctv-webrtc-contract.md dan docs/cctv-engine.md (bagian WebRTC).
+#
+# Di-mount READ-ONLY. Stream didaftarkan dinamis oleh mesin CCTV (PUT /api/streams)
+# dan hanya ada di memori go2rtc: go2rtc mencoba menyimpannya ke berkas ini, gagal
+# ("read-only file system", dijawab HTTP 400 walau stream SUDAH terdaftar) — mesin
+# CCTV menganggap itu sukses. Kredensial kamera tidak pernah tertulis ke disk;
+# setelah go2rtc restart, mesin mendaftarkan ulang (sinkron tiap 60 detik).
+#
+# ${VAR:default} disubstitusi go2rtc (pkg/creds ReplaceVars) dari env container.
+
+api:
+  # HANYA jaringan internal docker (tidak di-publish). Browser lewat nginx
+  # /cctv-rtc/ yang cuma membuka /api/webrtc dan /api/ws dengan auth_request.
+  listen: ":1984"
+  # Hanya endpoint ini yang didaftarkan (lainnya 404 bahkan dari jaringan internal):
+  # /api (versi, untuk status), /api/streams (dipakai mesin CCTV saja — nginx
+  # tidak meneruskannya), /api/webrtc & /api/ws (sinyal klien lewat nginx).
+  allow_paths: [/api, /api/streams, /api/webrtc, /api/ws]
+
+rtsp:
+  # Hanya loopback di dalam container: dibutuhkan sumber `ffmpeg:` (transcode
+  # H.265→H.264) yang mengirim hasilnya kembali ke go2rtc lewat RTSP lokal.
+  # Tidak terjangkau dari container lain / internet.
+  listen: "127.0.0.1:8554"
+
+# Sumber exec:/echo: hanya boleh menjalankan ffmpeg (dipakai modul ffmpeg);
+# echo dimatikan total.
+exec:
+  allow_paths: [ffmpeg]
+
+echo:
+  allow_paths: []
+
+rtmp:
+  listen: ""
+
+srtp:
+  listen: ""
+
+webrtc:
+  # Satu port TCP+UDP untuk semua sesi. Port di dalam = port publik
+  # (compose memetakan ${GO2RTC_WEBRTC_PORT}:${GO2RTC_WEBRTC_PORT} tcp+udp) agar
+  # kandidat STUN mengumumkan port yang benar.
+  listen: ":${GO2RTC_WEBRTC_PORT:8555}"
+  candidates:
+    # IP publik dicari lewat STUN, port = GO2RTC_WEBRTC_PORT (tcp & udp).
+    - "stun:${GO2RTC_WEBRTC_PORT:8555}"
+    # Opsional: IP publik:port eksplisit (mis. 103.250.14.70:8555). Kosong =
+    # diabaikan go2rtc (bukan host:port yang sah → AddCandidate dilewati).
+    - "${GO2RTC_WEBRTC_CANDIDATE:}"
+
+streams: {}
+
+log:
+  # Logger go2rtc menyamarkan userinfo URL (creds.SecretWriter: "://***@").
+  level: info

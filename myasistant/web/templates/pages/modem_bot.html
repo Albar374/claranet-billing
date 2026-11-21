@@ -1,0 +1,77 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h2>Bot modem</h2>
+    <p>Agen yang masuk ke antarmuka web modem pelanggan lewat browser, memakai username dan password dari profil modem yang Anda simpan, lalu membaca kondisinya. Tidak membalas pesan, tidak mengubah apa pun di modem.</p>
+  </div>
+  <div class="page-head-actions">
+    <span class="badge badge-outline" data-bot-mode>Memeriksa…</span>
+    {{if and .User (eq .User.Role "admin")}}<button type="button" class="btn btn-sm btn-primary" data-new-profile>{{template "icon_plus"}}<span>Tambah profil modem</span></button>{{end}}
+  </div>
+</div>
+
+<div class="alert alert-warning" data-bot-warning hidden role="status">{{template "icon_warning"}}<span data-bot-warning-text></span></div>
+
+<section class="grid grid-2">
+  <div class="card">
+    <div class="card-head"><div><h3>Cek modem</h3><p>Masukkan IP modem pelanggan; profilnya bisa dipilih sendiri atau dideteksi otomatis</p></div></div>
+    <form class="card-body stack" data-check-form novalidate>
+      <div class="form-grid">
+        <div class="field"><label for="mbTarget">IP / alamat modem</label><input class="input mono" type="text" id="mbTarget" name="target" placeholder="10.20.30.40 atau 10.20.30.40:8080" autocomplete="off" required></div>
+        <div class="field"><label for="mbProfile">Profil modem</label><select class="select" id="mbProfile" name="profile_id"></select></div>
+      </div>
+      <div class="form-grid">
+        <div class="field"><label for="mbRef">Pelanggan (opsional)</label><input class="input" type="text" id="mbRef" name="customer_ref" placeholder="ID pelanggan atau nama, untuk riwayat"></div>
+        <div class="field"><label for="mbMode">Cara masuk</label>
+          <select class="select" id="mbMode" name="mode">
+            <option value="auto">Otomatis (browser bila ada)</option>
+            <option value="browser">Browser (Chrome)</option>
+            <option value="http">HTTP biasa</option>
+          </select>
+        </div>
+      </div>
+      <div class="row wrap">
+        <button type="submit" class="btn btn-primary" data-run>{{template "icon_play"}}<span>Cek status</span></button>
+        <button type="button" class="btn" data-run-config>{{template "icon_search"}}<span>Cek konfigurasi lengkap</span></button>
+        <span class="tiny dim">Cek status: 10–60 detik. Cek konfigurasi: bot menelusuri menu modem (sampai 2 menit) dan membaca akun PPPoE, WiFi, channel, perangkat terhubung, dan redaman di modem.</span>
+      </div>
+    </form>
+  </div>
+  <div class="card">
+    <div class="card-head"><div><h3>Hasil</h3><p data-result-sub>Belum ada pengecekan pada sesi ini</p></div><span class="badge badge-outline" data-result-badge hidden></span></div>
+    <div class="card-body" data-result><p class="dim small">Jalankan pengecekan untuk melihat hasilnya di sini.</p></div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head"><div><h3>Ubah WiFi</h3><p>Ganti nama dan/atau password WiFi pada satu modem lewat browser. Profil modem harus punya halaman WiFi</p></div></div>
+  <form class="card-body stack" data-wifi-form novalidate>
+    <div class="form-grid">
+      <div class="field"><label for="mwTarget">IP / alamat modem</label><input class="input mono" type="text" id="mwTarget" name="target" placeholder="10.20.30.40" autocomplete="off" required></div>
+      <div class="field"><label for="mwProfile">Profil modem</label><select class="select" id="mwProfile" name="profile_id"></select></div>
+      <div class="field"><label for="mwRef">Pelanggan (opsional)</label><input class="input" type="text" id="mwRef" name="customer_ref" placeholder="ID atau nama"></div>
+    </div>
+    <div class="form-grid">
+      <div class="field"><label for="mwSsid">Nama WiFi baru</label><input class="input" type="text" id="mwSsid" name="ssid" maxlength="32" placeholder="Kosongkan bila tidak diubah"></div>
+      <div class="field"><label for="mwPass">Password WiFi baru</label><input class="input mono" type="text" id="mwPass" name="password" placeholder="8–63 karakter, kosongkan bila tidak diubah" autocomplete="off"></div>
+    </div>
+    <div class="row wrap">
+      <button type="submit" class="btn btn-primary" data-run-wifi>{{template "icon_edit"}}<span>Terapkan ke modem</span></button>
+      <span class="tiny dim">Bot login, membuka halaman WiFi, mengisi, menyimpan, lalu membaca ulang untuk memastikan.</span>
+    </div>
+    <div data-wifi-result></div>
+  </form>
+</section>
+
+<section class="card">
+  <div class="card-head"><div><h3>Riwayat pengecekan</h3><p>Klik baris untuk melihat ringkasan, data, teks halaman, dan tangkapan layar</p></div><span class="badge badge-outline" data-count>0</span></div>
+  <div data-checks><div class="card-body"><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div></div></div>
+</section>
+
+<section class="card">
+  <div class="card-head"><div><h3>Profil modem</h3><p>Contoh modem beserta username dan password bawaannya; tambahkan selector bila form login modem tidak terdeteksi otomatis</p></div><span class="badge badge-outline" data-profile-count>0</span></div>
+  <div data-profiles><div class="card-body"><div class="skeleton sk-row"></div></div></div>
+</section>
+{{end}}
+
+{{define "page_scripts"}}<script defer src="/static/js/modem_bot.js"></script>{{end}}

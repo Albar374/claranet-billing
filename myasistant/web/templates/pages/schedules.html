@@ -1,0 +1,48 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h2>Penjadwalan</h2>
+    <p>Kirim pesan sekali jalan atau berulang — teks, grafik Cacti, atau laporan chat PDF — dan jadwalkan ringkasan grup otomatis.</p>
+  </div>
+  <div class="page-head-actions">
+    <button type="button" class="btn btn-sm" data-reload>{{template "icon_refresh"}}<span>Muat ulang</span></button>
+    <button type="button" class="btn btn-sm btn-primary" data-new-schedule>{{template "icon_plus"}}<span>Pesan terjadwal</span></button>
+    <button type="button" class="btn btn-sm btn-violet" data-new-job>{{template "icon_report"}}<span>Laporan terjadwal</span></button>
+  </div>
+</div>
+
+<div class="tabs" role="tablist" aria-label="Jenis penjadwalan">
+  <button type="button" class="tab" role="tab" id="tab-msg" aria-controls="panel-msg" aria-selected="true" data-tab="msg">Pesan Terjadwal</button>
+  <button type="button" class="tab" role="tab" id="tab-job" aria-controls="panel-job" aria-selected="false" data-tab="job">Laporan Terjadwal</button>
+</div>
+
+<!-- The Cacti server address is configured once in Pengaturan › Cacti. It rides
+     in here so the graph form can show the address a schedule will actually
+     fetch, without this page calling /api/settings for one string. -->
+<section class="tabpanel" id="panel-msg" role="tabpanel" aria-labelledby="tab-msg" data-panel="msg"
+         data-cacti-base="{{with .Data.cacti_base_url}}{{.}}{{end}}">
+  <div class="card">
+    <div class="card-head">
+      <div><h3>Pesan terjadwal</h3><p>Antrean pesan, grafik, dan laporan PDF yang akan dikirim otomatis</p></div>
+      <span class="badge badge-outline" data-count-schedules>0</span>
+    </div>
+    <div data-schedules>
+      <div class="card-body"><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div></div>
+    </div>
+  </div>
+</section>
+
+<section class="tabpanel" id="panel-job" role="tabpanel" aria-labelledby="tab-job" data-panel="job" hidden>
+  <div class="card">
+    <div class="card-head">
+      <div><h3>Laporan terjadwal</h3><p>Ringkasan grup yang dibuat otomatis oleh AI</p></div>
+      <span class="badge badge-outline" data-count-jobs>0</span>
+    </div>
+    <div data-jobs>
+      <div class="card-body"><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div></div>
+    </div>
+  </div>
+</section>
+{{end}}
+
+{{define "page_scripts"}}<script defer src="/static/js/schedules.js"></script>{{end}}

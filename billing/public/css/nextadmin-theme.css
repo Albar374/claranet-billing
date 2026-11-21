@@ -1,0 +1,172 @@
+/* ==========================================================================
+   NextAdmin-inspired theme
+   Activates when <body data-theme="nextadmin">.
+   Keeps the existing Blade markup; overrides colors, spacing,
+   typography, and elevation to mirror the NextAdmin dashboard look.
+   ========================================================================== */
+
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap');
+
+body[data-theme="nextadmin"] {
+    /* NextAdmin palette (https://nextadmin.co) */
+    --na-primary: #3C50E0;
+    --na-primary-dark: #2a3acc;
+    --na-primary-soft: #eef0ff;
+    --na-secondary: #80CAEE;
+    --na-body-bg: #F1F5F9;
+    --na-stroke: #E2E8F0;
+    --na-black: #1C2434;
+    --na-black-2: #010101;
+    --na-boxdark: #24303F;
+    --na-boxdark-2: #1A222C;
+    --na-bodydark: #AEB7C0;
+    --na-bodydark-1: #DEE4EE;
+    --na-strokedark: #2E3A47;
+    --na-whiter: #F5F7FD;
+    --na-success: #219653;
+    --na-warning: #FFA70B;
+    --na-danger: #D34053;
+
+    font-family: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background-color: var(--na-body-bg) !important;
+    color: var(--na-black);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* --- Sidebar (darker navy) ------------------------------------------------ */
+body[data-theme="nextadmin"] aside.bg-gray-900           { background-color: var(--na-boxdark) !important; }
+body[data-theme="nextadmin"] aside .bg-gray-800          { background-color: var(--na-boxdark-2) !important; }
+body[data-theme="nextadmin"] aside .hover\:bg-gray-800:hover { background-color: var(--na-boxdark-2) !important; }
+body[data-theme="nextadmin"] aside .border-gray-700      { border-color: var(--na-strokedark) !important; }
+body[data-theme="nextadmin"] aside .border-gray-800      { border-color: var(--na-strokedark) !important; }
+body[data-theme="nextadmin"] aside .text-gray-300        { color: var(--na-bodydark-1) !important; }
+body[data-theme="nextadmin"] aside .text-gray-400        { color: var(--na-bodydark) !important; }
+body[data-theme="nextadmin"] aside .text-gray-500        { color: var(--na-bodydark) !important; }
+body[data-theme="nextadmin"] aside .hover\:text-white:hover { color: #fff !important; }
+
+/* Sidebar active pill uses NextAdmin primary */
+body[data-theme="nextadmin"] aside .bg-blue-600          { background-color: var(--na-primary) !important; }
+body[data-theme="nextadmin"] aside .bg-blue-600:hover    { background-color: var(--na-primary-dark) !important; }
+body[data-theme="nextadmin"] aside .bg-blue-500\/20      { background-color: rgba(60, 80, 224, 0.18) !important; }
+body[data-theme="nextadmin"] aside .text-blue-300        { color: #A3AEF5 !important; }
+body[data-theme="nextadmin"] aside .text-blue-400        { color: #A3AEF5 !important; }
+
+/* --- Main content background --------------------------------------------- */
+body[data-theme="nextadmin"] main,
+body[data-theme="nextadmin"].bg-gray-50,
+body[data-theme="nextadmin"] .bg-gray-50 {
+    background-color: var(--na-body-bg) !important;
+}
+
+/* Top bar / header */
+body[data-theme="nextadmin"] header.bg-white,
+body[data-theme="nextadmin"] nav.bg-white {
+    background-color: #fff !important;
+    border-color: var(--na-stroke) !important;
+}
+
+/* --- Cards: sharper corners, NextAdmin stroke ---------------------------- */
+body[data-theme="nextadmin"] .bg-white.rounded-xl,
+body[data-theme="nextadmin"] .bg-white.rounded-2xl,
+body[data-theme="nextadmin"] .bg-white.rounded-lg {
+    border-radius: 0.5rem !important;
+}
+body[data-theme="nextadmin"] .border-gray-100,
+body[data-theme="nextadmin"] .border-gray-200,
+body[data-theme="nextadmin"] .border-slate-100,
+body[data-theme="nextadmin"] .border-slate-200 {
+    border-color: var(--na-stroke) !important;
+}
+body[data-theme="nextadmin"] .shadow-sm,
+body[data-theme="nextadmin"] .shadow {
+    box-shadow: 0 1px 3px rgba(0, 0, 0, 0.05), 0 1px 2px rgba(0, 0, 0, 0.03) !important;
+}
+
+/* --- Headings ------------------------------------------------------------ */
+body[data-theme="nextadmin"] h1,
+body[data-theme="nextadmin"] h2,
+body[data-theme="nextadmin"] h3,
+body[data-theme="nextadmin"] h4 {
+    color: var(--na-black);
+    font-weight: 700;
+    letter-spacing: -0.01em;
+}
+body[data-theme="nextadmin"] .text-gray-800 { color: var(--na-black) !important; }
+body[data-theme="nextadmin"] .text-gray-700 { color: #374151 !important; }
+body[data-theme="nextadmin"] .text-gray-600 { color: #4B5563 !important; }
+body[data-theme="nextadmin"] .text-gray-500 { color: #64748B !important; }
+body[data-theme="nextadmin"] .text-gray-400 { color: #94A3B8 !important; }
+
+/* --- Primary buttons (outside sidebar) ----------------------------------- */
+body[data-theme="nextadmin"] .bg-blue-600:not(aside *)       { background-color: var(--na-primary) !important; }
+body[data-theme="nextadmin"] .hover\:bg-blue-700:hover:not(aside *) { background-color: var(--na-primary-dark) !important; }
+body[data-theme="nextadmin"] .bg-blue-500:not(aside *)       { background-color: var(--na-primary) !important; }
+body[data-theme="nextadmin"] .hover\:bg-blue-600:hover:not(aside *) { background-color: var(--na-primary-dark) !important; }
+body[data-theme="nextadmin"] .text-blue-600:not(aside *)     { color: var(--na-primary) !important; }
+body[data-theme="nextadmin"] .text-blue-700:not(aside *)     { color: var(--na-primary-dark) !important; }
+body[data-theme="nextadmin"] .hover\:text-blue-700:hover:not(aside *) { color: var(--na-primary-dark) !important; }
+body[data-theme="nextadmin"] .border-blue-500,
+body[data-theme="nextadmin"] .border-blue-300,
+body[data-theme="nextadmin"] .border-blue-200       { border-color: var(--na-primary) !important; }
+body[data-theme="nextadmin"] .ring-blue-500         { --tw-ring-color: var(--na-primary) !important; }
+body[data-theme="nextadmin"] .focus\:ring-blue-500:focus { --tw-ring-color: var(--na-primary) !important; }
+body[data-theme="nextadmin"] .focus\:border-blue-500:focus { border-color: var(--na-primary) !important; }
+
+/* Soft blue accents */
+body[data-theme="nextadmin"] .bg-blue-50:not(aside *)  { background-color: var(--na-primary-soft) !important; }
+body[data-theme="nextadmin"] .bg-blue-100:not(aside *) { background-color: var(--na-primary-soft) !important; }
+
+/* --- Tables -------------------------------------------------------------- */
+body[data-theme="nextadmin"] thead.bg-gray-50,
+body[data-theme="nextadmin"] thead .bg-gray-50,
+body[data-theme="nextadmin"] tr.bg-gray-50 {
+    background-color: #F8FAFC !important;
+}
+body[data-theme="nextadmin"] thead th {
+    text-transform: uppercase;
+    letter-spacing: 0.04em;
+    color: #64748B !important;
+}
+body[data-theme="nextadmin"] tr.hover\:bg-gray-50:hover { background-color: #F8FAFC !important; }
+
+/* --- Form controls ------------------------------------------------------- */
+body[data-theme="nextadmin"] input,
+body[data-theme="nextadmin"] select,
+body[data-theme="nextadmin"] textarea {
+    background-color: #fff;
+    border-color: var(--na-stroke);
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+body[data-theme="nextadmin"] input:focus,
+body[data-theme="nextadmin"] select:focus,
+body[data-theme="nextadmin"] textarea:focus {
+    border-color: var(--na-primary) !important;
+    box-shadow: 0 0 0 3px rgba(60, 80, 224, 0.15) !important;
+}
+
+/* --- Status badges ------------------------------------------------------- */
+body[data-theme="nextadmin"] .badge-paid,
+body[data-theme="nextadmin"] .badge-active {
+    background-color: rgba(33, 150, 83, 0.10) !important;
+    color: var(--na-success) !important;
+}
+body[data-theme="nextadmin"] .badge-unpaid,
+body[data-theme="nextadmin"] .badge-pending {
+    background-color: rgba(255, 167, 11, 0.10) !important;
+    color: var(--na-warning) !important;
+}
+body[data-theme="nextadmin"] .badge-overdue,
+body[data-theme="nextadmin"] .badge-inactive,
+body[data-theme="nextadmin"] .badge-suspended {
+    background-color: rgba(211, 64, 83, 0.10) !important;
+    color: var(--na-danger) !important;
+}
+
+/* --- Theme preview helper (used in settings page) ------------------------ */
+.theme-option-card {
+    cursor: pointer;
+    border: 2px solid transparent;
+    transition: border-color 0.15s, transform 0.15s;
+}
+.theme-option-card.is-active { border-color: #3C50E0; }
+.theme-option-card:hover { transform: translateY(-1px); }

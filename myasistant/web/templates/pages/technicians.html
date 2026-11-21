@@ -1,0 +1,64 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h2>Petugas</h2>
+    <p>Nomor WhatsApp staf internal. Pesan dari nomor ini dijawab bot sebagai rekan kerja, bukan sebagai pelanggan. Apa yang boleh dibaca ditentukan perannya.</p>
+  </div>
+  <div class="page-head-actions">
+    <button type="button" class="btn btn-sm" data-reload>{{template "icon_refresh"}}<span>Muat ulang</span></button>
+    {{if and .User (eq .User.Role "admin")}}<button type="button" class="btn btn-sm btn-primary" data-new-technician>{{template "icon_plus"}}<span>Tambah petugas</span></button>{{end}}
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <div><h3>Daftar petugas</h3><p>Hanya nomor yang aktif yang dikenali bot</p></div>
+    <span class="badge badge-outline" data-count>0</span>
+  </div>
+  <div data-technicians>
+    <div class="card-body"><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div></div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div><h3>Apa yang bisa dibaca tiap peran</h3><p>Daftar ini dibaca langsung dari yang dipaksakan bot, bukan ditulis ulang di halaman ini</p></div>
+  </div>
+  <div class="table-wrap">
+    <table class="table">
+      <thead><tr><th>Peran</th><th>Alat yang diizinkan</th><th>Masuk modem pelanggan</th></tr></thead>
+      <tbody>
+      {{range .Data.perRole}}
+        <tr>
+          <td><strong>{{.label}}</strong></td>
+          <td>
+            {{if .tools}}{{range .tools}}<span class="badge badge-outline mono tiny">{{.}}</span> {{end}}
+            {{else}}<span class="muted">tidak ada</span>{{end}}
+          </td>
+          <td>{{if .field}}<span class="badge badge-warning">boleh</span>{{else}}<span class="badge badge-outline">tidak</span>{{end}}</td>
+        </tr>
+      {{end}}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-body">
+    <h3>Cara kerja</h3>
+    <ul class="muted small stack-sm">
+      <li>Petugas menulis ke nomor WhatsApp yang sama dengan pelanggan. Nomornya dikenali, lalu bot memakai persona sesuai perannya dan hanya alat yang diizinkan peran itu.</li>
+      <li><strong>Aturan dan kata kunci tetap berjalan lebih dulu.</strong> Nomor petugas tidak melewatinya. Kalau sebuah aturan cocok dan disetel menghentikan AI, balasan aturan itulah yang dikirim dan AI tidak ikut menjawab.</li>
+      <li>Setiap pertanyaan tentang pelanggan harus menyebut ID pelanggan atau nomor HP yang terdaftar. Bot tidak menebak pelanggan dari nama, dan memastikan nama serta ID yang kembali dari billing cocok sebelum memberi data.</li>
+      <li>Peran <strong>Sales</strong> tidak bisa membuka data pelanggan yang sudah berlangganan: hanya jangkauan ODP di satu titik dan katalog paket.</li>
+      <li>Peran <strong>Helpdesk</strong> tidak bisa membuka foto lapangan pelanggan.</li>
+      <li>Tidak ada peran yang bisa membuka keuangan perusahaan, daftar pelanggan bebas, atau menulis ke perangkat. Semua itu tetap di dashboard.</li>
+      <li>Di sisi billing, saklar peran pada Pengaturan › Integrasi › MyAsistant harus aktif. Tanpa itu bot akan memberi tahu bahwa alat untuk peran itu belum tersedia.</li>
+    </ul>
+  </div>
+</section>
+
+<script id="staffRoles" type="application/json">{{json .Data.perRole}}</script>
+{{end}}
+
+{{define "page_scripts"}}<script defer src="/static/js/technicians.js"></script>{{end}}

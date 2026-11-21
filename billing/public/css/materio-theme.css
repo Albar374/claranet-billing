@@ -1,0 +1,196 @@
+/* ==========================================================================
+   Materio-inspired theme (original overlay — bukan port/aset template aslinya)
+   Aktif saat <body data-theme="materio">. Markup Blade tak diubah; hanya
+   warna, radius, bayangan, dan tipografi yang di-overlay agar bernuansa
+   "Materio" (ungu modern, kartu membulat, shadow lembut). Light + dark.
+   ========================================================================== */
+
+body[data-theme="materio"] {
+    /* Palet khas Materio (nilai orisinal untuk overlay ini) */
+    --mt-primary: #666cff;
+    --mt-primary-dark: #5a5fe0;
+    --mt-primary-soft: #ecedff;
+    --mt-success: #72e128;
+    --mt-warning: #fdb528;
+    --mt-danger: #ff4d49;
+    --mt-info: #26c6f9;
+
+    --mt-body-bg: #f4f5fa;
+    --mt-paper: #ffffff;
+    --mt-stroke: #e6e6eb;
+    --mt-heading: rgba(58, 53, 65, 0.87);
+    --mt-text: rgba(58, 53, 65, 0.68);
+    --mt-text-soft: rgba(58, 53, 65, 0.50);
+    --mt-radius: 10px;
+    --mt-shadow: 0 2px 10px 0 rgba(58, 53, 65, 0.10);
+    --mt-shadow-lg: 0 4px 18px 0 rgba(58, 53, 65, 0.12);
+
+    font-family: 'Public Sans', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', sans-serif;
+    background-color: var(--mt-body-bg) !important;
+    color: var(--mt-text);
+    -webkit-font-smoothing: antialiased;
+}
+
+/* --- Background konten ---------------------------------------------------- */
+body[data-theme="materio"] main,
+body[data-theme="materio"].bg-gray-50,
+body[data-theme="materio"] .bg-gray-50 { background-color: var(--mt-body-bg) !important; }
+
+/* --- Header / topbar ------------------------------------------------------ */
+body[data-theme="materio"] header.bg-white,
+body[data-theme="materio"] nav.bg-white {
+    background-color: var(--mt-paper) !important;
+    border-color: var(--mt-stroke) !important;
+    box-shadow: var(--mt-shadow);
+}
+
+/* --- Sidebar (gelap ungu khas Materio) ------------------------------------ */
+body[data-theme="materio"] aside.bg-gray-900            { background-color: #2b2c40 !important; }
+body[data-theme="materio"] aside .bg-gray-800           { background-color: #25263a !important; }
+body[data-theme="materio"] aside .hover\:bg-gray-800:hover { background-color: #30314a !important; }
+body[data-theme="materio"] aside .border-gray-700,
+body[data-theme="materio"] aside .border-gray-800       { border-color: rgba(255,255,255,0.08) !important; }
+body[data-theme="materio"] aside .text-gray-300         { color: #cfd0e6 !important; }
+body[data-theme="materio"] aside .text-gray-400,
+body[data-theme="materio"] aside .text-gray-500         { color: #a7a8c4 !important; }
+body[data-theme="materio"] aside .hover\:text-white:hover { color: #fff !important; }
+
+/* Item aktif = pil gradien ungu (ciri Materio) */
+body[data-theme="materio"] aside .bg-blue-600 {
+    background-image: linear-gradient(72deg, var(--mt-primary) 0%, #8a8dff 100%) !important;
+    background-color: var(--mt-primary) !important;
+    box-shadow: 0 2px 6px 0 rgba(102, 108, 255, 0.48) !important;
+    border-radius: 8px !important;
+}
+body[data-theme="materio"] aside .bg-blue-600:hover     { filter: brightness(1.03); }
+body[data-theme="materio"] aside .bg-blue-500\/20        { background-color: rgba(102,108,255,0.18) !important; }
+body[data-theme="materio"] aside .text-blue-300,
+body[data-theme="materio"] aside .text-blue-400          { color: #b7b9ff !important; }
+
+/* --- Kartu: membulat + shadow lembut, border tipis ------------------------ */
+body[data-theme="materio"] .bg-white.rounded-xl,
+body[data-theme="materio"] .bg-white.rounded-2xl,
+body[data-theme="materio"] .bg-white.rounded-lg {
+    border-radius: var(--mt-radius) !important;
+    box-shadow: var(--mt-shadow) !important;
+    border-color: transparent !important;
+}
+body[data-theme="materio"] .border-gray-100,
+body[data-theme="materio"] .border-gray-200,
+body[data-theme="materio"] .border-slate-100,
+body[data-theme="materio"] .border-slate-200 { border-color: var(--mt-stroke) !important; }
+body[data-theme="materio"] .shadow-sm,
+body[data-theme="materio"] .shadow { box-shadow: var(--mt-shadow) !important; }
+body[data-theme="materio"] .shadow-md,
+body[data-theme="materio"] .shadow-lg { box-shadow: var(--mt-shadow-lg) !important; }
+body[data-theme="materio"] .rounded-lg  { border-radius: 8px !important; }
+body[data-theme="materio"] .rounded-xl  { border-radius: var(--mt-radius) !important; }
+body[data-theme="materio"] .rounded-2xl { border-radius: 14px !important; }
+
+/* --- Tipografi ------------------------------------------------------------ */
+body[data-theme="materio"] h1,
+body[data-theme="materio"] h2,
+body[data-theme="materio"] h3,
+body[data-theme="materio"] h4 { color: var(--mt-heading); font-weight: 700; letter-spacing: -0.01em; }
+body[data-theme="materio"] .text-gray-800 { color: var(--mt-heading) !important; }
+body[data-theme="materio"] .text-gray-700 { color: var(--mt-text) !important; }
+body[data-theme="materio"] .text-gray-600 { color: var(--mt-text) !important; }
+body[data-theme="materio"] .text-gray-500 { color: var(--mt-text-soft) !important; }
+body[data-theme="materio"] .text-gray-400 { color: var(--mt-text-soft) !important; }
+
+/* --- Tombol & aksen ungu (di luar sidebar) -------------------------------- */
+body[data-theme="materio"] .bg-blue-600:not(aside *),
+body[data-theme="materio"] .bg-blue-500:not(aside *) {
+    background-image: linear-gradient(72deg, var(--mt-primary) 0%, #8a8dff 100%) !important;
+    background-color: var(--mt-primary) !important;
+    box-shadow: 0 2px 6px 0 rgba(102, 108, 255, 0.42) !important;
+    border-color: transparent !important;
+}
+body[data-theme="materio"] .hover\:bg-blue-700:hover:not(aside *),
+body[data-theme="materio"] .hover\:bg-blue-600:hover:not(aside *) { filter: brightness(1.04); }
+body[data-theme="materio"] .text-blue-600:not(aside *) { color: var(--mt-primary) !important; }
+body[data-theme="materio"] .text-blue-700:not(aside *) { color: var(--mt-primary-dark) !important; }
+body[data-theme="materio"] .hover\:text-blue-700:hover:not(aside *) { color: var(--mt-primary-dark) !important; }
+body[data-theme="materio"] .bg-blue-50:not(aside *),
+body[data-theme="materio"] .bg-blue-100:not(aside *) { background-color: var(--mt-primary-soft) !important; }
+body[data-theme="materio"] .text-blue-800:not(aside *) { color: var(--mt-primary-dark) !important; }
+body[data-theme="materio"] .border-blue-500,
+body[data-theme="materio"] .border-blue-300,
+body[data-theme="materio"] .border-blue-200 { border-color: var(--mt-primary) !important; }
+body[data-theme="materio"] .ring-blue-500 { --tw-ring-color: var(--mt-primary) !important; }
+body[data-theme="materio"] .focus\:ring-blue-500:focus { --tw-ring-color: rgba(102,108,255,0.25) !important; }
+body[data-theme="materio"] .focus\:border-blue-500:focus { border-color: var(--mt-primary) !important; }
+
+/* --- Tabel ---------------------------------------------------------------- */
+body[data-theme="materio"] thead.bg-gray-50,
+body[data-theme="materio"] thead .bg-gray-50,
+body[data-theme="materio"] tr.bg-gray-50 { background-color: #f6f6fb !important; }
+body[data-theme="materio"] thead th {
+    text-transform: uppercase; letter-spacing: 0.06em; font-size: 0.72rem;
+    color: var(--mt-text-soft) !important;
+}
+body[data-theme="materio"] tr.hover\:bg-gray-50:hover { background-color: #f6f6fb !important; }
+
+/* --- Form controls -------------------------------------------------------- */
+body[data-theme="materio"] input,
+body[data-theme="materio"] select,
+body[data-theme="materio"] textarea {
+    background-color: var(--mt-paper);
+    border-color: var(--mt-stroke);
+    border-radius: 8px;
+    transition: border-color .15s ease, box-shadow .15s ease;
+}
+body[data-theme="materio"] input:focus,
+body[data-theme="materio"] select:focus,
+body[data-theme="materio"] textarea:focus {
+    border-color: var(--mt-primary) !important;
+    box-shadow: 0 0 0 3px rgba(102, 108, 255, 0.16) !important;
+}
+
+/* --- Badge status --------------------------------------------------------- */
+body[data-theme="materio"] .badge-paid,
+body[data-theme="materio"] .badge-active {
+    background-color: rgba(114, 225, 40, 0.14) !important; color: #5fb319 !important;
+}
+body[data-theme="materio"] .badge-unpaid,
+body[data-theme="materio"] .badge-pending {
+    background-color: rgba(253, 181, 40, 0.16) !important; color: #c98a0f !important;
+}
+body[data-theme="materio"] .badge-overdue,
+body[data-theme="materio"] .badge-inactive,
+body[data-theme="materio"] .badge-suspended {
+    background-color: rgba(255, 77, 73, 0.14) !important; color: #e93b37 !important;
+}
+
+/* ==========================================================================
+   DARK MODE — Materio deep-purple surfaces
+   ========================================================================== */
+html.dark body[data-theme="materio"] {
+    --mt-body-bg: #28243d;
+    --mt-paper: #312d4b;
+    --mt-stroke: rgba(255,255,255,0.08);
+    --mt-heading: rgba(231, 227, 252, 0.90);
+    --mt-text: rgba(231, 227, 252, 0.70);
+    --mt-text-soft: rgba(231, 227, 252, 0.45);
+    --mt-shadow: 0 2px 10px 0 rgba(19, 17, 32, 0.55);
+    --mt-shadow-lg: 0 4px 18px 0 rgba(19, 17, 32, 0.6);
+    background-color: var(--mt-body-bg) !important;
+    color: var(--mt-text);
+}
+html.dark body[data-theme="materio"] main,
+html.dark body[data-theme="materio"] .bg-gray-50 { background-color: var(--mt-body-bg) !important; }
+html.dark body[data-theme="materio"] .bg-white,
+html.dark body[data-theme="materio"] header.bg-white,
+html.dark body[data-theme="materio"] nav.bg-white { background-color: var(--mt-paper) !important; }
+html.dark body[data-theme="materio"] aside.bg-gray-900 { background-color: #2b2640 !important; }
+html.dark body[data-theme="materio"] thead.bg-gray-50,
+html.dark body[data-theme="materio"] thead .bg-gray-50,
+html.dark body[data-theme="materio"] tr.bg-gray-50 { background-color: #35304f !important; }
+html.dark body[data-theme="materio"] tr.hover\:bg-gray-50:hover { background-color: #3a3557 !important; }
+html.dark body[data-theme="materio"] .text-gray-800 { color: var(--mt-heading) !important; }
+html.dark body[data-theme="materio"] .border-gray-100,
+html.dark body[data-theme="materio"] .border-gray-200 { border-color: var(--mt-stroke) !important; }
+
+/* --- Kartu pilihan tema di halaman Pengaturan ----------------------------- */
+.theme-option-card { cursor: pointer; transition: border-color .15s, transform .15s; }
+.theme-option-card:hover { transform: translateY(-1px); }

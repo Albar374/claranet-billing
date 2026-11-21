@@ -1,0 +1,30 @@
+<?php
+
+// Modul native grup Pengaturan (menu PENGATURAN). Dibaca oleh App\AppModules\Registry.
+return [
+    \App\AppModules\Pengaturan\AndroidDeviceModule::class,
+    \App\AppModules\Pengaturan\AiSettingsModule::class,
+    \App\AppModules\Pengaturan\LandingSlideModule::class,
+    \App\AppModules\Pengaturan\LpSettingsModule::class,
+    \App\AppModules\Pengaturan\LpBlogModule::class,
+    \App\AppModules\Pengaturan\LpClientModule::class,
+    \App\AppModules\Pengaturan\LpTestimonialModule::class,
+    \App\AppModules\Pengaturan\ShareLinkModule::class,
+    \App\AppModules\Pengaturan\AddonModule::class,
+    \App\AppModules\Pengaturan\BankAccountModule::class,
+    \App\AppModules\Pengaturan\RepairTypeModule::class,
+    \App\AppModules\Pengaturan\NotificationSettingsModule::class,
+    \App\AppModules\Pengaturan\NotificationChannelModule::class,
+    \App\AppModules\Pengaturan\ScheduleSettingsModule::class,
+    \App\AppModules\Pengaturan\VlanModule::class,
+    \App\AppModules\Pengaturan\WaBusinessModule::class,
+    \App\AppModules\Pengaturan\PaymentGatewayModule::class,
+    \App\AppModules\Pengaturan\QiscusModule::class,
+    \App\AppModules\Pengaturan\IntegrasiMyAsistantModule::class,
+    \App\AppModules\Pengaturan\GeneralSettingsModule::class,
+    \App\AppModules\Pengaturan\UserModule::class,
+    \App\AppModules\Pengaturan\RoleModule::class,
+    \App\AppModules\Pengaturan\SystemLogModule::class,
+    \App\AppModules\Pengaturan\TrackingLogModule::class,
+    \App\AppModules\Pengaturan\SalesRequestModule::class,
+];

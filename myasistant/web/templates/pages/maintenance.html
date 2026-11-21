@@ -1,0 +1,43 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h2>Maintenance area</h2>
+    <p>Umumkan perbaikan massal per area. Pelanggan di area itu yang mengeluh akan diberi tahu oleh bot, dan dikabari lagi saat perbaikan ditutup.</p>
+  </div>
+  <div class="page-head-actions">
+    <label class="sr-only" for="mtStatus">Saring status</label>
+    <select class="select" id="mtStatus" data-filter-status>
+      <option value="active">Sedang berjalan</option>
+      <option value="closed">Sudah ditutup</option>
+      <option value="all">Semua</option>
+    </select>
+    <button type="button" class="btn btn-sm" data-reload>{{template "icon_refresh"}}<span>Muat ulang</span></button>
+    <button type="button" class="btn btn-sm btn-primary" data-new-maintenance>{{template "icon_plus"}}<span>Maintenance baru</span></button>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <div><h3>Daftar maintenance</h3><p>Area dicocokkan sebagai kata kunci terhadap area dan alamat pelanggan di billing</p></div>
+    <span class="badge badge-outline" data-count>0</span>
+  </div>
+  <div data-maintenances>
+    <div class="card-body"><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div></div>
+  </div>
+</section>
+
+<section class="card">
+  <div class="card-body">
+    <h3>Cara kerja</h3>
+    <ul class="muted small stack-sm">
+      <li>Saat maintenance aktif dan pelanggan di area tersebut mengirim pesan bernada kendala (mati, lemot, putus, dan sebagainya), bot menyampaikan bahwa sedang ada perbaikan massal, jadwalnya bila diketahui, dan janji akan dikabari lagi. Pelanggan itu dicatat sebagai terdampak.</li>
+      <li>Pelanggan yang bertanya hal lain (tagihan, paket) dijawab seperti biasa dan tidak dicatat.</li>
+      <li>Saat maintenance ditutup, pesan "silakan coba kembali" dikirim hanya ke pelanggan yang tercatat terdampak, berjeda 2 detik per pesan.</li>
+      <li>Pelanggan dikenali areanya dari data billing (alamat, area, ODP, POP) dan dari hasil pengecekan pada Tindak Lanjut. Pelanggan yang belum terverifikasi di billing tidak bisa dicocokkan.</li>
+    </ul>
+  </div>
+</section>
+<script type="application/json" id="mt-default-close">{{.Data.default_close_message}}</script>
+{{end}}
+
+{{define "page_scripts"}}<script defer src="/static/js/maintenance.js"></script>{{end}}

@@ -1,0 +1,13 @@
+.gradle/
+build/
+app/build/
+local.properties
+# Kunci tanda tangan APK — simpan di luar repo (lihat README).
+*.jks
+*.keystore
+keystore.properties
+# Disalin otomatis dari billing/public/vendor/face-api saat build.
+app/src/main/assets/face/vendor/
+app/src/main/assets/face/models/
+# Cache compiler Kotlin 2.x
+.kotlin/

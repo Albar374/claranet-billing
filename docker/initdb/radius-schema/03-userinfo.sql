@@ -1,0 +1,28 @@
+-- Tabel userinfo (format daloRADIUS) — dipakai billing untuk info pelanggan (best-effort).
+CREATE TABLE IF NOT EXISTS userinfo (
+  id int(11) unsigned NOT NULL auto_increment,
+  username varchar(128) default NULL,
+  firstname varchar(200) default NULL,
+  lastname varchar(200) default NULL,
+  email varchar(200) default NULL,
+  department varchar(200) default NULL,
+  company varchar(200) default NULL,
+  workphone varchar(200) default NULL,
+  homephone varchar(200) default NULL,
+  mobilephone varchar(200) default NULL,
+  address varchar(200) default NULL,
+  city varchar(200) default NULL,
+  state varchar(200) default NULL,
+  country varchar(100) default NULL,
+  zip varchar(200) default NULL,
+  notes varchar(200) default NULL,
+  changeuserinfo varchar(128) default NULL,
+  portalloginpassword varchar(128) default '',
+  enableportallogin int(32) default 0,
+  creationdate datetime default NULL,
+  creationby varchar(128) default NULL,
+  updatedate datetime default NULL,
+  updateby varchar(128) default NULL,
+  PRIMARY KEY (id),
+  KEY username (username(32))
+) ENGINE=InnoDB;

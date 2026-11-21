@@ -1,0 +1,7 @@
+<resources>
+    <!-- Latar splash = page premium (TgColors.page). -->
+    <color name="splash_bg">#F4F6F9</color>
+    <color name="brand">#2563EB</color>
+    <color name="launcher_bg">#FFFFFF</color>
+    <color name="brand_dark">#111827</color>
+</resources>

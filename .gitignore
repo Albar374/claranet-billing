@@ -1,0 +1,32 @@
+/.env
+.DS_Store
+billing/vendor/
+billing/node_modules/
+billing/public/build/
+billing/public/storage/
+billing/storage/*.key
+billing/storage/framework/cache/*
+billing/storage/framework/sessions/*
+billing/storage/framework/views/*
+billing/storage/logs/*
+billing/wa-gateway/node_modules/
+billing/wa-gateway/sessions/
+billing/wa-gateway/*.log
+
+# File runtime penghubung updater (tombol Update ⇄ update.sh di host).
+# Folder + .gitkeep + README.txt tetap di-track; isi runtime diabaikan.
+docker/update-signal/request.json
+docker/update-signal/progress.json
+docker/update-signal/current_version
+docker/update-signal/*.log
+
+# Cadangan DB otomatis sebelum migrate (dibuat update.sh). Jangan di-commit.
+docker/backups/
+
+# Mesin CCTV: data runtime (berisi kredensial kamera) tidak pernah di-commit.
+cctv/backend/node_modules/
+cctv/backend/data/
+cctv/backend/storage/
+cctv/backend/logs/
+cctv/backend/backups/
+cctv/backend/.env

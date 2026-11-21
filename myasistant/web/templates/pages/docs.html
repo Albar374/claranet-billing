@@ -1,0 +1,147 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h2>Dokumentasi</h2>
+    <p>Penjelasan fitur dan cara kerja {{.Brand}}: dari pesan WhatsApp masuk sampai jawaban AI, tindak lanjut, dan integrasi billing.</p>
+  </div>
+</div>
+
+<div class="docs">
+  <nav class="docs-toc card" aria-label="Daftar isi">
+    <div class="card-head"><h3>Daftar isi</h3></div>
+    <ol>
+      <li><a href="#alur">Cara kerja singkat</a></li>
+      <li><a href="#utama">Utama: Dashboard, Inbox, Tindak Lanjut</a></li>
+      <li><a href="#ai">Agen AI dan alat yang dipakainya</a></li>
+      <li><a href="#otomasi">Otomasi: aturan, pesan terjadwal, laporan grup</a></li>
+      <li><a href="#maintenance">Maintenance: Area, Teknisi, Bot modem</a></li>
+      <li><a href="#laporan">Laporan dan Sales</a></li>
+      <li><a href="#peran">Peran nomor: pelanggan, teknisi, supervisor</a></li>
+      <li><a href="#billing">Integrasi billing dan keamanannya</a></li>
+      <li><a href="#sistem">Sistem: perangkat, pengguna, pengaturan, backup</a></li>
+      <li><a href="#faq">Pertanyaan yang sering muncul</a></li>
+    </ol>
+  </nav>
+
+  <div class="docs-body prose">
+    <section id="alur" class="card">
+      <h3>1. Cara kerja singkat</h3>
+      <p>{{.Brand}} menautkan satu atau beberapa nomor WhatsApp (menu <strong>Perangkat</strong>) lalu membaca setiap pesan yang masuk. Untuk chat pribadi, pesan diteruskan ke <strong>Agen AI</strong> yang dipilih di perangkat itu. AI menjawab dengan bahasa yang sudah ditentukan di prompt agen, dan bila perlu memanggil <em>alat</em>: data pelanggan dari billing, status koneksi, tagihan, tiket, riwayat chat, sampai pemeriksaan modem.</p>
+      <p>Urutan satu pesan masuk:</p>
+      <ul>
+        <li><strong>Aturan balasan</strong> dicek lebih dulu. Kalau ada kata kunci yang cocok, balasan aturan dikirim tanpa AI.</li>
+        <li><strong>Mode chat</strong> dicek: <em>AI</em> (bot menjawab), <em>manual</em> (CS sedang mengambil alih, bot diam sampai jendela habis), atau <em>off</em>.</li>
+        <li><strong>Peran pengirim</strong> ditentukan dari nomornya: pelanggan biasa, teknisi terdaftar, atau supervisor. Tiap peran mendapat alat yang berbeda.</li>
+        <li><strong>AI menjawab</strong>, lalu sistem menilai apakah percakapan itu perlu masuk <strong>Tindak Lanjut</strong> (keluhan, eskalasi, calon pelanggan baru).</li>
+      </ul>
+      <p>Semua kejadian penting tercatat di log aktivitas dan dipancarkan langsung ke dashboard, jadi badge Inbox dan Tindak Lanjut berubah tanpa memuat ulang halaman.</p>
+    </section>
+
+    <section id="utama" class="card">
+      <h3>2. Utama</h3>
+      <h4>Dashboard</h4>
+      <p>Ringkasan hari ini: jumlah pesan masuk dan keluar, chat yang dijawab AI, perangkat yang tersambung, dan grafik aktivitas. Dipakai untuk melihat sekilas apakah bot hidup dan seberapa sibuk.</p>
+      <h4>Inbox</h4>
+      <p>Semua percakapan dari semua perangkat. Klik satu chat untuk membuka ruang chat: riwayat pesan, foto dan video bisa dipratinjau dan diputar, dan Anda bisa membalas langsung. Membalas dari dashboard otomatis <strong>mengambil alih</strong> percakapan dari AI untuk sementara, kecuali Anda memilih tetap membiarkan AI aktif. Membalas dari aplikasi WhatsApp di ponsel yang tertaut juga dianggap pengambilalihan. Tekan <kbd>Esc</kbd> untuk keluar dari ruang chat kembali ke daftar.</p>
+      <p>Dari ruang chat tersedia: analisis percakapan ke Tindak Lanjut, laporan ringkas rentang waktu tertentu, catatan ingatan pelanggan, serta mengubah mode AI chat tersebut.</p>
+      <h4>Tindak Lanjut</h4>
+      <p>Daftar kerja untuk manusia. Satu baris per percakapan yang menurut AI perlu ditangani: ringkasan keluhan, hasil pengecekan sistem (sesi PPPoE, IP, redaman, ONU), kategori, prioritas, area pelanggan, dan saran perbaikan. Baris dibuat otomatis saat pelanggan mengeluh atau dieskalasi, dan bisa ditambah manual.</p>
+      <ul>
+        <li><strong>Terbuka</strong>: belum ada yang menangani. Ditutup otomatis setelah 2x24 jam bila tidak tersentuh.</li>
+        <li><strong>Diproses</strong>: CS atau supervisor sudah memberi solusi ke pelanggan, misalnya "besok divisit" atau "sedang ada perbaikan massal". Status ini dipasang otomatis begitu ada balasan manusia dari dashboard, dari ponsel, atau arahan supervisor lewat WhatsApp; balasan itu tersimpan sebagai catatan. Ditutup otomatis setelah 1x24 jam.</li>
+        <li><strong>Selesai</strong>: ditutup oleh petugas, oleh sistem karena lewat waktu, atau otomatis saat pelanggan mengonfirmasi layanan sudah normal setelah saran dijalankan.</li>
+      </ul>
+      <p>Tersedia pencarian, filter status, kategori, prioritas, koneksi, rentang tanggal, pagination, tombol <em>Cek ulang</em> untuk menanyakan billing lagi, dan ekspor PDF sesuai filter.</p>
+    </section>
+
+    <section id="ai" class="card">
+      <h3>3. Agen AI dan alat yang dipakainya</h3>
+      <p>Menu <strong>Agen AI</strong> menyimpan persona: nama, prompt, bahasa, dan batasan. Satu perangkat memakai satu agen. Di luar prompt yang bisa diedit, sistem selalu menambahkan pembatas tugas: bot hanya melayani urusan layanan internet, menolak pertanyaan umum, dan tidak menceritakan cara kerjanya.</p>
+      <p>Alat yang dapat dipanggil AI untuk <strong>pelanggan</strong> (semuanya terbatas pada akun pengirim sendiri):</p>
+      <ul>
+        <li><strong>Data dan tagihan</strong>: identitas dan paket, tunggakan, riwayat pembayaran, link pembayaran, tiket gangguan.</li>
+        <li><strong>Status koneksi</strong>: sesi PPPoE di RADIUS (online/offline, IP, sejak kapan, penyebab putus) dan kondisi ONU di OLT. Redaman dibaca <em>langsung dari OLT</em> saat ditanya dan ditulis balik ke data billing; bila OLT tidak terjangkau dipakai hasil sinkronisasi terakhir dan itu disebutkan.</li>
+        <li><strong>Segarkan sesi</strong>: bila sistem melihat sesi online dan ONU normal tetapi pelanggan tetap tidak bisa internet, bot menawarkan memutus sesi PPPoE agar modem tersambung ulang. Hanya dijalankan setelah pelanggan setuju, dengan jeda 10 menit per pelanggan.</li>
+        <li><strong>Ubah WiFi</strong>: pelanggan terverifikasi dapat meminta ganti nama atau password WiFi. Bot masuk ke modem lewat browser tersembunyi memakai profil modem yang cocok. Harus diaktifkan dulu di Pengaturan dan punya jeda tersendiri.</li>
+        <li><strong>Verifikasi</strong>: nomor yang tidak terdaftar diminta menyebut ID pelanggan atau nomor terdaftar; verifikasi berlaku sementara.</li>
+        <li><strong>Eskalasi</strong> ke supervisor dan <strong>riwayat chat</strong> untuk mengingat percakapan lama.</li>
+      </ul>
+      <p>Setiap angka yang disebut bot berasal dari alat. Bila alat gagal, bot diminta berkata terus terang, bukan menebak. Nama alat tidak pernah diperlihatkan ke pelanggan.</p>
+    </section>
+
+    <section id="otomasi" class="card">
+      <h3>4. Otomasi</h3>
+      <h4>Aturan Balasan</h4>
+      <p>Balasan tetap untuk kata kunci tertentu, dijalankan sebelum AI. Cocok untuk jam operasional, alamat kantor, atau jawaban baku lain yang tidak perlu AI.</p>
+      <h4>Pesan Terjadwal</h4>
+      <p>Pesan yang dikirim berulang pada jam tertentu ke nomor atau grup, misalnya grafik trafik dari Cacti setiap pagi. Jadwal tetap tersimpan walau perangkat dihapus atau dipasang ulang; cukup pilih perangkat lain.</p>
+      <h4>Laporan Grup</h4>
+      <p>AI merangkum isi grup atau chat dalam rentang waktu tertentu lalu mengirimnya ke nomor tujuan secara berkala. Tersedia juga <strong>ringkasan supervisor</strong>: rekap semua pelanggan yang dilayani AI dalam periode yang ditentukan, dikirim ke nomor supervisor.</p>
+    </section>
+
+    <section id="maintenance" class="card">
+      <h3>5. Maintenance</h3>
+      <h4>Area</h4>
+      <p>Catat gangguan atau pemeliharaan per area. Daftar area diambil dari billing (zona, ODP, OLT), sehingga pelanggan yang terkena dikenali dari zona yang tertaut di data pelanggannya. Selama maintenance aktif, bot memberi tahu pelanggan terdampak bahwa sedang ada perbaikan dan perkiraan selesainya. Saat ditutup, hanya pelanggan yang terdampak yang diberi kabar.</p>
+      <h4>Teknisi</h4>
+      <p>Daftar nomor WhatsApp teknisi lapangan. Nomor di daftar ini diperlakukan sebagai staf: boleh menanyakan data teknis satu pelanggan yang disebut lewat ID atau nomor terdaftar, status koneksi dan redaman, lokasi dan peta, foto pemasangan, cek jangkauan ODP, dan memutus sesi PPPoE pelanggan itu. Tidak ada pencarian bebas, data keuangan, atau foto identitas. Peran ini juga harus diizinkan di pengaturan billing.</p>
+      <h4>Bot (modem)</h4>
+      <p>Pemeriksaan modem jarak jauh lewat browser tersembunyi: masukkan IP modem (atau ambil dari sesi pelanggan), pilih profil, lalu bot membuka halaman admin modem, membaca status, mengambil tangkapan layar, dan merangkumnya. <strong>Profil modem</strong> menyimpan kredensial dan selektor halaman per merek; profil dipilih otomatis dari awalan serial number (ZTE, Huawei, Fiberhome, Nokia, TP-Link) atau manual. Tombol <strong>Cek konfigurasi lengkap</strong> cukup dengan IP: bot menelusuri menu modem sendiri (tautan, frame, dan halaman yang disembunyikan di tombol), lalu merangkum akun PPPoE beserta password-nya, nama dan password WiFi per band, keamanan dan channel, perangkat yang terhubung, redaman di sisi modem, model, firmware, dan uptime. Isian form dibaca apa adanya; AI hanya melengkapi yang tidak ada di form dan ditandai "dibaca AI". Tautan yang berbau aksi (reboot, reset, logout, apply) tidak pernah dibuka. Dari sini juga bisa mengubah nama dan password WiFi pelanggan. Modem harus bisa dijangkau dari server (remote management aktif dan modem dalam mode router).</p>
+    </section>
+
+    <section id="laporan" class="card">
+      <h3>6. Laporan, Knowledge dan Prospek</h3>
+      <h4>Laporan Chat</h4>
+      <p>Rekap percakapan per periode: jumlah chat, yang ditangani AI, yang diambil alih manusia, status tindak lanjut, jenis gangguan, serta sebaran per area dengan area terbanyak. Area diambil dari zona billing pelanggan. Ada filter status dan ekspor PDF mengikuti filter.</p>
+      <h4>Prospek Pelanggan</h4>
+      <p>Ada di menu Utama. Daftar calon pelanggan: nomor yang menghubungi untuk pasang baru. AI mengenali niat itu dari percakapan, mencatat nama, alamat, dan paket yang diminati, lalu tim sales menindaklanjuti dari sini.</p>
+    </section>
+
+    <section id="peran" class="card">
+      <h3>7. Peran nomor</h3>
+      <ul>
+        <li><strong>Pelanggan</strong>: nomor yang terdaftar di billing langsung dikenali. Nomor lain harus verifikasi dulu dengan ID pelanggan atau nomor terdaftar; verifikasi berlaku sementara (default 1 jam) dan bisa dibuat lebih ketat (ID + 4 digit terakhir nomor) di billing.</li>
+        <li><strong>Teknisi</strong>: nomor di menu Maintenance → Teknisi. Alat lapangan untuk pelanggan yang disebut.</li>
+        <li><strong>Supervisor</strong>: nomor di Pengaturan. Menerima eskalasi dan ringkasan, bisa membalas pelanggan lewat bot (arahan diteruskan dan tindak lanjut menjadi Diproses), menutup eskalasi, dan menanyakan kondisi jaringan (MikroTik, OLT, jumlah tiket).</li>
+      </ul>
+      <p>Peran ditentukan oleh kode dari nomor WhatsApp, bukan oleh AI, dan tidak bisa diklaim lewat chat.</p>
+    </section>
+
+    <section id="billing" class="card">
+      <h3>8. Integrasi billing dan keamanannya</h3>
+      <p>Semua data pelanggan diambil dari aplikasi billing lewat gerbang integrasi dengan <strong>kunci layanan</strong> yang dibuat di billing dan disimpan di Pengaturan sini. Setiap permintaan membawa nomor pengirim dan peran, dan billing mencatatnya ke log audit.</p>
+      <ul>
+        <li>Daftar alat tertutup di dua sisi: billing menolak alat di luar daftar, dan aplikasi ini menolak lagi walau billing menawarkannya.</li>
+        <li>Alat pelanggan hanya membaca akun pengirim sendiri. Tidak ada pencarian pelanggan, data keuangan perusahaan, SQL, atau perintah ke perangkat.</li>
+        <li>Aksi yang mengubah sesuatu (segarkan sesi, ubah WiFi) selalu butuh persetujuan, punya jeda, dan punya saklar sendiri yang bisa dimatikan.</li>
+        <li>Percobaan verifikasi yang salah dibatasi per nomor dan per ID pelanggan.</li>
+      </ul>
+      <p>Disarankan alamat billing memakai HTTPS dan akses ke gerbang integrasi dibatasi ke alamat IP server ini.</p>
+    </section>
+
+    <section id="sistem" class="card">
+      <h3>9. Sistem</h3>
+      <h4>Perangkat</h4>
+      <p>Nomor WhatsApp yang ditautkan lewat QR. Tiap perangkat punya agen AI, pengaturan balas otomatis untuk chat pribadi dan grup, dan kata pemicu di grup. <strong>Reset</strong> hanya memutus tautan dan membiarkan semua data. <strong>Hapus</strong> memindahkan jadwal dan laporan ke perangkat lain yang Anda pilih; chat dan pesan tidak pernah ikut terhapus.</p>
+      <h4>Pengguna</h4>
+      <p>Akun dashboard dengan peran admin atau operator. Hanya admin yang bisa mengubah pengaturan, pengguna, dan menghapus data.</p>
+      <h4>Pengaturan</h4>
+      <p>Koneksi AI (alamat, kunci, model), billing (alamat dan kunci layanan, batas waktu), nomor supervisor, ringkasan berkala, jendela pengambilalihan, Cacti, dan bot modem (layanan mandiri WiFi beserta jedanya). Kunci rahasia hanya ditampilkan sebagai "sudah diisi".</p>
+      <h4>Backup</h4>
+      <p>Database disalin otomatis setiap hari pukul 03.00 ke folder backup di direktori data dan disimpan 7 hari. Pemulihan per perangkat dilakukan dari server dengan alat baris perintah.</p>
+    </section>
+
+    <section id="faq" class="card">
+      <h3>10. Pertanyaan yang sering muncul</h3>
+      <h4>Bot tidak membalas satu chat</h4>
+      <p>Periksa mode chat di ruang chat (manual atau off), apakah perangkat mengaktifkan balas otomatis, dan apakah ada aturan balasan yang menangkap pesannya. Balasan dari ponsel membuat chat manual selama jendela pengambilalihan.</p>
+      <h4>Bot bilang "belum bisa dicek dari sistem"</h4>
+      <p>Itu bukan berarti pelanggan offline. Artinya RADIUS tidak aktif, ONU belum ditautkan, OLT tidak terjangkau, atau data sinkronisasi sudah basi. Alasan rincinya tampil di Tindak Lanjut.</p>
+      <h4>Tindak lanjut hilang sendiri</h4>
+      <p>Baris ditutup otomatis setelah lewat batas waktu (2x24 jam terbuka, 1x24 jam diproses) atau saat pelanggan mengonfirmasi normal. Filter status "Selesai" atau "Semua" untuk melihatnya kembali.</p>
+      <h4>Pelanggan ingin ganti WiFi tetapi bot menolak</h4>
+      <p>Layanan mandiri WiFi harus dinyalakan di Pengaturan, pelanggan harus terverifikasi, modem harus online dan terjangkau dari server, dan profil modem harus punya path halaman WiFi.</p>
+    </section>
+  </div>
+</div>
+{{end}}

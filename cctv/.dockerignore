@@ -1,0 +1,10 @@
+# Hanya backend/{package*.json,src,models} yang dibutuhkan image.
+**/node_modules
+**/.env
+**/*.bak*
+backend/data
+backend/storage
+backend/logs
+backend/backups
+backend/test
+README.md

@@ -1,0 +1,81 @@
+{{define "sidebar"}}
+<aside class="sidebar" id="sidebar" data-sidebar>
+  <div class="sidebar-brand">
+    <a class="brand" href="/" aria-label="{{.Brand}} — beranda">
+      <img class="brand-mark" src="/static/img/logo.svg" alt="" width="32" height="32">
+      <span class="brand-text">
+        <strong>{{.Brand}}</strong>
+        <small>Ai automation</small>
+      </span>
+    </a>
+    <button type="button" class="btn-icon sidebar-toggle" data-sidebar-toggle aria-label="Sembunyikan menu samping" data-tip="Sembunyikan menu">{{template "icon_panel"}}</button>
+  </div>
+
+  <nav class="nav" aria-label="Navigasi utama">
+    <div class="nav-group">
+      <p class="nav-label" id="navgrp-utama">Utama</p>
+      <ul class="nav-list" aria-labelledby="navgrp-utama">
+        <li><a class="nav-item{{if eq .Page "dashboard"}} is-active{{end}}" href="/"{{if eq .Page "dashboard"}} aria-current="page"{{end}}>{{template "icon_dashboard"}}<span>Dashboard</span></a></li>
+        <li><a class="nav-item{{if eq .Page "inbox"}} is-active{{end}}" href="/inbox"{{if eq .Page "inbox"}} aria-current="page"{{end}}>{{template "icon_inbox"}}<span>Inbox</span><em class="nav-badge" data-nav-unread hidden>0</em></a></li>
+        <li><a class="nav-item{{if eq .Page "followups"}} is-active{{end}}" href="/followups"{{if eq .Page "followups"}} aria-current="page"{{end}}>{{template "icon_warning"}}<span>Tindak Lanjut</span><em class="nav-badge" data-nav-followups hidden>0</em></a></li>
+        <li><a class="nav-item{{if eq .Page "prospects"}} is-active{{end}}" href="/sales/prospects"{{if eq .Page "prospects"}} aria-current="page"{{end}}>{{template "icon_user"}}<span>Prospek Pelanggan</span><em class="nav-badge" data-nav-prospects hidden>0</em></a></li>
+      </ul>
+    </div>
+
+    <div class="nav-group nav-collapsible" data-nav-group="otomasi">
+      <button type="button" class="nav-label nav-toggle" id="navgrp-otomasi" data-nav-toggle aria-controls="navlist-otomasi" aria-expanded="{{if or (eq .Page "agents") (eq .Page "rules") (eq .Page "schedules") (eq .Page "reports") (eq .Page "report_detail")}}true{{else}}false{{end}}">
+        <span>Otomasi</span>{{template "icon_chevron"}}
+      </button>
+      <ul class="nav-list" id="navlist-otomasi" aria-labelledby="navgrp-otomasi"{{if not (or (eq .Page "agents") (eq .Page "rules") (eq .Page "schedules") (eq .Page "reports") (eq .Page "report_detail"))}} hidden{{end}}>
+        <li><a class="nav-item{{if eq .Page "agents"}} is-active{{end}}" href="/agents"{{if eq .Page "agents"}} aria-current="page"{{end}}>{{template "icon_robot"}}<span>Agen AI</span></a></li>
+        <li><a class="nav-item{{if eq .Page "rules"}} is-active{{end}}" href="/rules"{{if eq .Page "rules"}} aria-current="page"{{end}}>{{template "icon_rule"}}<span>Aturan Balasan</span></a></li>
+        <li><a class="nav-item{{if eq .Page "schedules"}} is-active{{end}}" href="/schedules"{{if eq .Page "schedules"}} aria-current="page"{{end}}>{{template "icon_clock"}}<span>Pesan Terjadwal</span></a></li>
+        <li><a class="nav-item{{if eq .Page "reports"}} is-active{{end}}" href="/reports"{{if eq .Page "reports"}} aria-current="page"{{end}}>{{template "icon_report"}}<span>Laporan Grup</span></a></li>
+      </ul>
+    </div>
+
+    <div class="nav-group nav-collapsible" data-nav-group="maintenance">
+      <button type="button" class="nav-label nav-toggle" id="navgrp-maintenance" data-nav-toggle aria-controls="navlist-maintenance" aria-expanded="{{if or (eq .Page "maintenance") (eq .Page "technicians") (eq .Page "modem_bot")}}true{{else}}false{{end}}">
+        <span>Maintenance</span>{{template "icon_chevron"}}
+      </button>
+      <ul class="nav-list" id="navlist-maintenance" aria-labelledby="navgrp-maintenance"{{if not (or (eq .Page "maintenance") (eq .Page "technicians") (eq .Page "modem_bot"))}} hidden{{end}}>
+        <li><a class="nav-item{{if eq .Page "maintenance"}} is-active{{end}}" href="/maintenance"{{if eq .Page "maintenance"}} aria-current="page"{{end}}>{{template "icon_map"}}<span>Area</span><em class="nav-badge" data-nav-maintenance hidden>0</em></a></li>
+        <li><a class="nav-item{{if eq .Page "technicians"}} is-active{{end}}" href="/technicians"{{if eq .Page "technicians"}} aria-current="page"{{end}}>{{template "icon_user"}}<span>Petugas</span></a></li>
+        <li><a class="nav-item{{if eq .Page "modem_bot"}} is-active{{end}}" href="/maintenance/bot"{{if eq .Page "modem_bot"}} aria-current="page"{{end}}>{{template "icon_robot"}}<span>Bot</span></a></li>
+      </ul>
+    </div>
+
+    <div class="nav-group nav-collapsible" data-nav-group="laporan">
+      <button type="button" class="nav-label nav-toggle" id="navgrp-laporan" data-nav-toggle aria-controls="navlist-laporan" aria-expanded="{{if (eq .Page "chat_report")}}true{{else}}false{{end}}">
+        <span>Laporan</span>{{template "icon_chevron"}}
+      </button>
+      <ul class="nav-list" id="navlist-laporan" aria-labelledby="navgrp-laporan"{{if not (eq .Page "chat_report")}} hidden{{end}}>
+        <li><a class="nav-item{{if eq .Page "chat_report"}} is-active{{end}}" href="/reports/chat"{{if eq .Page "chat_report"}} aria-current="page"{{end}}>{{template "icon_report"}}<span>Laporan Chat</span></a></li>
+      </ul>
+    </div>
+
+    <div class="nav-group nav-collapsible" data-nav-group="sistem">
+      <button type="button" class="nav-label nav-toggle" id="navgrp-sistem" data-nav-toggle aria-controls="navlist-sistem" aria-expanded="{{if or (eq .Page "devices") (eq .Page "users") (eq .Page "settings") (eq .Page "profile")}}true{{else}}false{{end}}">
+        <span>Sistem</span>{{template "icon_chevron"}}
+      </button>
+      <ul class="nav-list" id="navlist-sistem" aria-labelledby="navgrp-sistem"{{if not (or (eq .Page "devices") (eq .Page "users") (eq .Page "settings") (eq .Page "profile"))}} hidden{{end}}>
+        <li><a class="nav-item{{if eq .Page "devices"}} is-active{{end}}" href="/devices"{{if eq .Page "devices"}} aria-current="page"{{end}}>{{template "icon_device"}}<span>Perangkat</span></a></li>
+        {{if and .User (eq .User.Role "admin")}}
+        <li><a class="nav-item{{if eq .Page "users"}} is-active{{end}}" href="/users"{{if eq .Page "users"}} aria-current="page"{{end}}>{{template "icon_users"}}<span>Pengguna</span></a></li>
+        {{end}}
+        <li><a class="nav-item{{if eq .Page "settings"}} is-active{{end}}" href="/settings"{{if eq .Page "settings"}} aria-current="page"{{end}}>{{template "icon_settings"}}<span>Pengaturan</span></a></li>
+      </ul>
+    </div>
+  </nav>
+
+  <div class="sidebar-foot">
+    <a class="nav-item nav-item-foot{{if eq .Page "knowledge"}} is-active{{end}}" href="/knowledge"{{if eq .Page "knowledge"}} aria-current="page"{{end}} data-tip="Knowledge">{{template "icon_sparkles"}}<span>Knowledge</span><em class="nav-badge" data-nav-knowledge hidden>0</em></a>
+    <a class="nav-item nav-item-foot{{if eq .Page "docs"}} is-active{{end}}" href="/docs"{{if eq .Page "docs"}} aria-current="page"{{end}} data-tip="Dokumentasi">{{template "icon_book"}}<span>Dokumentasi</span></a>
+    <div class="ws-state" data-conn-pill>
+      <span class="dot" data-conn-dot></span>
+      <span data-conn-text>Menghubungkan…</span>
+    </div>
+    <p class="muted tiny">Versi {{.Version}}</p>
+  </div>
+</aside>
+{{end}}

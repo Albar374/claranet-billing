@@ -1,0 +1,77 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h2>Laporan chat</h2>
+    <p>Chat masuk yang tertangani dan tidak, kendala, penyebab, perbaikan, serta persentase jenis gangguan dan hasil pengecekan sistem.</p>
+  </div>
+  <div class="page-head-actions">
+    <a class="btn btn-sm" href="/api/reports/chat/export.pdf" target="_blank" rel="noopener" data-export-pdf>{{template "icon_print"}}<span>Ekspor PDF</span></a>
+  </div>
+</div>
+
+<form class="filterbar is-standalone" data-range novalidate>
+  <select class="select" data-preset aria-label="Rentang cepat">
+    <option value="1h">1 jam terakhir</option>
+    <option value="12h">12 jam terakhir</option>
+    <option value="today">Hari ini</option>
+    <option value="7">7 hari terakhir</option>
+    <option value="30" selected>30 hari terakhir</option>
+    <option value="90">90 hari terakhir</option>
+    <option value="month">Bulan ini</option>
+    <option value="custom">Rentang kustom</option>
+  </select>
+  <span class="fb-date"><span>Dari</span><input class="input" type="date" name="from" aria-label="Dari tanggal"></span>
+  <span class="fb-date"><span>s.d.</span><input class="input" type="date" name="to" aria-label="Sampai tanggal"></span>
+  <span class="fb-sep" aria-hidden="true"></span>
+  <select class="select" name="status" data-status aria-label="Status kendala">
+    <option value="all">Semua status</option>
+    <option value="active">Terbuka &amp; diproses</option>
+    <option value="open">Terbuka</option>
+    <option value="progress">Diproses</option>
+    <option value="done">Selesai</option>
+  </select>
+  <span class="fb-right">
+    <button type="submit" class="btn btn-sm btn-primary">{{template "icon_refresh"}}<span>Terapkan</span></button>
+  </span>
+</form>
+
+<p class="muted small" data-period>Memuat…</p>
+
+<section class="grid grid-stats" aria-label="Ringkasan" data-tiles>
+  <div class="stat is-accent"><div class="stat-top"><span class="stat-label">Chat masuk</span><span class="stat-ico">{{template "icon_inbox"}}</span></div><p class="stat-value" data-v="chats">—</p><p class="stat-sub" data-s="chats">pesan masuk</p></div>
+  <div class="stat is-info"><div class="stat-top"><span class="stat-label">Tertangani</span><span class="stat-ico">{{template "icon_check"}}</span></div><p class="stat-value" data-v="handled">—</p><p class="stat-sub" data-s="handled">dari chat masuk</p></div>
+  <div class="stat is-warning"><div class="stat-top"><span class="stat-label">Tidak tertangani</span><span class="stat-ico">{{template "icon_warning"}}</span></div><p class="stat-value" data-v="unhandled">—</p><p class="stat-sub" data-s="unhandled">belum dijawab atau masih terbuka</p></div>
+  <div class="stat is-violet"><div class="stat-top"><span class="stat-label">Kendala tercatat</span><span class="stat-ico">{{template "icon_rule"}}</span></div><p class="stat-value" data-v="problems">—</p><p class="stat-sub" data-s="problems">selesai / terbuka</p></div>
+  <div class="stat"><div class="stat-top"><span class="stat-label">Rata-rata penyelesaian</span><span class="stat-ico">{{template "icon_clock"}}</span></div><p class="stat-value" data-v="avg">—</p><p class="stat-sub">jam, kendala yang selesai</p></div>
+  <div class="stat"><div class="stat-top"><span class="stat-label">Eskalasi</span><span class="stat-ico">{{template "icon_users"}}</span></div><p class="stat-value" data-v="escalations">—</p><p class="stat-sub" data-s="escalations">masih terbuka</p></div>
+  <div class="stat"><div class="stat-top"><span class="stat-label">Balasan</span><span class="stat-ico">{{template "icon_sparkles"}}</span></div><p class="stat-value" data-v="replies">—</p><p class="stat-sub" data-s="replies">AI / operator</p></div>
+  <div class="stat is-info"><div class="stat-top"><span class="stat-label">Area terbanyak</span><span class="stat-ico">{{template "icon_map"}}</span></div><p class="stat-value stat-value-sm" data-v="top_area">—</p><p class="stat-sub" data-s="top_area">kendala dari area ini</p></div>
+  <div class="stat"><div class="stat-top"><span class="stat-label">Calon pelanggan baru</span><span class="stat-ico">{{template "icon_user"}}</span></div><p class="stat-value" data-v="prospects">—</p><p class="stat-sub">chat ingin pasang baru</p></div>
+</section>
+
+<section class="grid grid-pies" aria-label="Ringkasan visual">
+  <div class="card"><div class="card-head"><div><h3>Kategori kendala</h3><p>Gangguan, tagihan, permintaan, lainnya</p></div></div><div class="card-body" data-pie="by_category"></div></div>
+  <div class="card"><div class="card-head"><div><h3>Status kendala</h3><p>Terbuka, diproses, selesai</p></div></div><div class="card-body" data-pie="by_status"></div></div>
+  <div class="card"><div class="card-head"><div><h3>Diselesaikan oleh</h3><p>AI otomatis vs petugas manual</p></div></div><div class="card-body" data-pie="by_resolver"></div></div>
+  <div class="card"><div class="card-head"><div><h3>Perlu kunjungan?</h3><p>Butuh teknisi ke lokasi atau bisa jarak jauh</p></div></div><div class="card-body" data-pie="by_visit"></div></div>
+</section>
+
+<section class="grid grid-2">
+  <div class="card"><div class="card-head"><div><h3>Rekap per area</h3><p>Dari area mana kendala datang; terbanyak di atas</p></div></div><div class="card-body" data-bars="by_area"></div></div>
+  <div class="card"><div class="card-head"><div><h3>Jenis gangguan</h3><p>Persentase dari kendala tercatat</p></div></div><div class="card-body" data-bars="by_kind"></div></div>
+  <div class="card"><div class="card-head"><div><h3>Hasil pengecekan koneksi</h3><p>Status sesi saat dicek sistem</p></div></div><div class="card-body" data-bars="by_conn"></div></div>
+  <div class="card"><div class="card-head"><div><h3>Hasil pengecekan redaman</h3><p>Dari kendala yang sempat dicek</p></div></div><div class="card-body" data-bars="by_signal"></div></div>
+  <div class="card"><div class="card-head"><div><h3>Penyebab terbanyak</h3><p>Akar masalah yang disimpulkan dari data</p></div></div><div class="card-body" data-bars="causes"></div></div>
+  <div class="card"><div class="card-head"><div><h3>Perbaikan yang dilakukan</h3><p>Catatan penutup atau saran pada kendala selesai</p></div></div><div class="card-body" data-bars="fixes"></div></div>
+</section>
+
+<section class="card">
+  <div class="card-head">
+    <div><h3>Rincian kendala</h3><p>Setiap kendala pada periode ini: apa, penyebab, pengecekan, perbaikan, status</p></div>
+    <span class="badge badge-outline" data-count>0</span>
+  </div>
+  <div data-items><div class="card-body"><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div></div></div>
+</section>
+{{end}}
+
+{{define "page_scripts"}}<script defer src="/static/js/chat_report.js"></script>{{end}}

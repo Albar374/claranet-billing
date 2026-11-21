@@ -1,0 +1,137 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h2>Profil saya</h2>
+    <p>Perbarui identitas akun Anda dan ganti kata sandi secara berkala.</p>
+  </div>
+</div>
+
+<div class="grid grid-2 profile-grid">
+  <section class="card">
+    <div class="card-head"><div><h3>Identitas</h3><p>Nama ini tampil di log aktivitas dan catatan ambil alih</p></div></div>
+    <form class="card-body stack" id="profileForm" novalidate>
+      <div class="field">
+        <label for="pfName">Nama tampilan</label>
+        <input class="input" type="text" id="pfName" name="display_name" value="{{if .User}}{{.User.DisplayName}}{{end}}" required maxlength="80">
+      </div>
+      <div class="field">
+        <label for="pfEmail">Email</label>
+        <input class="input" type="email" id="pfEmail" name="email" value="{{if .User}}{{.User.Email}}{{end}}" placeholder="nama@contoh.id" autocomplete="email">
+      </div>
+      <div class="field">
+        <span class="label">Username</span>
+        <input class="input" type="text" value="{{if .User}}{{.User.Username}}{{end}}" disabled aria-describedby="pfUserHint">
+        <p class="field-hint" id="pfUserHint">Hubungi admin untuk mengubah username.</p>
+      </div>
+      <div class="row-between">
+        <span class="tiny dim">Perubahan berlaku segera.</span>
+        <button type="submit" class="btn btn-primary">{{template "icon_check"}}<span>Simpan profil</span></button>
+      </div>
+    </form>
+  </section>
+
+  <div class="stack">
+    <section class="card">
+      <div class="card-head"><div><h3>Ganti kata sandi</h3><p>Minimal 8 karakter</p></div></div>
+      <form class="card-body stack" id="passwordForm" novalidate>
+        <div class="field">
+          <label for="pfCurrent">Kata sandi saat ini</label>
+          <input class="input" type="password" id="pfCurrent" name="current_password" autocomplete="current-password" required>
+        </div>
+        <div class="field">
+          <label for="pfNew">Kata sandi baru</label>
+          <input class="input" type="password" id="pfNew" name="password" autocomplete="new-password" required minlength="8">
+        </div>
+        <div class="field">
+          <label for="pfConfirm">Ulangi kata sandi baru</label>
+          <input class="input" type="password" id="pfConfirm" autocomplete="new-password" required minlength="8">
+          <p class="field-error" id="pfConfirmError" hidden>Kata sandi tidak sama.</p>
+        </div>
+        <div class="row-between">
+          <span class="tiny dim">Anda tidak akan keluar otomatis.</span>
+          <button type="submit" class="btn btn-primary">{{template "icon_check"}}<span>Ganti kata sandi</span></button>
+        </div>
+      </form>
+    </section>
+
+    <section class="card">
+      <div class="card-head"><h3>Detail akun</h3></div>
+      <div class="card-body">
+        <dl class="stack-sm">
+          <div class="info-row"><dt>Peran</dt><dd>{{if .User}}{{.User.Role}}{{end}}</dd></div>
+          <div class="info-row"><dt>Status</dt><dd>{{if .User}}{{if .User.IsActive}}Aktif{{else}}Nonaktif{{end}}{{end}}</dd></div>
+          <div class="info-row"><dt>Login terakhir</dt><dd data-last-login>—</dd></div>
+          <div class="info-row"><dt>Bergabung</dt><dd>{{if .User}}{{fmtDate .User.CreatedAt}}{{end}}</dd></div>
+          <div class="info-row"><dt>Versi aplikasi</dt><dd>{{.Version}}</dd></div>
+        </dl>
+      </div>
+    </section>
+  </div>
+</div>
+{{end}}
+
+{{define "page_scripts"}}
+<script defer>
+document.addEventListener("DOMContentLoaded", function () {
+  var W = window.WA;
+  if (!W) return;
+
+  var lastLogin = document.querySelector("[data-last-login]");
+  if (lastLogin) {
+    W.api("GET", "/api/me").then(function (res) {
+      var u = res && res.user;
+      lastLogin.textContent = u && u.last_login_at ? W.fmtDateTime(u.last_login_at) : "Belum pernah";
+    }).catch(function () { lastLogin.textContent = "\u2014"; });
+  }
+
+  var profile = document.getElementById("profileForm");
+  profile.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var name = profile.elements.display_name.value.trim();
+    var email = profile.elements.email.value.trim();
+    if (!name) { W.toast("Nama tampilan wajib diisi.", "warn"); profile.elements.display_name.focus(); return; }
+    if (email && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) {
+      W.toast("Format email tidak valid.", "warn"); profile.elements.email.focus(); return;
+    }
+    var btn = profile.querySelector('button[type="submit"]');
+    var undo = W.busy(btn, "Menyimpan");
+    W.api("POST", "/api/profile", { display_name: name, email: email })
+      .then(function () { W.toast("Profil diperbarui.", "success"); setTimeout(function () { location.reload(); }, 700); })
+      .catch(function (err) { W.toast(err.message, "error"); })
+      .then(undo);
+  });
+
+  var pwForm = document.getElementById("passwordForm");
+  var confirmInput = document.getElementById("pfConfirm");
+  var confirmError = document.getElementById("pfConfirmError");
+  pwForm.addEventListener("submit", function (e) {
+    e.preventDefault();
+    var cur = pwForm.elements.current_password.value;
+    var next = pwForm.elements.password.value;
+    if (!cur) { W.toast("Masukkan kata sandi saat ini.", "warn"); pwForm.elements.current_password.focus(); return; }
+    if (next.length < 8) { W.toast("Kata sandi baru minimal 8 karakter.", "warn"); pwForm.elements.password.focus(); return; }
+    if (next !== confirmInput.value) {
+      confirmError.hidden = false;
+      confirmInput.setAttribute("aria-invalid", "true");
+      confirmInput.focus();
+      return;
+    }
+    confirmError.hidden = true;
+    confirmInput.setAttribute("aria-invalid", "false");
+    var btn = pwForm.querySelector('button[type="submit"]');
+    var undo = W.busy(btn, "Menyimpan");
+    W.api("POST", "/api/profile", { current_password: cur, password: next })
+      .then(function () { W.toast("Kata sandi diganti.", "success"); pwForm.reset(); })
+      .catch(function (err) { W.toast(err.message, "error"); })
+      .then(undo);
+  });
+
+  confirmInput.addEventListener("input", function () {
+    if (!confirmError.hidden && confirmInput.value === pwForm.elements.password.value) {
+      confirmError.hidden = true;
+      confirmInput.setAttribute("aria-invalid", "false");
+    }
+  });
+});
+</script>
+{{end}}

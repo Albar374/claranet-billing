@@ -1,0 +1,31 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h2>Laporan grup</h2>
+    <p>Ringkasan percakapan grup yang dibuat oleh AI, manual maupun terjadwal.</p>
+  </div>
+  <div class="page-head-actions">
+    <label class="sr-only" for="reportDevice">Saring menurut perangkat</label>
+    <select class="select" id="reportDevice" data-filter-device data-search>
+      <option value="">Semua perangkat</option>
+    </select>
+    <label class="sr-only" for="reportSearch">Cari laporan</label>
+    <input class="input" type="search" id="reportSearch" data-filter-q placeholder="Cari nama grup…">
+    <button type="button" class="btn btn-sm" data-reload>{{template "icon_refresh"}}<span>Muat ulang</span></button>
+    <a class="btn btn-sm btn-primary" href="/schedules">{{template "icon_clock"}}<span>Jadwalkan laporan</span></a>
+  </div>
+</div>
+
+<section class="card">
+  <div class="list report-list" data-report-grid aria-live="polite">
+    <div class="skeleton sk-row"></div>
+    <div class="skeleton sk-row"></div>
+    <div class="skeleton sk-row"></div>
+    <div class="skeleton sk-row"></div>
+  </div>
+  <div data-report-foot></div>
+</section>
+
+{{end}}
+
+{{define "page_scripts"}}<script defer src="/static/js/reports.js"></script>{{end}}

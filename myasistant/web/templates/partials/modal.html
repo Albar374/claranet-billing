@@ -1,0 +1,13 @@
+{{define "modal"}}
+<div class="modal-root" id="modalRoot" hidden>
+  <div class="modal-backdrop" data-modal-dismiss></div>
+  <div class="modal-card" role="dialog" aria-modal="true" aria-labelledby="modalTitle" tabindex="-1">
+    <header class="modal-head">
+      <h2 id="modalTitle" data-modal-title>Judul</h2>
+      <button type="button" class="btn-icon" data-modal-dismiss aria-label="Tutup dialog">{{template "icon_x"}}</button>
+    </header>
+    <div class="modal-body" data-modal-body></div>
+    <footer class="modal-foot" data-modal-foot></footer>
+  </div>
+</div>
+{{end}}

@@ -1,0 +1,28 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h2>Aturan balasan</h2>
+    <p>Balasan kata kunci dievaluasi sebelum AI, berurutan dari prioritas terkecil.</p>
+  </div>
+  <div class="page-head-actions">
+    <label class="sr-only" for="ruleDevice">Saring menurut perangkat</label>
+    <select class="select" id="ruleDevice" data-filter-device data-search>
+      <option value="">Semua perangkat</option>
+    </select>
+    <button type="button" class="btn btn-sm" data-reload>{{template "icon_refresh"}}<span>Muat ulang</span></button>
+    <button type="button" class="btn btn-sm btn-primary" data-new-rule>{{template "icon_plus"}}<span>Aturan baru</span></button>
+  </div>
+</div>
+
+<section class="card">
+  <div class="card-head">
+    <div><h3>Daftar aturan</h3><p>Prioritas kecil dijalankan lebih dulu</p></div>
+    <span class="badge badge-outline" data-count>0</span>
+  </div>
+  <div data-rules>
+    <div class="card-body"><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div></div>
+  </div>
+</section>
+{{end}}
+
+{{define "page_scripts"}}<script defer src="/static/js/rules.js"></script>{{end}}

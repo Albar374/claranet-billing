@@ -1,0 +1,58 @@
+{{define "content"}}
+<div class="page-head">
+  <div>
+    <h2>Tindak lanjut</h2>
+    <p>Kendala pelanggan yang masih perlu ditangani: rekap keluhan, hasil pengecekan sistem, dan saran perbaikan dari AI. Balasan CS atau supervisor ke pelanggan otomatis menandai <strong>Diproses</strong>; yang terbuka ditutup otomatis setelah 2x24 jam, yang diproses setelah 1x24 jam.</p>
+  </div>
+  <div class="page-head-actions">
+    <button type="button" class="btn btn-sm" data-reload>{{template "icon_refresh"}}<span>Muat ulang</span></button>
+    <a class="btn btn-sm" href="/api/followups/export.pdf" target="_blank" rel="noopener" data-export-pdf>{{template "icon_print"}}<span>Ekspor PDF</span></a>
+    <button type="button" class="btn btn-sm btn-primary" data-new-followup>{{template "icon_plus"}}<span>Tambah manual</span></button>
+  </div>
+</div>
+
+<section class="card">
+  <form class="filterbar" data-filters novalidate>
+    <input class="input fb-q" type="search" name="q" autocomplete="off" aria-label="Cari" placeholder="Cari ID, nama, nomor WA, alamat, area, IP, kendala…">
+    <select class="select" name="status" aria-label="Status">
+      <option value="active">Terbuka &amp; diproses</option>
+      <option value="open">Terbuka</option>
+      <option value="progress">Diproses</option>
+      <option value="done">Selesai</option>
+      <option value="all">Semua status</option>
+    </select>
+    <select class="select" name="category" aria-label="Kategori">
+      <option value="">Semua kategori</option>
+      <option value="gangguan">Gangguan</option>
+      <option value="tagihan">Tagihan</option>
+      <option value="permintaan">Permintaan</option>
+      <option value="lainnya">Lainnya</option>
+    </select>
+    <select class="select" name="priority" aria-label="Prioritas">
+      <option value="">Semua prioritas</option>
+      <option value="tinggi">Tinggi</option>
+      <option value="sedang">Sedang</option>
+      <option value="rendah">Rendah</option>
+    </select>
+    <select class="select" name="conn" aria-label="Koneksi">
+      <option value="">Semua koneksi</option>
+      <option value="offline">Offline</option>
+      <option value="online">Online</option>
+      <option value="none">Belum dicek</option>
+    </select>
+    <span class="fb-date"><span>Dari</span><input class="input" type="date" name="from" aria-label="Dari tanggal"></span>
+    <span class="fb-date"><span>s.d.</span><input class="input" type="date" name="to" aria-label="Sampai tanggal"></span>
+    <button type="button" class="btn-icon" data-filter-reset data-tip="Bersihkan filter" aria-label="Bersihkan filter">{{template "icon_x"}}</button>
+  </form>
+  <div class="card-head">
+    <div><h3>Daftar tindak lanjut</h3><p data-filter-summary>Semua filter aktif diterapkan juga pada ekspor PDF</p></div>
+    <span class="badge badge-outline" data-count>0</span>
+  </div>
+  <div class="table-wrap" data-followups>
+    <div class="card-body"><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div><div class="skeleton sk-row"></div></div>
+  </div>
+  <div data-followups-foot></div>
+</section>
+{{end}}
+
+{{define "page_scripts"}}<script defer src="/static/js/followups.js"></script>{{end}}
