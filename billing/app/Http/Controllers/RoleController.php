@@ -213,6 +213,7 @@ class RoleController extends Controller
             ]],
             ['section' => 'LAPORAN', 'items' => [
                 ['permission' => 'analytics.index',         'label' => 'Analitik Bisnis (churn & proyeksi)', 'icon' => 'fa-chart-line'], // ANALITIK BISNIS
+                ['permission' => 'owner-report.index',      'label' => 'Laporan Owner Otomatis (Edit = pengaturan & buat/kirim)', 'icon' => 'fa-file-pdf'], // LAPORAN OWNER
                 ['permission' => 'reports.index',          'label' => 'Laporan Pendapatan',             'icon' => 'fa-coins'],
                 ['permission' => 'reports.invoices',        'label' => 'Laporan Invoice',                'icon' => 'fa-receipt'],
                 ['permission' => 'reports.new-customers',   'label' => 'Laporan Invoice Pelanggan Baru', 'icon' => 'fa-user-plus'],

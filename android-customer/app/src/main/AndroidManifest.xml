@@ -2,6 +2,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
 
     <uses-permission android:name="android.permission.INTERNET" />
+    <!-- Notifikasi HP (notify/), Android 13+ diminta setelah login. -->
+    <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Simpan QR ke galeri di Android 9 ke bawah (ui/billing). Android 10+ via MediaStore tanpa izin. -->
     <uses-permission android:name="android.permission.WRITE_EXTERNAL_STORAGE" android:maxSdkVersion="28" />
 
@@ -19,6 +21,7 @@
         <activity
             android:name=".MainActivity"
             android:exported="true"
+            android:launchMode="singleTop"
             android:windowSoftInputMode="adjustResize">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />

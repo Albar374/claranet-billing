@@ -372,25 +372,39 @@ class IncidentService
         return strtr($tpl, collect($vars)->mapWithKeys(fn ($v, $k) => ['{' . $k . '}' => (string) $v])->all());
     }
 
-    /** Notifikasi portal (lonceng) untuk semua pelanggan terdampak — bulk insert. */
+    /**
+     * Notifikasi portal (lonceng) + feed aplikasi pelanggan untuk semua pelanggan terdampak (snapshot
+     * incident_customers) — bulk insert lewat CustomerNotifier::sendMany.
+     *   outage_started  — update pertama insiden / insiden dibuka lagi (push FCM bila dikonfigurasi)
+     *   outage_resolved — insiden selesai (push FCM bila dikonfigurasi)
+     *   incident        — update lanjutan lainnya (hanya lonceng/feed, tanpa push; sama seperti sebelumnya)
+     */
     public function portalNotify(Incident $incident, IncidentUpdate $update): int
     {
         if (!Schema::hasTable('customer_notifications')) return 0;
-        $title = $update->status === 'resolved' ? 'Gangguan Telah Pulih' : 'Info Gangguan: ' . mb_substr($incident->title, 0, 150);
+
+        $resolved = $update->status === 'resolved';
+        $prevStatus = IncidentUpdate::where('incident_id', $incident->id)->where('id', '<', $update->id)
+            ->orderByDesc('id')->value('status');
+        $started = !$resolved && ($prevStatus === null || $prevStatus === 'resolved');
+        $type = $resolved ? 'outage_resolved' : ($started ? 'outage_started' : 'incident');
+
+        $title = $resolved ? 'Gangguan Telah Pulih' : 'Info Gangguan: ' . mb_substr($incident->title, 0, 150);
         $body  = mb_substr(($update->message ?: $incident->statusLabel()), 0, 480);
         $url   = null;
         try { $url = mb_substr(route('status.incident', $incident), 0, 300); } catch (\Throwable) {}
-        $now = now();
-        $n = 0;
-        DB::table('incident_customers')->where('incident_id', $incident->id)->orderBy('customer_id')
-            ->chunk(500, function ($rows) use ($title, $body, $url, $now, &$n) {
-                $ins = [];
-                foreach ($rows as $r) {
-                    $ins[] = ['customer_id' => $r->customer_id, 'type' => 'incident', 'title' => $title, 'body' => $body, 'url' => $url, 'created_at' => $now, 'updated_at' => $now];
-                }
-                if ($ins) { CustomerNotification::insert($ins); $n += count($ins); }
-            });
-        return $n;
+
+        $ids = (function () use ($incident) {
+            foreach (DB::table('incident_customers')->where('incident_id', $incident->id)->orderBy('customer_id')
+                ->lazy(500) as $r) {
+                yield (int) $r->customer_id;
+            }
+        })();
+
+        return \App\Support\Features\CustomerNotifier::sendMany($ids, $type, $title, $body, $url,
+            ['screen' => 'outage', 'id' => (int) $incident->id], $type !== 'incident', DB::getDefaultConnection(),
+            // Update lanjutan boleh berdekatan (mis. "ditemukan" lalu "pemantauan") → jangan dianggap duplikat.
+            $type !== 'incident');
     }
 
     public function humanDuration(Incident $incident): string

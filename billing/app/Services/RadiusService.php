@@ -346,6 +346,28 @@ class RadiusService
     }
 
     /**
+     * Daftar username yang sedang ONLINE (sesi radacct terbuka & segar) — satu query
+     * ringan (DISTINCT username) untuk status massal Peta Jaringan.
+     * Beda dengan onlineSessions(): mengembalikan NULL bila RADIUS nonaktif / server
+     * gagal, sehingga pemanggil bisa membedakan "tak ada yang online" vs "tak tersedia".
+     *
+     * @return string[]|null
+     */
+    public function activeUsernames(): ?array
+    {
+        if (!$this->enabled()) return null;
+        try {
+            return $this->freshOpen($this->connection()->table('radacct')->whereNull('acctstoptime'))
+                ->distinct()->pluck('username')
+                ->filter(fn ($u) => $u !== null && $u !== '')
+                ->map(fn ($u) => (string) $u)->values()->all();
+        } catch (\Throwable $e) {
+            \Illuminate\Support\Facades\Log::warning('[RadiusService] activeUsernames: ' . $e->getMessage());
+            return null;
+        }
+    }
+
+    /**
      * Status PPPoE 1 user dari radacct (dipakai card status tiket/teknisi).
      * @return array{available:bool, online:bool, address?:?string, uptime?:string,
      *   caller?:?string, last_logged_out?:?string, last_disconnect_reason?:?string}

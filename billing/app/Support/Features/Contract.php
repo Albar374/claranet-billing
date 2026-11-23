@@ -620,7 +620,22 @@ final class Contract
         try {
             $k->forceFill(['sent_at' => now()])->save();
         } catch (\Throwable) {}
+        self::notifyApp($k);
         return $ok;
+    }
+
+    /** Notifikasi lonceng/aplikasi "kontrak menunggu tanda tangan" (duplikat 10 menit dilewati oleh CustomerNotifier). */
+    private static function notifyApp(CustomerContract $k): void
+    {
+        try {
+            $url = null;
+            try { $url = self::signUrl($k); } catch (\Throwable) {}
+            CustomerNotifier::send((int) $k->customer_id, 'contract_sent', 'Kontrak Berlangganan',
+                'Kontrak ' . ($k->number ?: 'berlangganan') . ' menunggu tanda tangan Anda. Ketuk untuk membaca & menandatangani.',
+                $url, ['screen' => 'contract', 'id' => (int) $k->id], true, self::conn($k));
+        } catch (\Throwable $e) {
+            Log::info("[Contract] notifikasi aplikasi #{$k->id} gagal: " . $e->getMessage());
+        }
     }
 
     public static function sendSignedConfirmation(CustomerContract $k): bool

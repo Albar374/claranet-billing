@@ -207,7 +207,8 @@ final class Boost
         self::notifyCustomer($c,
             "Halo {$c->name},\n\n*Speed Boost {$b->name}* sudah aktif.\nKecepatan: *{$speed}*\nBerlaku sampai: *{$end}*{$extra}\n\nJika internet belum terasa lebih cepat, matikan lalu nyalakan modem Anda.\nTerima kasih.",
             'Speed Boost aktif',
-            "Speed Boost {$b->name} ({$speed}) aktif sampai {$end}."
+            "Speed Boost {$b->name} ({$speed}) aktif sampai {$end}.",
+            'boost_started', (int) $cb->id
         );
         return $cb;
     }
@@ -267,7 +268,8 @@ final class Boost
             self::notifyCustomer($c,
                 "Halo {$c->name},\n\n{$body}" . ($back ? "\n{$back}" : '') . "\n\nIngin cepat lagi? Beli Speed Boost kapan saja dari aplikasi / portal pelanggan.\nTerima kasih.",
                 $status === 'expired' ? 'Speed Boost berakhir' : 'Speed Boost dihentikan',
-                trim($body . ' ' . str_replace('*', '', $back))
+                trim($body . ' ' . str_replace('*', '', $back)),
+                'boost_ended', (int) $cb->id
             );
         }
     }
@@ -317,19 +319,14 @@ final class Boost
 
     // ── Notifikasi (pola Wallet::notifyCustomer) ────────────────────────────
 
-    public static function notifyCustomer(Customer $c, string $waMessage, string $title, string $body): void
+    /** $type: boost_started | boost_ended (lainnya → 'boost'); $boostId = id customer_boosts (target aplikasi). */
+    public static function notifyCustomer(Customer $c, string $waMessage, string $title, string $body, string $type = 'boost', ?int $boostId = null): void
     {
         $conn = self::conn($c);
         $url = Route::has('pelanggan.boost') ? route('pelanggan.boost')
             : (Route::has('pelanggan.dashboard') ? route('pelanggan.dashboard') : null);
-        try {
-            CustomerNotification::on($conn)->create([
-                'customer_id' => $c->id, 'type' => 'boost', 'title' => $title, 'body' => $body, 'url' => $url,
-            ]);
-        } catch (\Throwable) {}
-        try {
-            app(\App\Services\PushNotificationService::class)->notifyCustomer($c->id, $title, $body, ['type' => 'boost']);
-        } catch (\Throwable) {}
+        // Lonceng portal + feed aplikasi + push FCM (sekali) lewat CustomerNotifier.
+        CustomerNotifier::send((int) $c->id, $type, $title, $body, $url, ['screen' => 'boost', 'id' => $boostId], true, $conn);
 
         if (!setting('whatsapp_enabled') || (string) setting('boost_notify_wa', '1') !== '1' || app()->runningUnitTests()) return;
         $phone = (string) ($c->whatsapp ?: ($c->phone ?? ''));

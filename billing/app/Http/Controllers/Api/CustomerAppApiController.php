@@ -5,6 +5,7 @@ namespace App\Http\Controllers\Api;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\CustomerContract;
+use App\Models\CustomerNotification;
 use App\Models\CustomerSurvey;
 use App\Models\Incident;
 use App\Models\Invoice;
@@ -16,6 +17,7 @@ use App\Services\CompanyContext;
 use App\Support\Features\BoostView;
 use App\Support\Features\Contract;
 use App\Support\Features\Csat;
+use App\Support\Features\CustomerNotifier;
 use App\Support\Features\Promo;
 use App\Support\Features\Upgrade\PackageChange;
 use App\Support\Features\Wallet;
@@ -570,6 +572,62 @@ class CustomerAppApiController extends Controller
     }
 
     // ═════════════════════════════════════════════════════════════════════════
+    //  NOTIFIKASI (feed polling — aplikasi tanpa Firebase)
+    // ═════════════════════════════════════════════════════════════════════════
+
+    private const FEED_LIMIT = 20;
+
+    /**
+     * GET /api/pelanggan/notifikasi/feed?after_id=N — notifikasi baru milik pelanggan (id > after_id),
+     * maks 20, urut id naik. Dipanggil berkala oleh aplikasi (WorkManager) + saat aplikasi dibuka.
+     * Tanpa after_id (instal pertama) → data kosong, hanya latest_id (supaya tidak membanjiri HP);
+     * aplikasi menyimpan latest_id lalu memakainya sebagai after_id berikutnya (termasuk 0).
+     */
+    public function notificationFeed(Request $request)
+    {
+        if (!$c = $this->me($request)) return $this->unauthenticated();
+        $conn = $this->conn($c);
+
+        $enabled = $this->flag(fn () => CustomerNotifier::enabled());
+        $poll = CustomerNotifier::pollMinutes();
+        $empty = ['success' => true, 'enabled' => false, 'poll_minutes' => $poll, 'latest_id' => 0,
+            'unread_count' => 0, 'has_more' => false, 'data' => []];
+        if (!$this->hasTable($conn, 'customer_notifications')) return response()->json($empty);
+
+        $base = CustomerNotification::on($conn)->where('customer_id', $c->id);
+        $latest = (int) (clone $base)->max('id');
+        $unread = (clone $base)->whereNull('read_at')->count();
+
+        $data = collect();
+        $hasMore = false;
+        $after = $request->query('after_id');
+        if ($enabled && is_scalar($after) && preg_match('/^\d+$/', (string) $after)) {
+            $rows = (clone $base)->where('id', '>', (int) $after)->orderBy('id')->limit(self::FEED_LIMIT + 1)->get();
+            $hasMore = $rows->count() > self::FEED_LIMIT;
+            $data = $rows->take(self::FEED_LIMIT)->map(fn (CustomerNotification $n) => [
+                'id'         => $n->id,
+                'type'       => $n->type,
+                'title'      => $n->title,
+                'body'       => $n->body,
+                'url'        => $n->url,
+                'read'       => $n->read_at !== null,
+                'created_at' => $this->iso($n->created_at),
+                'target'     => CustomerNotifier::targetFor($n),
+            ])->values();
+        }
+
+        return response()->json([
+            'success'      => true,
+            'enabled'      => $enabled,
+            'poll_minutes' => $poll,
+            'latest_id'    => $latest,
+            'unread_count' => $unread,
+            'has_more'     => $hasMore,
+            'data'         => $data,
+        ]);
+    }
+
+    // ═════════════════════════════════════════════════════════════════════════
     //  APP CONFIG
     // ═════════════════════════════════════════════════════════════════════════
 
@@ -599,6 +657,8 @@ class CustomerAppApiController extends Controller
             'incidents'      => $this->incidentsReady($c),
             'device_remote'  => !empty($c->genieacs_device_id),
             'online_payment' => $doku,
+            // Feed notifikasi (GET /api/pelanggan/notifikasi/feed) — polling tiap notif_poll_minutes.
+            'notifications'  => $this->flag(fn () => CustomerNotifier::enabled()) && $this->hasTable($conn, 'customer_notifications'),
         ];
 
         $gateways = $doku ? [[
@@ -617,6 +677,7 @@ class CustomerAppApiController extends Controller
             'success'          => true,
             'features'         => $features,
             'payment_gateways' => $gateways,
+            'notif_poll_minutes' => CustomerNotifier::pollMinutes(),
             'signup_url'       => $signup ? route('signup.form') : null,
             'status_page_url'  => $features['incidents'] && Route::has('status.public') ? route('status.public') : null,
             'company'          => [

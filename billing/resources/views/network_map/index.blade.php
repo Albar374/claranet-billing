@@ -99,6 +99,13 @@
                     title="Tarik kabel fiber berwarna antar ODC/ODP/OLT/POP">
                 <i class="fas fa-bezier-curve"></i> <span id="btn-cable-label">Tarik Kabel</span>
             </button>
+            @if (Route::has('network-map.status'))
+            <button id="btn-live" type="button" onclick="nmLiveToggle()" aria-pressed="false"
+                    class="hidden inline-flex items-center gap-2 px-3 py-2 text-sm font-medium rounded-xl border border-gray-200 bg-white text-gray-700 hover:bg-gray-50 transition-colors"
+                    title="Warnai pelanggan berdasarkan status online, isolir, tunggakan & tiket; tandai ODP terduga gangguan">
+                <i class="fas fa-satellite-dish"></i> <span id="btn-live-label">Status Live</span>
+            </button>
+            @endif
             <div id="pppoe-status-badge" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white text-gray-400 text-xs font-medium rounded-xl border border-gray-200" title="Status PPPoE otomatis refresh setiap 10 detik">
                 <span id="pppoe-dot" class="w-2 h-2 rounded-full bg-gray-300 flex-shrink-0"></span>
                 <span id="pppoe-label">PPPoE —</span>
@@ -896,6 +903,7 @@ function renderAll() {
     drawAllLines();
     // Terapkan warna PPPoE jika sudah ada data
     if (pppoeOnlineSet.size > 0) applyPppoeColors();
+    if (typeof nmLiveAfterRender === 'function') nmLiveAfterRender();
 }
 
 // ─── Icon builders ─────────────────────────────────────────────────────────
@@ -1043,6 +1051,8 @@ function isOdpAllOffline(odpId) {
 }
 
 function custPinIcon(c, highlight, pppoeOnline = null) {
+    // Mode "Status Live" aktif → ikon berwarna status live (lihat _live-status.blade.php)
+    if (typeof nmLiveCustIcon === 'function') { const li = nmLiveCustIcon(c, highlight); if (li) return li; }
     const colors = {active:'#22c55e',suspended:'#f97316',disconnected:'#6b7280',pending:'#eab308'};
     let bg = colors[c.status] || '#6b7280';
     const scale = highlight ? 'transform:scale(1.5);transform-origin:bottom center;' : '';
@@ -1157,6 +1167,7 @@ function drawAllLines() {
     });
 
     if (moveMode) renderHandles();
+    if (typeof nmLiveAfterLines === 'function') nmLiveAfterLines();
 }
 
 function addLine(layer, key, a, b, color, weight, opacity, cls) {
@@ -1556,6 +1567,7 @@ function openOdpPopup(odp, marker) {
             ${odpPhoto}
             <div style="font-weight:700;font-size:13px;margin-bottom:2px">${odp.name}</div>
             <div style="color:#6b7280;font-size:11px;margin-bottom:8px">ODP${odp.odc_name ? ' — ' + odp.odc_name : ''} — ${odp.customers_count||0}/${odp.capacity||'?'} port</div>
+            ${typeof nmLiveOdpPopupRow === 'function' ? nmLiveOdpPopupRow(odp) : ''}
             ${fiberCoreBadgeHtml('odp', odp.id)}
             <div style="font-weight:600;font-size:11px;color:#374151;margin-bottom:4px">Pelanggan (${customers.length})</div>
             ${custRows}
@@ -1592,6 +1604,7 @@ function openCustPopup(c, marker) {
             ${waLink ? `<div style="margin-bottom:3px">${waLink}</div>` : ''}
             ${c.odp_name ? `<div style="font-size:11px;color:#6b7280">ODP: <b style="color:#374151">${c.odp_name}</b></div>` : ''}
             ${pppoeRow}
+            ${typeof nmLiveCustPopupRow === 'function' ? nmLiveCustPopupRow(c) : ''}
 
             <div style="border-top:1px solid #e5e7eb;margin:7px 0 5px"></div>
             <div id="nm-tech-${c.id}" style="font-size:11px;color:#6b7280;min-height:18px">
@@ -2318,7 +2331,8 @@ function closeCoverageModal() {
 let covIsolated = false;
 function covOtherLayers() {
     return [topoLineLayer, odcLineLayer, fiberLineLayer, lineLayer, popLayer, rtrLayer, oltLayer,
-            odcLayer, odpLayer, jbLayer, custLayer, handleLayer, kmlLayerGroup].filter(Boolean);
+            odcLayer, odpLayer, jbLayer, custLayer, handleLayer, kmlLayerGroup,
+            ...(typeof nmLiveLayers === 'function' ? nmLiveLayers() : [])].filter(Boolean);
 }
 function covHideOthers() {
     covIsolated = true;
@@ -2665,4 +2679,7 @@ function covRouteAlongCable(coord, snap, odpPt) {
     return { connectorIn: [coord, snapPt], along, connectorOut: [along[along.length-1], odpPt] };
 }
 </script>
+@if (Route::has('network-map.status'))
+    @include('network_map._live-status')
+@endif
 @endpush

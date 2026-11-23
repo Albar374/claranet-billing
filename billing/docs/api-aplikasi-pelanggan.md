@@ -93,7 +93,8 @@ Offline (`reason`: `no_pppoe | no_session | no_device | connect_failed | error`)
 
 ### Notifikasi
 - `GET /notifications?page=` → `{success, unread_count, data:[{id, type, title, body, url, read_at, created_at}], meta:{current_page, last_page}}` (20/hal).
-  `type` contoh: `wallet`, `survey` (url = link survei), `incident`, `boost`.
+  `type` contoh: `wallet`, `survey` (url = link survei), `incident`, `boost`. Daftar lengkap + target layar: §14.
+- Notifikasi HP tanpa Firebase: polling `GET /notifikasi/feed` (§14).
 - `POST /notifications/{id}/read`, `POST /notifications/read-all` → `{success:true}`.
 
 ---
@@ -354,5 +355,76 @@ Panggil setelah login / saat aplikasi dibuka untuk menampilkan atau menyembunyik
 | `incidents` | Info gangguan (§10) | tabel insiden ada |
 | `device_remote` | Perangkat (§5) | pelanggan punya `genieacs_device_id` |
 | `online_payment` | Tombol bayar online (§3) | DOKU aktif & terkonfigurasi |
+| `notifications` | Notifikasi HP via polling feed (§14) | `customer_notif_enabled` (default 1) |
+
+Kunci tambahan: `notif_poll_minutes` (int, ≥ 15) — interval polling feed notifikasi (§14).
 
 `signup_url` null bila pendaftaran online ditutup. `company.code` = perusahaan token (`a`/`b`).
+
+---
+
+## 14. Notifikasi HP — feed polling (token) — baru 1.0.53
+
+Aplikasi pelanggan tidak memakai Firebase. Notifikasi sistem Android dibuat sendiri oleh aplikasi dari feed ini:
+WorkManager berkala (tiap `poll_minutes`, minimal 15 menit) + saat aplikasi dibuka.
+Push FCM tetap dikirim server bila `fcm_service_account_json` diisi (aplikasi lama), feed tidak bergantung padanya.
+
+### GET /notifikasi/feed?after_id=N
+Throttle: limiter `pelanggan-app-read` (30/menit per pelanggan).
+```json
+{ "success": true, "enabled": true, "poll_minutes": 15, "latest_id": 123, "unread_count": 2, "has_more": false,
+  "data": [
+    { "id": 120, "type": "invoice_created", "title": "Tagihan Baru", "body": "Tagihan INV-2611-0001 telah diterbitkan.",
+      "url": "https://billing.example/pelanggan/tagihan", "read": false, "created_at": "2026-11-24T08:00:00+07:00",
+      "target": { "screen": "invoice", "id": 4512 } } ] }
+```
+- `data` = notifikasi milik pemilik token dengan `id > after_id`, **maks 20, urut id naik**. `has_more:true` → ada
+  lebih banyak; panggil lagi dengan `after_id` = id terakhir yang diterima.
+- **Tanpa `after_id`** (instal pertama / login ulang) → `data: []`, hanya `latest_id` (supaya HP tidak dibanjiri notifikasi lama).
+  Simpan `latest_id` (boleh 0) dan kirim sebagai `after_id` pada polling berikutnya; setelah menampilkan data,
+  simpan id terbesar yang diterima. `after_id` bukan angka dianggap tidak dikirim.
+- `latest_id` / `unread_count` dihitung dari seluruh notifikasi pelanggan (tidak terpengaruh `after_id`).
+- `enabled:false` (saklar `customer_notif_enabled` = 0, atau tabel belum ada) → `data` selalu kosong; jangan tampilkan notifikasi.
+- `poll_minutes` dari setting `customer_notif_poll_minutes` (default 15, minimal 15).
+- `target.screen` menentukan layar yang dibuka saat notifikasi diketuk; `target.id` boleh `null` (buka daftar/beranda layar itu).
+  Nilai tak dikenal aplikasi → buka daftar notifikasi.
+
+| `target.screen` | Layar | `target.id` |
+|---|---|---|
+| `invoice` | Detail tagihan (§3) | id invoice (`GET /invoices/{id}`) / null |
+| `ticket` | Tiket (§4) | id tiket / null (notifikasi tiket saat ini null → buka daftar tiket) |
+| `wallet` | Saldo (§8) | id top up (info) / null |
+| `boost` | Speed Boost (§7) | id customer boost (info) |
+| `contract` | Kontrak (§9) | id kontrak (info) — `url` = link tanda tangan |
+| `outage` | Info gangguan (§10) | id insiden |
+| `upgrade` | Ubah paket & cuti (§6) | id pengajuan ubah paket / cuti (info) |
+| `announcement` | Pengumuman / promo | null |
+| `notifications` | Daftar notifikasi (§2) | null |
+
+| `type` | Kapan | `target.screen` |
+|---|---|---|
+| `invoice_created` | Tagihan baru terbit | `invoice` |
+| `invoice_paid` | Tagihan lunas | `invoice` |
+| `progress_added`, `ticket_updated` | Update / status tiket | `ticket` |
+| `outage_started` | Insiden gangguan baru (atau dibuka lagi) yang mengenai pelanggan | `outage` |
+| `incident` | Update lanjutan insiden (tanpa push FCM) | `outage` |
+| `outage_resolved` | Insiden selesai | `outage` |
+| `boost_started` / `boost_ended` | Speed Boost aktif / berakhir atau dihentikan | `boost` |
+| `package_change_approved` / `package_change_rejected` | Ubah paket disetujui / ditolak | `upgrade` |
+| `hold_approved` / `hold_rejected` / `hold_ended` | Cuti disetujui / ditolak / selesai (layanan aktif lagi) | `upgrade` |
+| `wallet_topup` | Top up saldo (gateway) berhasil | `wallet` |
+| `wallet_payment` | Tagihan dibayar dari saldo | `invoice` |
+| `wallet` | Mutasi saldo oleh admin (mis. top up kasir) | `wallet` |
+| `contract_sent` | Kontrak dikirim / dikirim ulang untuk ditandatangani | `contract` |
+| tipe lain (mis. `survey`) | — | diturunkan dari tipe, default `notifications` |
+
+Notifikasi lama (sebelum 1.0.53) tidak punya kolom target → diturunkan dari `type`/`url`.
+
+**Saklar server** (tabel `settings`, default `1`): `customer_notif_enabled` (master) dan
+`customer_notif_<type>_enabled` per tipe (mis. `customer_notif_outage_started_enabled=0`).
+**Anti-duplikat**: tipe + target sama untuk pelanggan yang sama dalam 10 menit tidak dibuat lagi
+(target tanpa id: hanya bila isi pesannya juga sama). Implementasi: `App\Support\Features\CustomerNotifier`.
+
+Pemetaan insiden → pelanggan memakai snapshot `incident_customers` (dihitung dari area zona/POP/OLT/ODC/ODP
+atau seluruh jaringan saat insiden dibuat/diubah/dibuka lagi). Pelanggan yang ditambahkan ke area setelah snapshot
+tidak mendapat notifikasi sampai snapshot dihitung ulang (insiden diedit / dibuka lagi), tetapi tetap melihat insiden di `GET /gangguan`.

@@ -1977,6 +1977,8 @@ require __DIR__.'/features/boost_admin.php';  // SPEED BOOST: admin (produk, daf
 require __DIR__.'/features/signup.php';       // PENDAFTARAN ONLINE: /daftar publik + lacak status + admin
 require __DIR__.'/features/contract.php';     // KONTRAK DIGITAL: tanda tangan pelanggan + admin
 require __DIR__.'/features/field_integration.php'; // INTEGRASI LAPANGAN: kontrak di portal teknisi + aksi modul aplikasi staf
+require __DIR__.'/features/network_status.php';  // STATUS LIVE PETA JARINGAN: online/offline massal + ODP suspect + insiden
+require __DIR__.'/features/owner_report.php';    // LAPORAN OWNER OTOMATIS: ringkasan mingguan/bulanan PDF → WA/email owner
 Route::prefix('webhook')->group(function () {
     Route::post('midtrans', [\App\Http\Controllers\Webhook\MidtransController::class, 'handle'])->name('webhook.midtrans');
     Route::post('xendit', [\App\Http\Controllers\Webhook\XenditController::class, 'handle'])->name('webhook.xendit');

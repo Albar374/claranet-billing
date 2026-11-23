@@ -39,6 +39,7 @@ id.pgt.pelanggan
 │   ├── Models.kt          # model inti: auth, customer, dashboard, slide, announcement, contact, app-version
 │   └── CoreApi.kt         # endpoint inti (OTP, login, dashboard, profile, slides, announcements, contact, app-version)
 ├── update/                # cek /api/pelanggan/app-version → dialog "Versi baru tersedia" + tautan unduh
+├── notify/                # notifikasi HP: NotificationPoller (WorkManager), kanal, izin, navigasi dari notifikasi
 └── ui/
     ├── nav/Routes.kt      # semua rute (konstanta + fungsi pembentuk rute ber-argumen)
     ├── nav/AppNav.kt      # NavHost + bottom nav: Beranda, Tagihan, Tiket, Perangkat, Akun
@@ -59,6 +60,29 @@ id.pgt.pelanggan
   (aplikasi tetap mengirimnya bila sudah tahu).
 - `linked_accounts` > 1 → layar Pilih Akun → `POST switch-account {customer_id}` (token baru).
 - 401 dengan token → sesi dihapus → kembali ke login.
+
+## Notifikasi HP (sejak 1.1.0)
+
+Tanpa Firebase — polling `GET /api/pelanggan/notifikasi/feed?after_id=N` (konstanta `NOTIF_FEED_PATH` di
+`notify/NotificationPoller.kt`) memakai token & header yang sama dengan endpoint lain. Balasan:
+`{success, enabled, poll_minutes, latest_id, unread_count, data:[{id,type,title,body,url,created_at,target:{screen,id}}]}`.
+
+- `NotificationPoller` (CoroutineWorker): PeriodicWork unik `notif-poll` (KEEP, butuh jaringan) tiap `poll_minutes`
+  (minimum 15; berubah → dijadwalkan ulang dengan UPDATE) + sekali saat aplikasi ke depan / login (`notif-poll-now`,
+  jeda minimum 1 menit). `enabled:false` → tidak menampilkan apa pun, cek ulang tiap 6 jam.
+- `last_notif_id` disimpan di prefs `notify` untuk SATU akun aktif (`<perusahaan>:<id pelanggan>`). Poll pertama
+  (atau setelah ganti akun / login ulang) tanpa `after_id` → hanya simpan `latest_id`, tidak memunculkan notifikasi lama.
+- Belum login, 401, 404 (server lama tanpa endpoint), atau gangguan jaringan → diam, coba lagi di jadwal berikutnya.
+  401 dari poller TIDAK memaksa logout (token dikirim manual, `sendToken=false`).
+- Maks 5 notifikasi per poll (terbaru); sisanya digabung "dan N notifikasi lain" → daftar Notifikasi.
+- Kanal: Tagihan & Pembayaran (invoice/wallet/boost), Gangguan Jaringan (outage, prioritas tinggi), Tiket,
+  Info & Promo (lainnya). Ikon kecil `res/drawable/ic_stat_notify.xml`.
+- Ketuk notifikasi → `MainActivity` (singleTop) dengan extra `notif_screen`/`notif_id`/`notif_account` →
+  `PendingNotifNav` → `NavController.openNotifTarget()`: invoice, ticket, wallet, boost, contract, outage, upgrade,
+  announcement, notifications (fallback). Notifikasi milik akun lain (sudah ganti akun) hanya membuka aplikasi.
+- Izin `POST_NOTIFICATIONS` (Android 13+): dialog penjelasan sekali setelah login ("Nanti saja" tidak ditanya lagi).
+- Layar Akun → grup "Notifikasi": sakelar on/off (mati = batalkan work) + status izin (ketuk → pengaturan sistem).
+- Logout / 401 di aplikasi → work dibatalkan, state akun dibuang, notifikasi yang tampil dihapus.
 
 ## Aturan untuk agen / pengembang fitur
 

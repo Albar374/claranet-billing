@@ -344,6 +344,18 @@ class WebMenu
             ]],
         ];
 
+        // LAPORAN OWNER OTOMATIS: disisipkan setelah "Analitik Bisnis" bila route fiturnya terdaftar.
+        if (\Illuminate\Support\Facades\Route::has('owner-report.index')) {
+            foreach ($menu as &$group) {
+                if ($group['section'] === 'LAPORAN') {
+                    array_splice($group['items'], 1, 0, [
+                        ['route' => 'owner-report.index', 'icon' => 'fa-file-pdf', 'label' => 'Laporan Owner'],
+                    ]);
+                }
+            }
+            unset($group);
+        }
+
         // Laporan pendapatan / bagi hasil mitra hanya untuk Developer (halaman terkunci bagi role lain).
         if (!$user->canSeeMitraRevenue()) {
             $hidden = ['kemitraan.commission-report', 'kemitraan.revenue-report'];

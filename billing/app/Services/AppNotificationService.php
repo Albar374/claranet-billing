@@ -62,36 +62,17 @@ class AppNotificationService
 
     public function notifyCustomerInvoice(int $customerId, string $invoiceNumber, string $url, int $invoiceId = 0): void
     {
-        CustomerNotification::create([
-            'customer_id' => $customerId,
-            'type'        => 'invoice_created',
-            'title'       => 'Tagihan Baru',
-            'body'        => "Tagihan {$invoiceNumber} telah diterbitkan.",
-            'url'         => $url,
-        ]);
-        $this->push()->notifyCustomer($customerId, 'Tagihan Baru', "Tagihan {$invoiceNumber} telah diterbitkan.", [
-            'type'           => 'invoice_created',
-            'url'            => $url,
-            'invoice_id'     => (string) $invoiceId,
-            'invoice_number' => $invoiceNumber,
-        ], 'invoice_created');
+        // Lewat CustomerNotifier: lonceng + feed aplikasi (target invoice) + push FCM, saklar & anti-duplikat.
+        \App\Support\Features\CustomerNotifier::send($customerId, 'invoice_created', 'Tagihan Baru',
+            "Tagihan {$invoiceNumber} telah diterbitkan.", $url, ['screen' => 'invoice', 'id' => $invoiceId ?: null],
+            true, null, ['invoice_id' => (string) $invoiceId, 'invoice_number' => $invoiceNumber]);
     }
 
     public function notifyCustomerInvoicePaid(int $customerId, string $invoiceNumber, string $url, int $invoiceId = 0): void
     {
-        CustomerNotification::create([
-            'customer_id' => $customerId,
-            'type'        => 'invoice_paid',
-            'title'       => 'Pembayaran Diterima',
-            'body'        => "Tagihan {$invoiceNumber} telah lunas. Terima kasih!",
-            'url'         => $url,
-        ]);
-        $this->push()->notifyCustomer($customerId, 'Pembayaran Diterima', "Tagihan {$invoiceNumber} telah lunas. Terima kasih!", [
-            'type'           => 'invoice_paid',
-            'url'            => $url,
-            'invoice_id'     => (string) $invoiceId,
-            'invoice_number' => $invoiceNumber,
-        ], 'invoice_paid');
+        \App\Support\Features\CustomerNotifier::send($customerId, 'invoice_paid', 'Pembayaran Diterima',
+            "Tagihan {$invoiceNumber} telah lunas. Terima kasih!", $url, ['screen' => 'invoice', 'id' => $invoiceId ?: null],
+            true, null, ['invoice_id' => (string) $invoiceId, 'invoice_number' => $invoiceNumber]);
     }
 
     public function notifyCustomerProgress(int $customerId, string $ticketNumber, string $actorName, string $url): void

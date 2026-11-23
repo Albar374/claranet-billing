@@ -22,6 +22,9 @@ Route::prefix('pelanggan')
         Route::get('/gangguan',                [$c, 'incidents']);
         Route::get('/promo',                   [$c, 'promo']);
 
+        // Feed notifikasi (polling aplikasi tanpa Firebase) — limiter baca bernama `pelanggan-app-read`.
+        Route::get('/notifikasi/feed',         [$c, 'notificationFeed'])->middleware('throttle:pelanggan-app-read');
+
         Route::get('/csat/pending',            [$c, 'csatPending']);
         Route::post('/csat/{id}',              [$c, 'csatSubmit'])->whereNumber('id')->middleware('throttle:pelanggan-app-write');
     });

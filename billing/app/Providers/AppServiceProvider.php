@@ -63,6 +63,14 @@ class AppServiceProvider extends ServiceProvider
                 : 'ip:' . $request->ip();
             return \Illuminate\Cache\RateLimiting\Limit::perMinute(10)->by('pelanggan-app-write|' . $who);
         });
+        // Baca berkala API aplikasi pelanggan (feed notifikasi polling) — kunci sama: koneksi:id pelanggan.
+        \Illuminate\Support\Facades\RateLimiter::for('pelanggan-app-read', function (\Illuminate\Http\Request $request) {
+            $u = $request->user();
+            $who = $u instanceof \Illuminate\Database\Eloquent\Model
+                ? ($u->getConnectionName() ?? 'default') . ':' . $u->getKey()
+                : 'ip:' . $request->ip();
+            return \Illuminate\Cache\RateLimiting\Limit::perMinute(30)->by('pelanggan-app-read|' . $who);
+        });
 
         // Gerbang integrasi mesin (MyAsistant) — dipasang SEBELUM EnsureServiceKey.
         // Kunci valid → satu kuota untuk seluruh bot (per kunci, bukan per IP).

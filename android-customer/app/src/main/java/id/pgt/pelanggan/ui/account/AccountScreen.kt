@@ -61,6 +61,7 @@ import id.pgt.pelanggan.BuildConfig
 import id.pgt.pelanggan.PelangganApp
 import id.pgt.pelanggan.data.CoreApi
 import id.pgt.pelanggan.data.Customer
+import id.pgt.pelanggan.notify.NotificationSettingsRows
 import id.pgt.pelanggan.ui.common.AppScaffold
 import id.pgt.pelanggan.ui.common.RefreshBox
 import id.pgt.pelanggan.ui.common.ResultView
@@ -126,6 +127,8 @@ fun AccountScreen(nav: NavController) {
                             if (f.upgrade || f.cuti) MenuRow(Icons.Outlined.SwapVert, if (f.upgrade) "Ubah Paket" else "Cuti Berlangganan") { nav.navigate(Routes.UPGRADE) }
                         }
                     }
+
+                    item { MenuGroup("Notifikasi") { NotificationSettingsRows() } }
 
                     item {
                         MenuGroup("Bantuan") {

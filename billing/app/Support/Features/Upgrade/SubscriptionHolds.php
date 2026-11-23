@@ -87,7 +87,8 @@ final class SubscriptionHolds
         $h->refresh();
         PackageChange::notifyCustomer($h->customer, 'Cuti Berlangganan Disetujui',
             'Layanan dihentikan sementara mulai ' . $h->start_date->isoFormat('D MMM YYYY')
-            . ' dan aktif kembali otomatis ' . $h->end_date->isoFormat('D MMM YYYY') . '. Tidak ada tagihan selama cuti.');
+            . ' dan aktif kembali otomatis ' . $h->end_date->isoFormat('D MMM YYYY') . '. Tidak ada tagihan selama cuti.',
+            'hold_approved', (int) $h->id);
         return $h;
     }
 
@@ -96,7 +97,8 @@ final class SubscriptionHolds
         if ($h->status !== 'pending') throw new \RuntimeException('Pengajuan sudah diproses.');
         $h->update(['status' => 'rejected', 'admin_note' => $note, 'processed_by' => $userId, 'processed_at' => now()]);
         PackageChange::notifyCustomer($h->customer, 'Pengajuan Cuti Ditolak',
-            'Pengajuan cuti berlangganan Anda ditolak.' . ($note ? " Catatan: {$note}" : ''));
+            'Pengajuan cuti berlangganan Anda ditolak.' . ($note ? " Catatan: {$note}" : ''),
+            'hold_rejected', (int) $h->id);
     }
 
     /** Batalkan: pending/terjadwal → cancelled; sedang cuti → aktifkan kembali sekarang. */
@@ -163,7 +165,7 @@ final class SubscriptionHolds
         $h->appendLog("{$why} {$msg}");
         $h->fill(['status' => 'completed', 'resumed_at' => now()])->save();
         if ($c) {
-            PackageChange::notifyCustomer($c, 'Layanan Aktif Kembali', 'Masa cuti berlangganan Anda telah selesai. ' . $msg);
+            PackageChange::notifyCustomer($c, 'Layanan Aktif Kembali', 'Masa cuti berlangganan Anda telah selesai. ' . $msg, 'hold_ended', (int) $h->id);
         }
         return $msg;
     }

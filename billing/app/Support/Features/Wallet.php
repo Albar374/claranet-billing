@@ -186,7 +186,8 @@ final class Wallet
                 'Tagihan dibayar dari saldo',
                 "Tagihan {$invoice->invoice_number} (" . self::rp($amount) . ') dibayar dari saldo. Sisa saldo ' . self::rp($bal) . '.',
                 // InvoiceService::pay sudah kirim WA konfirmasi bayar bila whatsapp_send_invoice aktif → hindari WA ganda.
-                !setting('whatsapp_send_invoice')
+                !setting('whatsapp_send_invoice'),
+                'wallet_payment', ['screen' => 'invoice', 'id' => (int) $invoice->id]
             );
         }
         return $payment;
@@ -417,7 +418,8 @@ final class Wallet
             self::notifyCustomer($customer,
                 "Halo {$customer->name},\n\nTop up saldo sebesar *" . self::rp($res['credited']) . "* berhasil.\nSaldo Anda sekarang: *" . self::rp($bal) . '*',
                 'Top up saldo berhasil',
-                'Top up ' . self::rp($res['credited']) . ' berhasil. Saldo ' . self::rp($bal) . '.'
+                'Top up ' . self::rp($res['credited']) . ' berhasil. Saldo ' . self::rp($bal) . '.',
+                true, 'wallet_topup', ['screen' => 'wallet', 'id' => (int) $topup->id]
             );
             // Auto-bayar langsung tagihan yang menunggak bila diaktifkan.
             try {
@@ -463,18 +465,18 @@ final class Wallet
 
     // ── Notifikasi ───────────────────────────────────────────────────────────
 
-    public static function notifyCustomer(Customer $customer, string $waMessage, string $title, string $body, bool $sendWa = true): void
+    /**
+     * $type: wallet_topup (top up berhasil) | wallet_payment (tagihan dibayar dari saldo) | wallet (lainnya).
+     * $target: layar aplikasi, mis. ['screen' => 'invoice', 'id' => 12]; kosong → layar saldo.
+     */
+    public static function notifyCustomer(Customer $customer, string $waMessage, string $title, string $body, bool $sendWa = true, string $type = 'wallet', array $target = []): void
     {
         $conn = $customer->getConnectionName() ?: DB::getDefaultConnection();
-        try {
-            \App\Models\CustomerNotification::on($conn)->create([
-                'customer_id' => $customer->id,
-                'type'        => 'wallet',
-                'title'       => $title,
-                'body'        => $body,
-                'url'         => route('pelanggan.saldo.index'),
-            ]);
-        } catch (\Throwable) {}
+        $url = null;
+        try { $url = route('pelanggan.saldo.index'); } catch (\Throwable) {}
+        // Lonceng portal + feed aplikasi + push FCM lewat CustomerNotifier.
+        CustomerNotifier::send((int) $customer->id, $type, $title, $body, $url,
+            $target ?: ['screen' => 'wallet', 'id' => null], true, $conn);
 
         if (!$sendWa || !setting('whatsapp_enabled') || !setting('wallet_notify_wa', '1')) return;
         $phone = (string) ($customer->whatsapp ?: ($customer->phone ?? ''));

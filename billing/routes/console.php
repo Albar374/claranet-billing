@@ -548,3 +548,11 @@ Schedule::command('promo:process')->dailyAt('07:30')->timezone('Asia/Jakarta')->
 Schedule::command('boost:expire')->everyMinute()->name('boost-expire')->withoutOverlapping(10);
 /* UPGRADE: mulai cuti berlangganan terjadwal & aktifkan kembali yang masa cutinya selesai — harian 00:20 */
 Schedule::command('subscription:resume-holds')->dailyAt('00:20')->timezone('Asia/Jakarta')->name('subscription-resume-holds')->withoutOverlapping();
+/* LAPORAN OWNER OTOMATIS: cek harian pada jam owner_report_send_time — buat & kirim laporan mingguan (hari weekly_day)
+   / bulanan (tanggal monthly_day) per perusahaan bila periode itu belum ada. Master owner_report_enabled (default 0). */
+Schedule::command('report:owner --send')
+    ->dailyAt($schedTime('owner_report_send_time', '07:00'))
+    ->timezone('Asia/Jakarta')
+    ->name('owner-report')
+    ->when(fn () => (string) setting('owner_report_enabled', '0') === '1')
+    ->withoutOverlapping();

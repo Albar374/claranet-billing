@@ -7,6 +7,8 @@ import id.pgt.pelanggan.data.AuthResponse
 import id.pgt.pelanggan.data.CoreApi
 import id.pgt.pelanggan.data.Customer
 import id.pgt.pelanggan.data.SessionStore
+import id.pgt.pelanggan.notify.NotificationPoller
+import id.pgt.pelanggan.notify.NotifyChannels
 import id.pgt.pelanggan.update.UpdateChecker
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -44,8 +46,11 @@ class PelangganApp : Application() {
         session = SessionStore(this)
         api = ApiClient(session)
         updater = UpdateChecker(scope)
+        NotifyChannels.ensure(this)
         scope.launch { api.unauthorized.collect { clearSession() } }
         refreshSession()
+        // Hanya pastikan jadwal (proses juga bisa dibuat WorkManager di latar); poll segera ada di MainActivity.onResume.
+        NotificationPoller.schedule(this)
     }
 
     /** Validasi token tersimpan ke server (GET profile). Offline → pakai data tersimpan. */
@@ -79,6 +84,8 @@ class PelangganApp : Application() {
         // switch-account mengirim daftar tanpa field company & hanya dari DB yang sama → simpan daftar login awal.
         if (!fromSwitch) session.linkedAccounts = res.linkedAccounts
         _auth.value = AuthState.LoggedIn(res.customer, pickAccount = !fromSwitch && res.linkedAccounts.size > 1)
+        // Akun (mungkin) berganti → state poller notifikasi mengikuti akun baru.
+        NotificationPoller.onSessionChanged(this)
     }
 
     /** Selesai memilih akun (atau tetap di akun yang ada). */
@@ -101,6 +108,7 @@ class PelangganApp : Application() {
     private fun clearSession() {
         session.clear()
         _auth.value = AuthState.LoggedOut
+        NotificationPoller.onSessionChanged(this)
     }
 
     companion object {

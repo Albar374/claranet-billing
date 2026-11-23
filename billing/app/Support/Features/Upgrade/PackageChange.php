@@ -4,7 +4,6 @@ namespace App\Support\Features\Upgrade;
 
 use App\Http\Controllers\CustomerController;
 use App\Models\Customer;
-use App\Models\CustomerNotification;
 use App\Models\Invoice;
 use App\Models\InvoiceItem;
 use App\Models\Package;
@@ -241,7 +240,8 @@ final class PackageChange
         $r->update(['status' => 'rejected', 'admin_note' => $note, 'processed_by' => $userId, 'processed_at' => now()]);
         $r->loadMissing(['customer', 'toPackage']);
         self::notifyCustomer($r->customer, 'Pengajuan Ubah Paket Ditolak',
-            'Pengajuan ubah paket ke ' . ($r->toPackage?->name ?? '-') . ' ditolak.' . ($note ? " Catatan: {$note}" : ''));
+            'Pengajuan ubah paket ke ' . ($r->toPackage?->name ?? '-') . ' ditolak.' . ($note ? " Catatan: {$note}" : ''),
+            'package_change_rejected', (int) $r->id);
     }
 
     /**
@@ -313,7 +313,7 @@ final class PackageChange
             $body = "Paket Anda kini {$to->name}.";
             if ($amount > 0) $body .= ' Tagihan selisih Rp ' . number_format($amount, 0, ',', '.') . ' telah diterbitkan.';
             if ($amount < 0) $body .= ' Kredit selisih Rp ' . number_format(abs($amount), 0, ',', '.') . ' diberikan.';
-            self::notifyCustomer($c, 'Ubah Paket Disetujui', $body);
+            self::notifyCustomer($c, 'Ubah Paket Disetujui', $body, 'package_change_approved', (int) $r->id);
 
             return $r->fresh();
         } catch (\Throwable $e) {
@@ -440,18 +440,18 @@ final class PackageChange
 
     // ── Notifikasi ───────────────────────────────────────────────────────
 
-    public static function notifyCustomer(?Customer $c, string $title, string $body): void
+    /**
+     * $type: package_change_approved | package_change_rejected | hold_approved | hold_rejected | hold_ended
+     * (default 'package_change'); $refId = id pengajuan (package_change_requests / subscription_holds).
+     */
+    public static function notifyCustomer(?Customer $c, string $title, string $body, string $type = 'package_change', ?int $refId = null): void
     {
         if (!$c) return;
-        try {
-            CustomerNotification::create([
-                'customer_id' => $c->id, 'type' => 'package_change',
-                'title' => $title, 'body' => $body, 'url' => route('pelanggan.paket.index'),
-            ]);
-        } catch (\Throwable) {}
-        try {
-            app(\App\Services\PushNotificationService::class)->notifyCustomer($c->id, $title, $body, ['type' => 'package_change']);
-        } catch (\Throwable) {}
+        $url = null;
+        try { $url = route('pelanggan.paket.index'); } catch (\Throwable) {}
+        // Lonceng portal + feed aplikasi + push FCM (sekali) lewat CustomerNotifier.
+        \App\Support\Features\CustomerNotifier::send((int) $c->id, $type, $title, $body, $url,
+            ['screen' => 'upgrade', 'id' => $refId], true, $c->getConnectionName());
         if (setting('whatsapp_enabled') && !app()->runningUnitTests() && ($phone = $c->whatsapp_number)) {
             try {
                 app(\App\Services\WhatsappService::class)->send($phone,
