@@ -37,6 +37,8 @@ class RoleController extends Controller
                 ['permission' => 'packages.index',            'label' => 'Paket Internet',         'icon' => 'fa-box'],
                 ['permission' => 'regionals.index',           'label' => 'Regional Paket',         'icon' => 'fa-map'],
                 ['permission' => 'promo.index',               'label' => 'Kode Promo & Referral (Edit = kupon, terapkan, pengaturan)', 'icon' => 'fa-tags'],
+                ['permission' => 'contracts.index',           'label' => 'Kontrak Digital (Edit = buat/kirim, batalkan, pengaturan)', 'icon' => 'fa-file-signature'], // KONTRAK DIGITAL
+                ['permission' => 'contracts.templates',       'label' => 'Template Kontrak (Edit = buat/ubah/hapus template)', 'icon' => 'fa-file-lines'],      // KONTRAK DIGITAL
             ]],
             ['section' => 'TIKET', 'items' => [
                 ['permission' => 'installation-requests.index',    'label' => 'Request Pemasangan',          'icon' => 'fa-file-signature'],

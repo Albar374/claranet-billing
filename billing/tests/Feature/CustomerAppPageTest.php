@@ -16,6 +16,8 @@ class CustomerAppPageTest extends IntegrasiTestCase
         parent::setUp();
         $this->withoutVite();
         Setting::set('company_name', 'ISP Uji Aplikasi');
+        // APK aplikasi baru diutamakan /aplikasi/unduh — kosongkan agar tes APK lama tetap berlaku.
+        Setting::set('customer_app_apk_url', '');
     }
 
     public function test_halaman_publik_tanpa_apk_tetap_ada_tombol_portal(): void

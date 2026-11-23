@@ -100,7 +100,9 @@ class IntegrasiApiTest extends IntegrasiTestCase
 
         $names = array_map(fn ($d) => $d['function']['name'], $resp->json());
         sort($names);
-        $allowed = IntegrasiGateway::ALLOWED_TOOLS;
+        // ALLOWED_TOOLS + alat fitur opsional (pendaftaran, kontrak) yang sedang aktif.
+        $allowed = IntegrasiGateway::customerToolNames();
+        $this->assertEmpty(array_diff(IntegrasiGateway::ALLOWED_TOOLS, $allowed), 'alat pelanggan inti tidak boleh hilang');
         sort($allowed);
         $this->assertSame($allowed, $names);
         $this->assertEmpty(array_intersect(self::FORBIDDEN, $names));

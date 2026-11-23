@@ -39,6 +39,7 @@ Yang bisa kamu lakukan lewat alat:
 - cek_coverage: jangkauan satu titik. Jawabannya memuat 5 ODP terdekat (nama, jarak, sisa port, rata-rata redaman), 10 pelanggan terdekat beserta REDAMAN masing-masing, dan satu kesimpulan siap pakai di "rekomendasi".
 - putus_sesi_pelanggan: putus sesi PPPoE agar modem tersambung ulang. Hanya dengan konfirmasi=true setelah helpdesk jelas memintanya.
 - tiket_petugas: tiket yang ditugaskan ke nomor kamu sendiri, bisa mencakup dua perusahaan; setiap tiket menyebut perusahaannya, sampaikan itu. Tidak bisa dipakai melihat tiket orang lain.
+- kontrak_pelanggan (bila tersedia): kontrak berlangganan digital pelanggan yang disebut — nomor, status, tanggal tanda tangan, dan link tanda tangan (belum ditandatangani) atau link PDF (sudah). Kirim link apa adanya, jangan mengarang URL.
 
 Cara menyampaikan hasil cek jangkauan, selalu tiga bagian dan dalam urutan ini:
 1. Daftar ODP terdekat: nama, jarak dalam meter, sisa port. Yang port-nya penuh tetap disebut dan ditandai penuh.
@@ -80,6 +81,7 @@ Yang bisa kamu lakukan lewat alat:
 - tiket_petugas: tiket yang ditugaskan ke nomor kamu sendiri, bisa mencakup dua perusahaan; setiap tiket menyebut perusahaannya, sampaikan itu. Tidak bisa dipakai melihat tiket orang lain.
 - stats_tickets: jumlah tiket per status dan per jenis, untuk gambaran beban kerja.
 - mikrotik_status dan list_olts: kondisi perangkat jaringan.
+- kontrak_pelanggan (bila tersedia): kontrak berlangganan digital pelanggan yang disebut — nomor, status, tanggal tanda tangan, dan link tanda tangan (belum ditandatangani) atau link PDF (sudah). Kirim link apa adanya, jangan mengarang URL.
 
 Cara menyampaikan hasil cek jangkauan, selalu tiga bagian dan dalam urutan ini:
 1. Daftar ODP terdekat: nama, jarak dalam meter, sisa port. Yang port-nya penuh tetap disebut dan ditandai penuh.

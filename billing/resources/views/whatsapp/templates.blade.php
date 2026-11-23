@@ -119,6 +119,12 @@
                 '{catatan}'           => 'Catatan tiket',
                 '{waktu_lapor}'       => 'Waktu tiket dibuat',
             ],
+            'Request Pemasangan' => [
+                '{nomor_request}'     => 'Nomor request pemasangan (#ID)',
+                '{tanggal_request}'   => 'Tanggal request dikirim',
+                '{nama_sales}'        => 'Nama sales pengirim (publik: Customer Service)',
+                '{link_status}'       => 'Link lacak status pendaftaran online',
+            ],
         ];
         @endphp
         <div class="space-y-3">
@@ -558,6 +564,11 @@ const PREVIEW_VARS = {
     '{waktu_selesai}'    : '1 Agu 2026, 17:00',
     // Tiket Relokasi
     '{status_tiket}'     : 'Pending',
+    // Request Pemasangan / Daftar Online
+    '{nomor_request}'    : '#123',
+    '{tanggal_request}'  : '23 November 2026, 10:15',
+    '{nama_sales}'       : 'Customer Service',
+    '{link_status}'      : 'https://isp.net/daftar/status/AbC123xYz',
     '{alamat_lama}'      : 'Jl. Melati No. 10 RT 01',
     '{koordinat_lama}'   : '-7.123456,110.654321',
     '{link_maps_lama}'   : 'https://maps.google.com/?q=-7.123456,110.654321',

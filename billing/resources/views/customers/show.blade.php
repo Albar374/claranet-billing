@@ -452,6 +452,10 @@
                 </div>
             </div>
 
+            @if(class_exists(\App\Support\Features\Contract::class) && \Illuminate\Support\Facades\Route::has('contracts.store'))
+                @include('features.contract._customer-card', ['customer' => $customer])
+            @endif
+
             <!-- Poin Loyalitas -->
             <div class="bg-gradient-to-br from-yellow-50 to-amber-50 rounded-xl border border-amber-200 shadow-sm p-5">
                 <div class="flex items-center justify-between mb-2">

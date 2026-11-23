@@ -182,6 +182,13 @@
             <i class="fas fa-chevron-right text-purple-400 text-xs"></i>
         </a>
 
+        @if(\Illuminate\Support\Facades\Route::has('signup.form') && \App\Services\Signup\SignupService::enabled())
+        <p class="mt-4 text-center text-sm text-gray-500">
+            Belum berlangganan?
+            <a href="{{ route('signup.form') }}" class="font-semibold text-purple-600 hover:underline">Daftar online</a>
+        </p>
+        @endif
+
         <div class="mt-5 pt-5 border-t border-gray-100 text-center">
             <a href="{{ route('landing') }}" class="text-sm text-gray-400 hover:text-gray-600 transition-colors">
                 <i class="fas fa-arrow-left mr-1"></i> Kembali ke Beranda

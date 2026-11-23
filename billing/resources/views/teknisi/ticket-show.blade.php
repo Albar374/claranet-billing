@@ -592,6 +592,9 @@
     </div>
     @endif {{-- end if entity (customer or prospect) --}}
 
+    {{-- Kontrak Berlangganan (fitur Kontrak Digital; hanya pemasangan yang pelanggannya sudah dibuat) --}}
+    @include('teknisi.partials.contract-card', ['ticket' => $ticket, 'companyQuery' => $companyQuery ?? ''])
+
     {{-- Progress --}}
     <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
         <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between">

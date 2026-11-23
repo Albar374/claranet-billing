@@ -1471,15 +1471,28 @@ class WhatsappService
             'email'          => $req->email ?? '-',
             'alamat'         => $req->address ?? '-',
             'paket'          => $req->package?->name ?? '-',
-            'nama_sales'     => $req->creator?->name ?? '-',
+            // Pendaftaran publik (landing / daftar online) tidak punya sales → "Customer Service".
+            'nama_sales'     => $req->creator?->name ?? 'Customer Service',
             'nomor_request'  => '#' . $req->id,
             'tanggal_request'=> $req->created_at?->isoFormat('D MMMM YYYY, HH:mm') ?? now()->isoFormat('D MMMM YYYY, HH:mm'),
             'catatan'        => $req->notes ?? '',
             'nama_isp'       => setting('company_name', config('app.name')),
         ];
 
+        // PENDAFTARAN ONLINE: link lacak status publik (/daftar/status/{token}).
+        try {
+            $vars['link_status'] = \App\Services\Signup\SignupService::trackUrl($req);
+        } catch (\Throwable) {
+            $vars['link_status'] = '';
+        }
+
         $message = $this->renderMessage('installation_request_received', $vars, $gateway);
         if ($message === null) return false;
+
+        // Template lama belum memakai {link_status} → tambahkan baris link di akhir pesan.
+        if ($message !== '' && $vars['link_status'] !== '' && !str_contains($message, $vars['link_status'])) {
+            $message .= "\n\n🔎 Pantau status pendaftaran Anda:\n" . $vars['link_status'];
+        }
 
         return $this->send($req->whatsapp, $message, $gateway, 'installation_request_received', $vars,
             $this->getTemplateButtons('installation_request_received', $vars),

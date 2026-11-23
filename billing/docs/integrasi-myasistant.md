@@ -62,6 +62,10 @@ pesan masuk dari nomor N
                          ├─ 200 → lanjut seperti di atas
                          ├─ 422 tidak_cocok → minta ulang (lihat sisa_percobaan)
                          └─ 429 terkunci → minta coba lagi nanti / hubungi admin
+                       Calon pelanggan (bukan pelanggan, ingin pasang) TIDAK
+                       perlu verifikasi: link_pendaftaran / status_pendaftaran
+                       langsung jalan dengan X-Pengirim: N (bila fitur
+                       Pendaftaran Online terpasang)
 ```
 
 ## Membuat / merotasi kunci
@@ -277,6 +281,31 @@ sama dengan link di notifikasi WhatsApp tagihan: membuat/memakai ulang checkout
 DOKU (QRIS, VA, e-wallet) dan memperbarui link yang kedaluwarsa; invoice otomatis
 lunas lewat webhook DOKU. `link_invoice` = `/inv/{token}` (lihat/unduh invoice).
 Token publik dibuat saat pertama kali diminta, hanya untuk invoice milik pengirim.
+
+#### Alat fitur opsional: pendaftaran online & kontrak digital
+
+Tiga alat berikut **hanya muncul** di `/tools` (dan hanya bisa dieksekusi)
+selama fiturnya terpasang. Tanpa fiturnya, namanya tidak dikenal: tidak ada di
+katalog dan eksekusinya 403 seperti alat di luar daftar izin. Daftar yang
+sedang berlaku: `IntegrasiGateway::customerToolNames()` (juga yang ditampilkan
+halaman Pengaturan).
+
+| Alat | Syarat aktif | Siapa | Perilaku |
+|---|---|---|---|
+| `link_pendaftaran` | `App\Services\Signup\SignupService` + rute `signup.form` ada | **siapa saja**, termasuk nomor yang belum pelanggan | `link_pendaftaran` (= `route('signup.form')`, `/daftar`), `jumlah_paket`, `paket[]` (`nama`, `kecepatan`, `harga`, `harga_teks`, `siklus`) — paket aktif, tidak tersembunyi, bukan paket mitra, dari perusahaan A (pendaftaran publik dipin ke A). Tanpa argumen. |
+| `status_pendaftaran` | sama | **siapa saja**, tapi hanya pendaftaran atas **nomor `X-Pengirim`** | Pendaftaran (`installation_requests`) **terakhir** yang `whatsapp`-nya cocok dengan nomor pengirim (bentuk 08…/62…/+62…, juga yang diketik dengan spasi/tanda hubung). Hasil: `ditemukan`, `nama`, `paket`, `tanggal_daftar`, `tahap` (dari `SignupService::currentStage()`), `timeline[]` (`tahap`, `selesai`, `waktu` dari `SignupService::timeline()`), `link_lacak` (`SignupService::trackUrl()`). **Tidak** mengirim alamat, NIK, email, foto, atau catatan. `arguments` diabaikan seluruhnya — tidak ada cara menyebut nomor lain. Tidak ditemukan → `ditemukan:false` + `link_pendaftaran`. |
+| `kontrak_saya` | `App\Support\Features\Contract::enabled()` true | pelanggan terverifikasi (aturan sama dengan alat pelanggan lain; `customer_id` opsional, harus milik pengirim) | `ada_kontrak`, `nomor`, `status` (`draft`/`sent`/`signed`/`void`), `status_label`, `tanggal_tanda_tangan`, dan **salah satu**: `link_tanda_tangan` (status `draft`/`sent` — isi kontrak sudah dibekukan saat dibuat dan draf tetap bisa ditandatangani) atau `link_pdf` (hanya `signed`); `void` tidak diberi link. Belum ada kontrak → `ada_kontrak:false`. |
+
+`link_pendaftaran` dan `status_pendaftaran` adalah **satu-satunya** alat yang
+melewati syarat "pengirim harus pelanggan" di jalur tanpa `X-Peran`; jawabannya
+`company:null`, `customer_id:null`. Alat pelanggan lain untuk nomor yang sama
+tetap 403 `belum_terverifikasi`. Untuk peran petugas/supervisor/owner keduanya
+tidak tersedia (403).
+
+Tidak ada alat jangkauan publik terpisah: `cek_coverage` tetap khusus petugas
+(datanya memuat ODP dan redaman pelanggan sekitar). Calon pelanggan diarahkan ke
+formulir `/daftar`, yang memeriksa jangkauannya sendiri lewat
+`SignupService::publicCoverage()`.
 
 Alat yang membaca data **seluruh perusahaan** — `search_customers`,
 `search_invoices`, `unpaid_aging`, `outstanding_summary`, `mikrotik_status`,
@@ -526,6 +555,10 @@ itu ditolak 403 dan `GET /tools` mengembalikan daftar kosong.
 | `sales` | Izinkan peran sales | hanya `cek_coverage`, `list_packages`, `tiket_petugas` |
 | `admin` | Izinkan peran admin kantor | seluruh alat teknisi + `mikrotik_status`, `list_olts`, `stats_tickets` |
 
+Selama fitur Kontrak aktif (`Contract::enabled()`), peran `admin` dan
+`helpdesk` juga mendapat `kontrak_pelanggan` (lihat tabel di bawah). Dengan
+fitur mati, daftar alat keduanya persis seperti di atas.
+
 Nilai `X-Peran` yang tidak dikenal **tidak** jatuh ke peran yang lebih luas:
 permintaannya diperlakukan sebagai permintaan pelanggan, jalur paling sempit,
 yang mewajibkan pengirimnya pelanggan terverifikasi.
@@ -540,6 +573,7 @@ Alat lapangan yang dipakai bersama peran-peran di atas:
 | `foto_pelanggan` | `pelanggan` | tautan foto rumah, modem, ODP, redaman, speedtest (tanpa KTP) |
 | `cek_coverage` | `lat`+`lng`, atau `pelanggan` | 5 ODP terdekat, 10 pelanggan terdekat dengan redamannya, dan `rekomendasi` siap pakai — lihat di bawah |
 | `putus_sesi_pelanggan` | `pelanggan`, `konfirmasi` (true) | **alat tulis satu-satunya**: putus sesi PPPoE pelanggan itu agar modem tersambung ulang; aturan sama dengan `putus_sesi_saya` (konfirmasi, jeda 10 menit, saklar `putus_sesi`) |
+| `kontrak_pelanggan` | `pelanggan` | hanya `admin`/`helpdesk`, hanya selama fitur Kontrak aktif: `pelanggan` (identitas) + isi yang sama dengan `kontrak_saya` (nomor, status, label, tanggal tanda tangan, link tanda tangan/PDF) |
 
 Pelanggan dicari di kedua perusahaan. Tidak ditemukan → `result.error`;
 nomor yang terdaftar pada beberapa pelanggan → `result.pilih_salah_satu`.
@@ -768,6 +802,10 @@ Ditolak:
 
 # Model mencoba membaca pelanggan lain → 403
 # {"ok":false,"kode":"bukan_milik_pengirim","message":"ID pelanggan '9912000999' bukan milik nomor pengirim. Layanan milik pengirim: 8655211565, 9912000123."}
+
+# Calon pelanggan (nomor belum terdaftar) → tetap 200 untuk alat pendaftaran
+# -d '{"name":"status_pendaftaran","arguments":{}}'
+# {"ok":true,"name":"status_pendaftaran","company":null,"customer_id":null,"result":{"ditemukan":true,"nama":"Budi","paket":"Home 20","tanggal_daftar":"20/11/2026 10:12","tahap":"Survei lokasi","timeline":[{"tahap":"Diterima","selesai":true,"waktu":"20/11/2026 10:12"},{"tahap":"Survei lokasi","selesai":false,"waktu":null}],"link_lacak":"https://…/daftar/lacak/…"}}
 
 # Alat di luar daftar izin → 403
 # {"ok":false,"message":"Alat 'search_customers' tidak diizinkan untuk integrasi."}

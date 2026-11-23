@@ -193,6 +193,12 @@
                     <i class="fas fa-wifi text-purple-600"></i> Lihat Paket
                 </a>
                 @endif
+                @if(\Illuminate\Support\Facades\Route::has('signup.form') && \App\Services\Signup\SignupService::enabled())
+                {{-- PENDAFTARAN ONLINE: halaman /daftar (wizard + cek area + lacak status) --}}
+                <a href="{{ route('signup.form', request()->only('ref', 'promo')) }}" class="btn btn-lg" style="background:#facc15;color:#1e1b4b">
+                    <i class="fas fa-file-signature"></i> Daftar Online
+                </a>
+                @endif
                 @php $cta2Text = setting('lp_cta2_text'); $cta2Url = setting('lp_cta2_url'); @endphp
                 <a href="{{ $cta2Text ? ($cta2Url ?: route('pelanggan.login')) : route('pelanggan.login') }}" class="btn btn-lg" style="background:rgba(255,255,255,.12);color:#fff;border-color:rgba(255,255,255,.3)">
                     <i class="fas fa-sign-in-alt"></i> {{ $cta2Text ?: 'Portal Pelanggan' }}

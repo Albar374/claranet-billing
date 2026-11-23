@@ -71,6 +71,14 @@ ditawarkan billing, jadi bot tidak pernah menjanjikan yang tidak bisa diambil.
 | "Sudah saya bayar bulan lalu" | `riwayat_pembayaran` | Invoice lunas + tanggal bayar |
 | "Tiket saya bagaimana?" | `tiket_saya` | Status tiket gangguan (menunggu sisi billing) |
 | "Paketnya apa saja?" | `list_packages` | Katalog paket + harga |
+| "Kontrak saya mana? / mau tanda tangan" | `kontrak_saya` | Status kontrak, nomor, tanggal tanda tangan, link tanda tangan (belum) atau PDF (sudah) — hanya bila fitur Kontrak billing aktif |
+| "Mau pasang baru, daftarnya gimana?" | `link_pendaftaran` | Link formulir `/daftar` + paket aktif. **Boleh untuk nomor yang belum pelanggan** |
+| "Pendaftaran saya sudah sampai mana?" | `status_pendaftaran` | Tahap terakhir + timeline + link lacak, hanya pendaftaran atas nomor pengirim. **Boleh untuk nomor yang belum pelanggan** |
+
+Nomor yang belum terverifikasi hanya ditawari `list_packages`,
+`link_pendaftaran`, `status_pendaftaran`, dan alat verifikasi (`publicTools` di
+`internal/bot/tools.go`). Staf `admin`/`helpdesk` mendapat `kontrak_pelanggan`
+(kontrak pelanggan yang disebut) selama fitur Kontrak aktif.
 
 ## Batas yang dijaga MyAsistant sendiri
 

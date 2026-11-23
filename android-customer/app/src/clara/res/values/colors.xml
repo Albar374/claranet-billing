@@ -1,0 +1,8 @@
+<resources>
+    <!-- ClaraNET: biru logo. -->
+    <color name="brand">#0284C7</color>
+    <color name="brand_dark">#075985</color>
+    <color name="brand_light">#E0F2FE</color>
+    <color name="splash_bg">#0284C7</color>
+    <color name="launcher_bg">#FFFFFF</color>
+</resources>

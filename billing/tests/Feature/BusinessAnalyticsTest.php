@@ -97,15 +97,21 @@ class BusinessAnalyticsTest extends IntegrasiTestCase
     {
         $id = $this->customer(['name' => 'Budi Berisiko', 'service_status' => 'isolir']);
         // Dibayar 10 hari setelah jatuh tempo (> toleransi isolir 3 hari) dan 1 hari setelahnya.
-        $due1 = now()->subMonths(3)->startOfMonth()->addDays(9);
-        $this->invoice($id, ['period_start' => $due1->copy()->startOfMonth(), 'due_date' => $due1->toDateString(),
+        // Tiap invoice diberi periode berbeda: invoices punya unique (customer_id, period_start),
+        // jadi periode default (bulan ini) tidak boleh dipakai dua kali. Skor churn memakai due_date/paid_at.
+        $period = fn (int $monthsAgo) => [
+            'period_start' => now()->startOfMonth()->subMonthsNoOverflow($monthsAgo)->toDateString(),
+            'period_end'   => now()->startOfMonth()->subMonthsNoOverflow($monthsAgo)->endOfMonth()->toDateString(),
+        ];
+        $due1 = now()->startOfMonth()->subMonthsNoOverflow(3)->addDays(9);
+        $this->invoice($id, $period(3) + ['due_date' => $due1->toDateString(),
             'status' => 'paid', 'paid_amount' => 150000, 'paid_at' => $due1->copy()->addDays(10)]);
-        $due2 = now()->subMonths(2)->startOfMonth()->addDays(9);
-        $this->invoice($id, ['period_start' => $due2->copy()->startOfMonth(), 'due_date' => $due2->toDateString(),
+        $due2 = now()->startOfMonth()->subMonthsNoOverflow(2)->addDays(9);
+        $this->invoice($id, $period(2) + ['due_date' => $due2->toDateString(),
             'status' => 'paid', 'paid_amount' => 150000, 'paid_at' => $due2->copy()->addDay()]);
         // Dua tagihan terbuka lewat jatuh tempo (terlama 40 hari).
-        $this->invoice($id, ['due_date' => now()->subDays(40)->toDateString(), 'status' => 'overdue']);
-        $this->invoice($id, ['due_date' => now()->subDays(10)->toDateString(), 'status' => 'unpaid']);
+        $this->invoice($id, $period(1) + ['due_date' => now()->subDays(40)->toDateString(), 'status' => 'overdue']);
+        $this->invoice($id, $period(0) + ['due_date' => now()->subDays(10)->toDateString(), 'status' => 'unpaid']);
         foreach ([5, 20, 60] as $d) $this->ticket($id, now()->subDays($d));
         $this->ticket($id, now()->subDays(120)); // di luar 90 hari → tidak dihitung
         return $id;

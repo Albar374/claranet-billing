@@ -152,6 +152,9 @@
     ["tiket_saya", "Status tiket gangguan milik pelanggan."],
     ["status_koneksi_saya", "Sesi PPPoE di RADIUS dan kondisi ONU milik pelanggan."],
     ["list_packages", "Daftar paket layanan beserta harganya."],
+    ["kontrak_saya", "Kontrak digital pelanggan: status, link tanda tangan atau PDF (bila fitur Kontrak aktif)."],
+    ["link_pendaftaran", "Calon pelanggan: link formulir pendaftaran + paket (bila fitur Pendaftaran Online aktif)."],
+    ["status_pendaftaran", "Calon pelanggan: tahap pendaftaran atas nomor pengirim + link lacak."],
     ["verifikasi_pelanggan", "Milik MyAsistant: membuktikan nomor tak terdaftar milik pelanggan."]
   ];
 

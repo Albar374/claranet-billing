@@ -67,7 +67,7 @@
             </div>
             <div>
                 <h3 class="font-semibold text-gray-800">Pembaruan Aplikasi Android</h3>
-                <p class="text-xs text-gray-500">Kelola versi APK yang didistribusikan ke pelanggan</p>
+                <p class="text-xs text-gray-500">Kelola versi APK aplikasi pelanggan lama (MyPandawa)</p>
             </div>
         </div>
 
@@ -161,6 +161,101 @@
                 <div id="apk-upload-result" class="hidden"></div>
             </form>
             <p class="text-xs text-gray-400 mt-2"><i class="fas fa-info-circle mr-1"></i>Setelah upload, URL APK otomatis diperbarui. Pelanggan akan mendapat notifikasi update saat membuka aplikasi.</p>
+        </div>
+    </div>
+
+    {{-- ── Aplikasi Pelanggan (baru, native) ─────────────────────────────────
+         Terpisah dari APK lama di atas: dibaca /api/pelanggan/app-version?app=pelanggan
+         dan diutamakan oleh /aplikasi/unduh. Kode versi 0 = tidak menawarkan pembaruan. --}}
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-6">
+        <div class="flex items-center gap-3 mb-5">
+            <div class="w-9 h-9 rounded-xl bg-purple-50 flex items-center justify-center">
+                <i class="fas fa-mobile-screen-button text-purple-600 text-sm"></i>
+            </div>
+            <div>
+                <h3 class="font-semibold text-gray-800">Aplikasi Pelanggan (baru)</h3>
+                <p class="text-xs text-gray-500">APK aplikasi pelanggan native — terpisah dari APK aplikasi lama di atas</p>
+            </div>
+        </div>
+
+        <form action="{{ route('settings.update') }}" method="POST">
+            @csrf
+            <div class="grid grid-cols-1 md:grid-cols-2 gap-4 mb-4">
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Versi Terbaru <span class="text-gray-400">(contoh: 1.0.0)</span></label>
+                    <input type="text" name="customer_app_version" value="{{ setting('customer_app_version','') }}"
+                           placeholder="1.0.0" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Kode Versi Terbaru <span class="text-gray-400">(0 = tidak ada pembaruan)</span></label>
+                    <input type="number" min="0" name="customer_app_version_code" value="{{ setting('customer_app_version_code','0') }}"
+                           placeholder="0" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Kode Versi Minimum <span class="text-gray-400">(di bawah ini = paksa update)</span></label>
+                    <input type="number" min="0" name="customer_app_min_version_code" value="{{ setting('customer_app_min_version_code','0') }}"
+                           placeholder="0 = tidak ada paksa update" class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-medium text-gray-600 mb-1">URL APK Eksternal <span class="text-gray-400">(kosongkan jika upload di bawah)</span></label>
+                    <input type="text" name="customer_app_apk_url" value="{{ setting('customer_app_apk_url','') }}"
+                           placeholder="https://..." class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">
+                </div>
+                <div class="md:col-span-2">
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Catatan Rilis</label>
+                    <textarea name="customer_app_notes" rows="3" placeholder="Apa yang baru di versi ini..."
+                              class="w-full px-3 py-2 border border-gray-200 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-blue-500">{{ setting('customer_app_notes','') }}</textarea>
+                </div>
+            </div>
+            <div class="flex justify-end">
+                <button type="submit" class="px-5 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors">
+                    <i class="fas fa-save mr-1.5"></i> Simpan Info Versi
+                </button>
+            </div>
+        </form>
+
+        <hr class="my-5 border-gray-100">
+
+        <div>
+            <p class="text-sm font-medium text-gray-700 mb-3">Upload File APK ke Server <span class="text-xs text-gray-400">(disimpan sebagai apk/pelanggan.apk)</span></p>
+            @php
+                $newApkPath = setting('customer_app_apk_url','');
+                $newApkDisplayUrl = $newApkPath
+                    ? (str_starts_with($newApkPath,'http') ? $newApkPath : asset('storage/'.$newApkPath))
+                    : '';
+            @endphp
+            @if($newApkPath)
+            <div class="flex items-center gap-3 p-3 bg-green-50 border border-green-200 rounded-lg mb-3">
+                <i class="fas fa-android text-green-600"></i>
+                <div class="flex-1 min-w-0">
+                    <p class="text-sm font-medium text-green-800">APK tersedia</p>
+                    <a href="{{ $newApkDisplayUrl }}" target="_blank" class="text-xs text-green-600 hover:underline truncate block">{{ $newApkDisplayUrl }}</a>
+                </div>
+                <form action="{{ route('settings.customer-app-apk.delete') }}" method="POST"
+                      onsubmit="return confirm('Hapus APK aplikasi pelanggan?')">
+                    @csrf
+                    <input type="hidden" name="_method" value="DELETE">
+                    <button type="submit" class="text-red-500 hover:text-red-700 text-sm px-2 py-1 rounded hover:bg-red-50 transition-colors">
+                        <i class="fas fa-trash"></i> Hapus
+                    </button>
+                </form>
+            </div>
+            @endif
+
+            <form action="{{ route('settings.customer-app-apk.upload') }}" method="POST" enctype="multipart/form-data"
+                  class="flex items-center gap-3" onsubmit="var b=this.querySelector('button[type=submit]'); b.disabled=true; b.textContent='Mengunggah...';">
+                @csrf
+                <label class="flex-1 flex items-center gap-2 cursor-pointer border-2 border-dashed border-gray-200 rounded-lg px-4 py-3 hover:border-blue-400 transition-colors">
+                    <i class="fas fa-upload text-gray-400"></i>
+                    <span class="text-sm text-gray-500" data-label>Pilih file .apk (maks. 100 MB)</span>
+                    <input type="file" name="customer_app_apk" accept=".apk" class="hidden" required
+                           onchange="this.parentElement.querySelector('[data-label]').textContent = this.files[0] ? this.files[0].name : 'Pilih file .apk (maks. 100 MB)'">
+                </label>
+                <button type="submit" class="px-4 py-3 bg-green-600 text-white text-sm font-medium rounded-lg hover:bg-green-700 transition-colors whitespace-nowrap">
+                    <i class="fas fa-cloud-upload-alt mr-1"></i> Upload
+                </button>
+            </form>
+            <p class="text-xs text-gray-400 mt-2"><i class="fas fa-info-circle mr-1"></i>Isi juga Kode Versi Terbaru (versionCode APK) agar aplikasi menawarkan pembaruan. Halaman /aplikasi/unduh memakai APK ini bila ada, selain itu APK lama.</p>
         </div>
     </div>
 

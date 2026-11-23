@@ -24,6 +24,8 @@ class InstallationRequestModule extends PelangganModule
     public function menuRoutes(): array { return ['installation-requests.index']; }
     public function title(): string { return 'Request Pemasangan'; }
     public function icon(): string { return 'fa-file-signature'; }
+    /** Tab bersama OnlineSignupModule ("Pendaftaran Online") — tab hanya muncul bila keduanya boleh dilihat. */
+    public function tabLabel(): ?string { return 'Semua Request'; }
 
     public function query(User $user, Request $request): Builder
     {

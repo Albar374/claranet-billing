@@ -69,6 +69,18 @@ var allowedTools = map[string]bool{
 	"status_koneksi_saya": true, // sesi PPPoE di RADIUS + status ONU milik pengirim
 	"putus_sesi_saya":     true, // putus sesi PPPoE sendiri agar modem tersambung ulang (billing minta konfirmasi + jeda)
 	"list_packages":       true, // katalog paket, bukan data pelanggan
+	// kontrak_saya: kontrak digital milik pengirim (status, nomor, tanggal
+	// tanda tangan, link tanda tangan atau PDF). Billing hanya menawarkannya
+	// selama fitur Kontrak aktif; selama tidak, nama ini tidak pernah muncul
+	// di katalog dan izinnya di sini tidak membuka apa pun.
+	"kontrak_saya": true,
+	// Dua alat calon pelanggan. Berbeda dari semua alat di atas, keduanya
+	// boleh dipanggil nomor yang BELUM pelanggan (lihat publicTools di paket
+	// bot): link_pendaftaran hanya link formulir + katalog paket, dan
+	// status_pendaftaran dibatasi billing ke pendaftaran atas nomor
+	// X-Pengirim sendiri — argumen model diabaikan di sana.
+	"link_pendaftaran":   true,
+	"status_pendaftaran": true,
 }
 
 // supervisorTools is the fleet-wide set an operational supervisor may reach.
@@ -144,6 +156,10 @@ var helpdeskTools = map[string]bool{
 	"cek_coverage":             true,
 	"putus_sesi_pelanggan":     true,
 	"tiket_petugas":            true,
+	// kontrak_pelanggan: kontrak digital pelanggan yang disebut. Helpdesk
+	// yang paling sering ditanya "kontrak saya mana?". Billing menawarkannya
+	// hanya selama fitur Kontrak aktif.
+	"kontrak_pelanggan": true,
 }
 
 // salesTools sengaja sempit. Pekerjaan sales adalah calon pelanggan, bukan
@@ -177,6 +193,7 @@ var adminTools = map[string]bool{
 	"mikrotik_status":          true,
 	"list_olts":                true,
 	"stats_tickets":            true,
+	"kontrak_pelanggan":        true, // kontrak digital pelanggan yang disebut (selama fitur Kontrak aktif)
 }
 
 // StaffTools memilih daftar izin untuk satu peran petugas.
@@ -261,7 +278,7 @@ const (
 	// jaringan, dan analitik SEMUA perusahaan, baca-saja. Sengaja tidak lewat
 	// NormalizeStaffRole — owner bukan petugas, dan nilai peran petugas yang
 	// rusak tidak boleh pernah berubah menjadi owner.
-	RoleOwner      = "owner"
+	RoleOwner = "owner"
 )
 
 // ownerTools adalah alat billing untuk peran owner. Keempatnya MEMBACA; tidak

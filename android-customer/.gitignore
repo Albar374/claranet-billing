@@ -1,0 +1,10 @@
+.gradle/
+build/
+app/build/
+local.properties
+# Kunci tanda tangan APK — simpan di luar repo.
+*.jks
+*.keystore
+keystore.properties
+# Cache compiler Kotlin 2.x
+.kotlin/

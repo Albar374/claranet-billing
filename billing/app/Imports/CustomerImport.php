@@ -331,7 +331,8 @@ class CustomerImport implements ToCollection, WithHeadingRow, WithBatchInserts, 
                     $this->updated++;
                     $this->updatedList[] = "Baris {$rowNum}: {$name} (ID {$finalCustomerId}) — data diperbarui.";
                 } else {
-                    Customer::create($payload);
+                    // Impor massal: jangan buat & kirim Kontrak Digital otomatis per baris.
+                    \App\Support\Features\Contract::withoutAutoSend(fn () => Customer::create($payload));
                     $this->imported++;
                 }
             } catch (\Throwable $e) {

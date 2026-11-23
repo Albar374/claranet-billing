@@ -43,6 +43,27 @@ class AppServiceProvider extends ServiceProvider
             return \Illuminate\Cache\RateLimiting\Limit::perMinute(120)->by('isolir-page|' . $request->ip());
         });
 
+        // Beli SPEED BOOST lewat API pelanggan (auth:sanctum, tokenable = Customer). Customer BUKAN
+        // Authenticatable, jadi `throttle:10,1` biasa gagal (ThrottleRequests memanggil
+        // $user->getAuthIdentifier()). Limiter bernama dengan kunci eksplisit menghindari itu.
+        \Illuminate\Support\Facades\RateLimiter::for('pelanggan-boost-buy', function (\Illuminate\Http\Request $request) {
+            $u = $request->user();
+            $who = $u instanceof \Illuminate\Database\Eloquent\Model
+                ? ($u->getConnectionName() ?? 'default') . ':' . $u->getKey()
+                : 'ip:' . $request->ip();
+            return \Illuminate\Cache\RateLimiting\Limit::perMinute(10)->by('pelanggan-boost-buy|' . $who);
+        });
+
+        // Aksi tulis API aplikasi pelanggan (saldo top up/bayar, jawab survei) — alasan sama dengan
+        // limiter boost di atas: kunci eksplisit koneksi:id pelanggan, bukan getAuthIdentifier().
+        \Illuminate\Support\Facades\RateLimiter::for('pelanggan-app-write', function (\Illuminate\Http\Request $request) {
+            $u = $request->user();
+            $who = $u instanceof \Illuminate\Database\Eloquent\Model
+                ? ($u->getConnectionName() ?? 'default') . ':' . $u->getKey()
+                : 'ip:' . $request->ip();
+            return \Illuminate\Cache\RateLimiting\Limit::perMinute(10)->by('pelanggan-app-write|' . $who);
+        });
+
         // Gerbang integrasi mesin (MyAsistant) — dipasang SEBELUM EnsureServiceKey.
         // Kunci valid → satu kuota untuk seluruh bot (per kunci, bukan per IP).
         // Tanpa kunci valid → kuota kecil per IP DAN kuota global; IP bisa dipalsukan

@@ -82,6 +82,7 @@ class WebMenu
                 ['route' => 'customer-dismantles.index', 'icon' => 'fa-user-slash', 'label' => 'Pelanggan Dismantle'],
                 ['route' => 'promo.index',          'match' => 'promo.*', 'icon' => 'fa-tags',          'label' => 'Kode Promo & Referral'],
                 ['route' => 'package-changes.index',  'icon' => 'fa-right-left',  'label' => 'Ubah Paket & Cuti'],
+                ['route' => 'contracts.index',        'match' => 'contracts.*', 'icon' => 'fa-file-signature', 'label' => 'Kontrak Digital'], // KONTRAK DIGITAL
             ]],
             ['section' => 'LEAD', 'items' => [
                 ['route' => 'leads.index',                 'icon' => 'fa-user-tag',       'label' => 'Lead Management'],

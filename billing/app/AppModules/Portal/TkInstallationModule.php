@@ -3,14 +3,18 @@
 namespace App\AppModules\Portal;
 
 use App\AppModules\Action;
+use App\AppModules\ContractActions;
 use App\AppModules\Field;
 
 /**
  * Teknisi → Tiket Pemasangan (installationTickets: pemasangan, belum ditutup).
- * Aksi: progress, redaman (dBm), foto lapangan, set ODP, input barang, tandai selesai.
+ * Aksi: progress, redaman (dBm), foto lapangan, set ODP, input barang, tandai selesai,
+ * kontrak berlangganan (link tanda tangan / kirim WA — bila fitur kontrak aktif & pelanggan sudah dibuat).
  */
 class TkInstallationModule extends TeknisiTicketBase
 {
+    use ContractActions;
+
     public function key(): string { return 'tk-installation'; }
     public function menuRoutes(): array { return ['teknisi.tickets.installation']; }
     public function title(): string { return 'Tiket Pemasangan'; }
@@ -30,7 +34,7 @@ class TkInstallationModule extends TeknisiTicketBase
             Field::make('technician_rx', 'Redaman (dBm)')->type('number'),
             Field::make('technician_rx_at', 'Redaman diinput')->type('datetime'),
         ]);
-        return $fields;
+        return array_merge($fields, $this->contractFields());
     }
 
     public function actions(): array
@@ -46,6 +50,7 @@ class TkInstallationModule extends TeknisiTicketBase
             $this->setOdpAction(),
             $this->itemsAction(),
             $this->closeAction(),
+            ...$this->contractActions('teknisi.tickets.contract.open', 'teknisi.tickets.contract.send'),
         ];
     }
 }

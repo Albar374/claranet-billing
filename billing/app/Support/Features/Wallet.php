@@ -96,7 +96,9 @@ final class Wallet
         self::account($customer); // pastikan baris ada sebelum lock
 
         [$reference, $invoiceId] = self::normalizeRef($ref);
-        $createdBy ??= auth()->id();
+        // Hanya id STAF (users). Di API pelanggan, auth()->user() adalah Customer (bukan
+        // Authenticatable) sehingga auth()->id() melempar BadMethodCallException.
+        $createdBy ??= (($__u = auth()->user()) instanceof \App\Models\User ? $__u->id : null);
 
         return DB::connection($conn)->transaction(function () use ($conn, $customer, $signed, $type, $note, $reference, $invoiceId, $createdBy, $proofPath) {
             $w = CustomerWallet::on($conn)->where('customer_id', $customer->id)->lockForUpdate()->firstOrFail();

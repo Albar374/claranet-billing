@@ -13,6 +13,9 @@ return [
     \App\AppModules\Pelanggan\LeadModule::class,
     \App\AppModules\Pelanggan\SalesModule::class,
     \App\AppModules\Pelanggan\InstallationRequestModule::class,
+    \App\AppModules\Pelanggan\OnlineSignupModule::class,   // tab "Pendaftaran Online" (installation-requests.index)
+    // KONTRAK DIGITAL (menu contracts.index)
+    \App\AppModules\Pelanggan\ContractModule::class,
     // TIKET
     \App\AppModules\Pelanggan\InstallationTicketModule::class,
     \App\AppModules\Pelanggan\SurveyTicketModule::class,

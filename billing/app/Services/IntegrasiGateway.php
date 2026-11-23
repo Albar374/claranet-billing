@@ -52,6 +52,41 @@ class IntegrasiGateway
     ];
 
     /**
+     * Alat untuk CALON pelanggan: satu-satunya alat yang boleh dipanggil nomor
+     * yang BELUM terdaftar / terverifikasi sebagai pelanggan.
+     *
+     * Sengaja di luar ALLOWED_TOOLS karena dua hal berbeda dari alat di sana:
+     *  - pengirimnya tidak harus pelanggan (jalur `senderCustomers` dilewati);
+     *  - keduanya hanya hidup bila fitur Pendaftaran Online terpasang
+     *    (SignupService + rute `signup.form`). Tanpa itu, namanya tidak muncul
+     *    di katalog dan eksekusinya ditolak 403 seperti alat tak dikenal.
+     *
+     * link_pendaftaran tidak menyentuh data siapa pun (link + katalog paket).
+     * status_pendaftaran HANYA membaca pendaftaran atas nomor X-Pengirim
+     * sendiri — tidak ada argumen yang bisa menyebut nomor lain.
+     */
+    public const PUBLIC_TOOLS = [
+        'link_pendaftaran',   // link formulir /daftar + paket aktif
+        'status_pendaftaran', // tahap pendaftaran terakhir atas nomor pengirim + link lacak
+    ];
+
+    /**
+     * Kontrak digital milik pengirim. Di luar ALLOWED_TOOLS karena hanya hidup
+     * bila fitur Kontrak terpasang DAN aktif (Contract::enabled()).
+     */
+    public const CONTRACT_TOOL = 'kontrak_saya';
+
+    /** Kontrak satu pelanggan yang disebut, untuk peran petugas di CONTRACT_STAFF_ROLES. */
+    public const CONTRACT_STAFF_TOOL = 'kontrak_pelanggan';
+
+    /**
+     * Peran petugas yang boleh melihat kontrak pelanggan yang disebut: admin
+     * kantor (mengurus administrasi) dan helpdesk (menjawab "kontrak saya
+     * mana?" yang masuk). Teknisi dan sales tidak punya keperluan.
+     */
+    public const CONTRACT_STAFF_ROLES = ['admin', 'helpdesk'];
+
+    /**
      * Alat yang boleh dipanggil untuk PERAN SUPERVISOR (header X-Peran:
      * supervisor dari MyAsistant), bukan untuk pelanggan.
      *
@@ -326,7 +361,120 @@ class IntegrasiGateway
     public static function isAllowed(string $name): bool
     {
         if ($name === 'putus_sesi_saya' && !self::sessionRestartEnabled()) return false;
+        if (in_array($name, self::PUBLIC_TOOLS, true)) return self::signupAvailable();
+        if ($name === self::CONTRACT_TOOL) return self::contractAvailable();
         return in_array($name, self::ALLOWED_TOOLS, true);
+    }
+
+    /** Alat ini milik calon pelanggan (boleh untuk nomor yang belum terverifikasi)? */
+    public static function isPublicTool(string $name): bool
+    {
+        return in_array($name, self::PUBLIC_TOOLS, true) && self::signupAvailable();
+    }
+
+    /**
+     * Nama alat jalur pelanggan yang SEDANG berlaku: ALLOWED_TOOLS ditambah
+     * alat fitur opsional (pendaftaran, kontrak) yang terpasang dan aktif.
+     * Dipakai halaman Pengaturan dan uji katalog.
+     */
+    public static function customerToolNames(): array
+    {
+        return array_values(array_filter(
+            [...self::ALLOWED_TOOLS, ...self::PUBLIC_TOOLS, self::CONTRACT_TOOL],
+            fn (string $n) => self::isAllowed($n)
+        ));
+    }
+
+    /**
+     * Fitur Pendaftaran Online terpasang? Dibangun terpisah; selama kelas atau
+     * rutenya belum ada, alat calon pelanggan tidak ada sama sekali.
+     */
+    public static function signupAvailable(): bool
+    {
+        try {
+            return class_exists(\App\Services\Signup\SignupService::class)
+                && class_exists(\App\Models\InstallationRequest::class)
+                && \Illuminate\Support\Facades\Route::has('signup.form');
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /** Fitur Kontrak Digital terpasang DAN diaktifkan di Pengaturan? */
+    public static function contractAvailable(): bool
+    {
+        $cls = \App\Support\Features\Contract::class;
+        if (!class_exists($cls) || !method_exists($cls, 'enabled')) return false;
+        return (bool) self::featureCall($cls, 'enabled');
+    }
+
+    /**
+     * Panggil satu method fitur opsional (statis atau lewat container) tanpa
+     * bergantung pada bentuk persisnya. Argumen dipotong sebanyak parameter
+     * yang dideklarasikan, jadi `statusLabel()` dan `statusLabel($kontrak)`
+     * sama-sama terpanggil. Galat tipe (bentuk argumen tidak cocok) dibalas
+     * null diam-diam supaya pemanggil bisa mencoba bentuk lain; galat lain
+     * dilaporkan lalu juga dibalas null — fitur yang rusak tidak boleh
+     * menjatuhkan jawaban bot.
+     */
+    private static function featureCall(string $class, string $method, array $args = []): mixed
+    {
+        if (!class_exists($class) || !method_exists($class, $method)) return null;
+        try {
+            $ref = new \ReflectionMethod($class, $method);
+            if (!$ref->isPublic()) return null;
+            if (!$ref->isVariadic()) {
+                $args = array_slice($args, 0, $ref->getNumberOfParameters());
+            }
+            if (count($args) < $ref->getNumberOfRequiredParameters()) return null;
+            if (!self::argsFit($ref, $args)) return null;
+            return $ref->isStatic() ? $ref->invokeArgs(null, $args) : $ref->invokeArgs(app($class), $args);
+        } catch (\TypeError) {
+            return null;
+        } catch (\Throwable $e) {
+            report($e);
+            return null;
+        }
+    }
+
+    /**
+     * Objek tidak dikirim ke parameter bertipe skalar. Tanpa strict_types,
+     * model Eloquent (punya __toString) diam-diam berubah menjadi JSON saat
+     * masuk ke `statusLabel(string $status)`, dan labelnya jadi sampah alih-
+     * alih galat yang bisa ditangkap.
+     */
+    private static function argsFit(\ReflectionMethod $ref, array $args): bool
+    {
+        foreach ($ref->getParameters() as $i => $param) {
+            if (!array_key_exists($i, $args)) break;
+            $type = $param->getType();
+            if ($type instanceof \ReflectionNamedType && $type->isBuiltin()
+                && is_object($args[$i]) && !in_array($type->getName(), ['mixed', 'object'], true)) {
+                return false;
+            }
+        }
+        return true;
+    }
+
+    /** Panggil method instans pada objek fitur (mis. `$kontrak->signUrl()`), aman. */
+    private static function objectCall(?object $obj, string $method, array $args = []): mixed
+    {
+        if (!$obj || !method_exists($obj, $method)) return null;
+        try {
+            $ref = new \ReflectionMethod($obj, $method);
+            if (!$ref->isPublic() || $ref->isStatic()) return null;
+            if (!$ref->isVariadic()) {
+                $args = array_slice($args, 0, $ref->getNumberOfParameters());
+            }
+            if (count($args) < $ref->getNumberOfRequiredParameters()) return null;
+            if (!self::argsFit($ref, $args)) return null;
+            return $ref->invokeArgs($obj, $args);
+        } catch (\TypeError) {
+            return null;
+        } catch (\Throwable $e) {
+            report($e);
+            return null;
+        }
     }
 
     /**
@@ -484,6 +632,11 @@ class IntegrasiGateway
                 ['pelanggan' => $pelanggan,
                  'konfirmasi' => ['type' => 'boolean', 'description' => 'WAJIB true. Teknisi sudah meminta sesi pelanggan ini diputus.']],
                 ['pelanggan', 'konfirmasi'])] : []),
+            ...(self::contractAvailable() ? [$def(self::CONTRACT_STAFF_TOOL,
+                'Kontrak berlangganan digital satu pelanggan: nomor kontrak, status (draf, menunggu tanda tangan, sudah ditandatangani, dibatalkan), '
+                . 'tanggal tanda tangan, serta link tanda tangan (bila belum ditandatangani) atau link PDF (bila sudah). '
+                . 'Kirim link apa adanya, JANGAN mengarang URL.',
+                ['pelanggan' => $pelanggan], ['pelanggan'])] : []),
         ];
     }
 
@@ -519,13 +672,20 @@ class IntegrasiGateway
      */
     public static function roleTools(string $role): array
     {
-        return match (strtolower(trim($role))) {
+        $role  = strtolower(trim($role));
+        $tools = match ($role) {
             self::ROLE_TEKNISI  => self::TECHNICIAN_TOOLS,
             self::ROLE_HELPDESK => self::HELPDESK_TOOLS,
             self::ROLE_SALES    => self::SALES_TOOLS,
             self::ROLE_ADMIN    => self::ADMIN_TOOLS,
             default             => [],
         };
+        // Kontrak pelanggan hanya ada selama fitur Kontrak terpasang dan aktif;
+        // dengan fitur mati, daftar peran persis seperti sebelumnya.
+        if ($tools && in_array($role, self::CONTRACT_STAFF_ROLES, true) && self::contractAvailable()) {
+            $tools[] = self::CONTRACT_STAFF_TOOL;
+        }
+        return $tools;
     }
 
     /** Nama saklar Pengaturan untuk satu peran petugas. */
@@ -913,7 +1073,245 @@ class IntegrasiGateway
                 . self::SESSION_RESTART_COOLDOWN_MINUTES . ' menit antar pemutusan. Pelanggan dikenali OTOMATIS dari nomor pengirim.',
                 ['customer_id' => $cid,
                  'konfirmasi'  => ['type' => 'boolean', 'description' => 'WAJIB true. Pelanggan sudah menyetujui sesinya disegarkan.']]),
+            // ── Fitur opsional; disaring isAllowed() di definitions(). ──
+            $fn(self::CONTRACT_TOOL,
+                'Kontrak berlangganan digital milik pelanggan yang sedang chat: nomor kontrak, status (draf, menunggu '
+                . 'tanda tangan, sudah ditandatangani, dibatalkan), tanggal tanda tangan, serta link tanda tangan online '
+                . '(bila belum ditandatangani) atau link unduh PDF (bila sudah). Pakai untuk pertanyaan seperti "kontrak saya '
+                . 'mana?", "mau tanda tangan kontrak", "minta salinan kontrak". Kirim link apa adanya, JANGAN mengarang URL. '
+                . 'Pelanggan dikenali OTOMATIS dari nomor WhatsApp pengirim — JANGAN minta ID pelanggan. Panggil tanpa argumen.',
+                ['customer_id' => $cid]),
+            $fn('link_pendaftaran',
+                'Link formulir pendaftaran pemasangan baru (online, bisa diisi sendiri dari HP) beserta daftar paket aktif '
+                . '(nama, kecepatan, harga per bulan). Pakai untuk CALON pelanggan yang ingin pasang / berlangganan / '
+                . 'menanyakan cara daftar. Boleh dipanggil walau nomor pengirim belum terdaftar. Kirim link apa adanya, '
+                . 'JANGAN mengarang URL. Panggil tanpa argumen.'),
+            $fn('status_pendaftaran',
+                'Status pendaftaran pemasangan baru yang diajukan dari nomor WhatsApp pengirim ini: tahap saat ini '
+                . '(mis. diterima, survei, dijadwalkan, terpasang), urutan tahapnya, dan link untuk melacak sendiri. '
+                . 'Pakai untuk pertanyaan seperti "pendaftaran saya sudah sampai mana?", "kapan dipasang?". Hanya membaca '
+                . 'pendaftaran atas nomor pengirim sendiri; tidak bisa mengecek pendaftaran nomor lain. Boleh dipanggil walau '
+                . 'nomor pengirim belum terdaftar sebagai pelanggan. Panggil tanpa argumen.'),
         ];
+    }
+
+    // ── Calon pelanggan: link & status pendaftaran ──────────────────────────
+
+    /**
+     * Jalankan alat calon pelanggan. Tidak ada pelanggan yang dicocokkan:
+     * link_pendaftaran tidak menyentuh data siapa pun, dan status_pendaftaran
+     * berlingkup NOMOR PENGIRIM — $args sengaja diabaikan seluruhnya, jadi
+     * model tidak punya cara menyebut nomor orang lain.
+     *
+     * @return array{status:int, company:?string, customer_id:?string, result:array}
+     */
+    public function executePublic(string $name, array $args, string $sender): array
+    {
+        if (!self::isPublicTool($name)) {
+            throw new \InvalidArgumentException("Alat '{$name}' tidak diizinkan.");
+        }
+        $result = match ($name) {
+            'link_pendaftaran'   => $this->signupLink(),
+            'status_pendaftaran' => $this->signupStatus($sender),
+        };
+        return ['status' => 200, 'company' => null, 'customer_id' => null, 'result' => $result];
+    }
+
+    /** URL formulir pendaftaran publik. */
+    private function signupFormUrl(): string
+    {
+        return $this->safeUrl(fn () => route('signup.form')) ?? url('/daftar');
+    }
+
+    private function signupLink(): array
+    {
+        $paket = [];
+        try {
+            // Pendaftaran publik dipin ke perusahaan A (InstallationRequest
+            // tinggal di koneksi `mysql`), jadi katalognya juga dari A. Paket
+            // mitra (reseller) dan paket tersembunyi tidak ditawarkan ke umum.
+            $q = \App\Models\Package::on(CompanyContext::CONNECTION_A)
+                ->where('is_active', true)->where('is_hidden', false)->whereNull('reseller_id')
+                ->orderBy('price')->limit(20);
+            foreach ($q->get(['id', 'name', 'price', 'speed_limit', 'speed_download', 'billing_cycle']) as $p) {
+                $paket[] = array_filter([
+                    'nama'       => $p->name,
+                    // speed_download tersimpan dalam Kbps (lihat Package::speed_label / MikrotikService).
+                    'kecepatan'  => $p->speed_limit ?: ($p->speed_download
+                        ? ((int) $p->speed_download >= 1024 ? round($p->speed_download / 1024, 1) . ' Mbps' : (int) $p->speed_download . ' Kbps')
+                        : null),
+                    'harga'      => (float) $p->price,
+                    'harga_teks' => self::rupiah($p->price),
+                    'siklus'     => $p->billing_cycle,
+                ], fn ($v) => $v !== null && $v !== '');
+            }
+        } catch (\Throwable $e) {
+            report($e);
+        }
+        return [
+            'link_pendaftaran' => $this->signupFormUrl(),
+            'jumlah_paket'     => count($paket),
+            'paket'            => $paket,
+            'catatan'          => 'Kirim link pendaftaran apa adanya. Calon pelanggan mengisi nama, alamat, titik lokasi, dan '
+                                . 'paket di formulir itu; jangkauan lokasinya dicek otomatis di sana. '
+                                . ($paket ? 'Harga paket dari data billing, jangan diubah.' : 'Daftar paket belum bisa dibaca; minta calon pelanggan melihatnya di formulir.'),
+        ];
+    }
+
+    /**
+     * Pendaftaran TERAKHIR atas nomor pengirim. Yang dikembalikan sengaja
+     * sempit: tahap, urutan tahap, paket, dan link lacak — tanpa alamat,
+     * NIK, foto, atau catatan internal, karena nomor WhatsApp bukan bukti
+     * bahwa yang chat adalah orang yang mengisi formulir.
+     */
+    private function signupStatus(string $sender): array
+    {
+        $variants = self::phoneVariants($sender);
+        if (!$variants) {
+            return ['error' => 'Nomor pengirim tidak dikenali, status pendaftaran tidak bisa dicari.'];
+        }
+        // Nomor di formulir disimpan seperti diketik: 08…, +62…, kadang dengan
+        // spasi/tanda hubung. Bentuk tanpa pemisah dibandingkan juga.
+        $bare = array_values(array_unique(array_map(fn ($v) => ltrim($v, '+'), $variants)));
+        try {
+            $req = \App\Models\InstallationRequest::query()
+                ->where(function ($w) use ($variants, $bare) {
+                    $w->whereIn('whatsapp', $variants)
+                      ->orWhereIn(DB::raw("REPLACE(REPLACE(REPLACE(REPLACE(whatsapp, ' ', ''), '-', ''), '.', ''), '+', '')"), $bare);
+                })
+                ->with('package:id,name')
+                ->latest('id')
+                ->first();
+        } catch (\Throwable $e) {
+            report($e);
+            return ['error' => 'Data pendaftaran tidak bisa dibaca saat ini.'];
+        }
+        if (!$req) {
+            return [
+                'ditemukan'        => false,
+                'catatan'          => 'Belum ada pendaftaran pemasangan atas nomor WhatsApp ini. Bila ia mendaftar dengan nomor lain, '
+                                    . 'minta ia membuka link lacak yang dikirim saat mendaftar. Bila belum mendaftar, tawarkan link pendaftaran.',
+                'link_pendaftaran' => $this->signupFormUrl(),
+            ];
+        }
+
+        $svc = \App\Services\Signup\SignupService::class;
+        $timeline = [];
+        foreach ((array) (self::featureCall($svc, 'timeline', [$req]) ?? []) as $step) {
+            if (!is_array($step)) continue;
+            $timeline[] = [
+                'kunci'   => (string) ($step['key'] ?? ''),
+                'tahap'   => (string) ($step['label'] ?? $step['key'] ?? ''),
+                'selesai' => (bool) ($step['done'] ?? false),
+                'waktu'   => self::waktu($step['at'] ?? null),
+            ];
+        }
+        $tahap = $this->signupStageLabel(self::featureCall($svc, 'currentStage', [$req]), $timeline);
+        $track = self::featureCall($svc, 'trackUrl', [$req]);
+
+        return array_filter([
+            'ditemukan'     => true,
+            'nama'          => $req->name,
+            'paket'         => $req->package?->name,
+            'tanggal_daftar' => self::waktu($req->created_at),
+            'tahap'         => $tahap,
+            'timeline'      => array_map(fn ($t) => array_diff_key($t, ['kunci' => 1]), $timeline),
+            'link_lacak'    => is_string($track) && $track !== '' ? $track : null,
+            'catatan'       => 'Sampaikan tahap saat ini dan langkah berikutnya dari timeline. Kirim link lacak apa adanya bila ada. '
+                             . 'Jadwal pasti ditentukan tim kami; jangan menjanjikan tanggal yang tidak ada di data.',
+        ], fn ($v) => $v !== null && $v !== '' && $v !== []);
+    }
+
+    /**
+     * Label tahap dari SignupService::currentStage(), apa pun bentuknya:
+     * array (label/key), string kunci tahap (dicocokkan ke timeline), atau
+     * string label. Tanpa jawaban sama sekali: tahap terakhir yang selesai.
+     */
+    private function signupStageLabel(mixed $stage, array $timeline): ?string
+    {
+        if (is_array($stage)) {
+            $stage = $stage['label'] ?? $stage['key'] ?? null;
+        }
+        if (is_string($stage) && $stage !== '') {
+            foreach ($timeline as $t) {
+                if ($t['kunci'] === $stage) return $t['tahap'];
+            }
+            return $stage;
+        }
+        $last = null;
+        foreach ($timeline as $t) {
+            if ($t['selesai']) $last = $t['tahap'];
+        }
+        return $last;
+    }
+
+    // ── Kontrak digital ─────────────────────────────────────────────────────
+
+    /**
+     * Ringkasan kontrak digital satu pelanggan. Pemanggil sudah memastikan
+     * pelanggan itu milik pengirim (kontrak_saya) atau disebut petugas
+     * (kontrak_pelanggan), dan sudah memanggil useCompany().
+     *
+     * Link tanda tangan untuk kontrak `draft` dan `sent`: isi kontrak sudah
+     * dibekukan (body_snapshot) saat dibuat, dan draf = kontrak yang disiapkan
+     * tanpa WA (mis. dari HP teknisi) yang tetap bisa ditandatangani
+     * (Contract::isSignable). Kontrak `void` tidak berlaku lagi. Link PDF hanya
+     * untuk kontrak `signed`.
+     */
+    private function contractInfo(Customer $c): array
+    {
+        $cls = \App\Support\Features\Contract::class;
+        if (!self::contractAvailable()) {
+            return ['error' => 'Fitur kontrak digital belum aktif.'];
+        }
+        $contract = self::featureCall($cls, 'forCustomer', [$c]);
+        if (!is_object($contract)) {
+            return [
+                'ada_kontrak' => false,
+                'catatan'     => 'Belum ada kontrak digital untuk layanan ini. Sampaikan bahwa tim kami akan mengirimkannya bila diperlukan; jangan mengarang link.',
+            ];
+        }
+
+        $status = $contract->status ?? '';
+        if ($status instanceof \BackedEnum) $status = $status->value;
+        $status = is_scalar($status) ? strtolower((string) $status) : '';
+        $label  = self::featureCall($cls, 'statusLabel', [$contract])
+            ?? self::featureCall($cls, 'statusLabel', [$status])
+            ?? self::objectCall($contract, 'statusLabel')
+            ?? match ($status) {
+                'draft'  => 'Draf (sedang disiapkan)',
+                'sent'   => 'Menunggu tanda tangan',
+                'signed' => 'Sudah ditandatangani',
+                'void'   => 'Dibatalkan',
+                default  => $status,
+            };
+        $url = function (string $method) use ($cls, $contract): ?string {
+            $u = self::featureCall($cls, $method, [$contract]) ?? self::objectCall($contract, $method);
+            return is_string($u) && $u !== '' ? $u : null;
+        };
+
+        $out = [
+            'ada_kontrak'          => true,
+            'nomor'                => $contract->number ?? null,
+            'status'               => $status,
+            'status_label'         => is_string($label) ? $label : $status,
+            'tanggal_tanda_tangan' => self::waktu($contract->signed_at ?? null),
+        ];
+        switch ($status) {
+            case 'signed':
+                $out['link_pdf'] = $url('pdfUrl');
+                $out['catatan']  = 'Kontrak sudah ditandatangani. Kirim link PDF bila pelanggan minta salinannya.';
+                break;
+            case 'sent':
+            case 'draft':
+                $out['link_tanda_tangan'] = $url('signUrl');
+                $out['catatan'] = 'Kontrak menunggu tanda tangan. Kirim link tanda tangan apa adanya; pelanggan membaca lalu menandatangani dari HP.';
+                break;
+            case 'void':
+                $out['catatan'] = 'Kontrak ini sudah dibatalkan dan tidak berlaku. Bila pelanggan butuh kontrak baru, sampaikan tim kami akan menindaklanjuti.';
+                break;
+        }
+        return array_filter($out, fn ($v) => $v !== null && $v !== '');
     }
 
     /**
@@ -1032,6 +1430,7 @@ class IntegrasiGateway
             'lokasi_pelanggan'         => $this->technicianLocation($c, $company),
             'foto_pelanggan'           => $this->technicianPhotos($c, $company),
             'putus_sesi_pelanggan'     => ['pelanggan' => $this->technicianIdentity($c, $company)] + $this->restartSession($c, $args),
+            self::CONTRACT_STAFF_TOOL  => ['pelanggan' => $this->technicianIdentity($c, $company)] + $this->contractInfo($c),
             default                    => ['error' => 'Alat tidak dikenal.'],
         };
         return ['status' => 200, 'company' => $company, 'customer_id' => $c->customer_id, 'result' => $result];
@@ -1688,6 +2087,10 @@ class IntegrasiGateway
             'tiket_saya'         => $this->myTickets($conn, (int) $customer->id),
             'status_koneksi_saya' => $this->connectionStatus($customer),
             'putus_sesi_saya'     => $this->restartSession($customer, $args),
+            // Baris pelanggan dimuat utuh: fitur kontrak boleh membaca kolom
+            // apa pun untuk menemukan kontraknya.
+            self::CONTRACT_TOOL   => $this->contractInfo(Customer::on($conn)->find($customer->id) ?? $customer),
+            default               => ['error' => 'Alat tidak dikenal.'],
         };
         return ['status' => 200, 'company' => $target['company'], 'customer_id' => $target['customer_id'], 'result' => $result];
     }

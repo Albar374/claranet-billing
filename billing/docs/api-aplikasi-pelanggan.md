@@ -1,0 +1,358 @@
+# API Aplikasi Android Pelanggan
+
+Semua endpoint berada di bawah `/api/pelanggan`. Balasan selalu JSON dengan kunci `success` (bool).
+Sumber: `routes/api.php`, `routes/features/*_api.php`, controller di `app/Http/Controllers/Api/`
+(`CustomerPortalApiController`, `PackageChangeApiController`, `CustomerBoostApiController`, `CustomerAppApiController`).
+
+## Aturan umum
+- **Header**: `Accept: application/json`. Endpoint terproteksi: `Authorization: Bearer <token>`.
+- **Multi-perusahaan**: perusahaan (DB A / B) ditentukan dari DB tempat token tersimpan (middleware `api.company`).
+  Tanpa token (login/OTP/info publik) boleh kirim `X-Company: a|b`; dengan token header ini **diabaikan**.
+- **401** `{"message":"Unauthenticated."}` bila token tidak ada / tidak valid / dicabut.
+- **422** validasi Laravel: `{"message":"...","errors":{"field":["..."]}}`; error bisnis: `{"success":false,"message":"..."}`.
+- **429** throttle (aksi tulis dibatasi ±10/menit per pelanggan).
+- **Fitur mati**: endpoint baca tetap 200 dengan `enabled:false` (sembunyikan menu); aksi tulis → 404
+  `{"success":false,"enabled":false,"message":"..."}`. Pakai `GET /app-config` untuk memutuskan menu mana yang tampil.
+- Tanggal: ISO 8601 (`2026-11-23T10:15:00+07:00`) kecuali disebut lain (`Y-m-d`). Nominal: angka rupiah (float).
+- Paginasi: `?page=N`; `meta: {current_page, last_page, total, per_page}`.
+
+---
+
+## 1. Publik (tanpa token)
+
+### POST /request-otp
+Body `{ "whatsapp": "08123456789" }` → kirim OTP via WA (maks 3 / 10 menit / IP).
+```json
+{ "success": true, "message": "Kode OTP telah dikirim ke WhatsApp Anda.", "phone": "628123456789" }
+```
+404 bila nomor tidak terdaftar, 429 bila terlalu sering.
+
+### POST /verify-otp
+Body `{ "phone": "628123456789", "otp": "123456" }`.
+### POST /login
+Body `{ "phone": "08123456789", "password": "rahasia" }` (maks 5 / 10 menit / IP; 401 bila salah).
+
+Balasan keduanya:
+```json
+{
+  "success": true, "message": "Login berhasil.",
+  "token": "12|abcdef...", "company": "a",
+  "customer": { "id": 15, "customer_id": "PLG0015", "name": "Budi", "email": null, "phone": "0812...", "whatsapp": "62812...",
+    "address": "Jl. ...", "status": "active", "join_date": "2025-01-10", "billing_date": 10,
+    "zone": { "id": 2, "name": "Zona Utara" },
+    "package": { "id": 3, "name": "Home 20M", "price": 200000, "speed": "20 Mbps" },
+    "points": 120 },
+  "linked_accounts": [ { "id": 15, "customer_id": "PLG0015", "name": "Budi", "company": 1 } ]
+}
+```
+Objek `customer` di bawah selalu berbentuk sama (disebut **Customer**).
+
+### GET /slides
+```json
+{ "success": true, "data": [ { "id": 1, "title": "Promo", "subtitle": "...", "button_text": "Lihat", "button_url": "https://...", "image_url": "https://.../storage/slides/a.jpg", "bg_color": "#7c3aed" } ] }
+```
+### GET /announcements
+```json
+{ "success": true, "data": [ { "id": 4, "title": "Libur", "body": "...", "type": "info", "image_url": null, "published_at": "2026-11-20T08:00:00+07:00" } ] }
+```
+### GET /app-version
+```json
+{ "success": true, "latest_version": "1.4.0", "latest_version_code": 14, "min_version_code": 10,
+  "apk_url": "https://.../storage/app.apk", "release_notes": "...", "force_update": true }
+```
+Tanpa parameter = aplikasi pelanggan **lama** (MyPandawa, setting `app_*`). Aplikasi native baru WAJIB memanggil
+`GET /app-version?app=pelanggan` → setting `customer_app_version`, `customer_app_version_code`, `customer_app_min_version_code`,
+`customer_app_apk_url` (upload di Setting Android → `apk/pelanggan.apk`), `customer_app_notes`. Belum diatur →
+`latest_version_code: 0`, `apk_url: ""` (tidak ada pembaruan). `/aplikasi/unduh` mengutamakan APK baru bila ada.
+
+---
+
+## 2. Akun & beranda (token)
+
+| Metode | Path | Keterangan |
+|---|---|---|
+| POST | `/logout` | Cabut token aktif → `{success, message}` |
+| GET | `/dashboard` | `{success, customer: Customer, stats:{unpaid, paid, tickets}, active_tickets:[Ticket ×3], recent_invoices:[Invoice ×10]}` |
+| GET | `/profile` | `{success, data: Customer}` |
+| POST | `/switch-account` | Body `{customer_id, company?: 1\|2\|a\|b}` (akun lain dengan nomor WA sama, **lintas perusahaan**; `company` membedakan id sama di dua DB) → `{success, message, token, company:"a"\|"b", customer, linked_accounts[{id,customer_id,name,company}]}` — token baru dibuat di DB akun tujuan, token lama dicabut; 403 bila tidak terhubung |
+| POST | `/change-password` | Body `{current_password, new_password (min 6)}` → `{success, message}`; 422 bila password lama salah |
+| POST | `/fcm-token` | Body `{token, platform?: android\|ios, device_name?, device_brand?, device_model?, android_version?, app_version?, app_build?, latitude?, longitude?, perm_camera?, perm_storage?}` → `{success:true}` |
+| GET | `/contact` | `{success, data:{company_name, cs_name, cs_whatsapp, cs_phone, payment_name, payment_whatsapp, payment_phone, email, address, hours}}` |
+| GET | `/complaint-types` | `{success, data:[{id, name}]}` |
+
+### GET /usage — pemakaian internet bulan ini
+Online:
+```json
+{ "success": true, "online": true, "source": "radius", "uptime": "3d4h", "bytes_in": 123456789, "bytes_out": 2345678,
+  "ip": "10.10.1.5", "caller_id": "AA:BB:...", "recorded_at": "2026-11-23T10:00:00+07:00" }
+```
+Offline (`reason`: `no_pppoe | no_session | no_device | connect_failed | error`):
+```json
+{ "success": true, "online": false, "reason": "no_session", "has_saved": true, "bytes_in": 1000, "bytes_out": 200, "uptime": null, "ip": null, "caller_id": null, "recorded_at": "..." }
+```
+
+### Notifikasi
+- `GET /notifications?page=` → `{success, unread_count, data:[{id, type, title, body, url, read_at, created_at}], meta:{current_page, last_page}}` (20/hal).
+  `type` contoh: `wallet`, `survey` (url = link survei), `incident`, `boost`.
+- `POST /notifications/{id}/read`, `POST /notifications/read-all` → `{success:true}`.
+
+---
+
+## 3. Tagihan & pembayaran (token)
+
+**Invoice**: `{id, invoice_number, status (unpaid|overdue|partial|paid|cancelled), period_start, period_end, due_date, subtotal, tax_percent, tax_amount, discount_amount, admin_fee, total_amount, paid_amount, paid_at, created_at, payment_method, payment_gateway, gateway_payment_url, gateway_va_number}` (+ `notes` di detail).
+
+| Metode | Path | Keterangan |
+|---|---|---|
+| GET | `/invoices?status=paid\|unpaid&page=` | `{success, data:[Invoice], meta}` (10/hal) |
+| GET | `/invoices/{id}` | `{success, data: Invoice}`; 404 bila bukan milik pelanggan |
+| POST | `/invoices/{id}/pay` | Body `{method: checkout\|va\|qris, bank_code? (wajib bila va: BCA,BNI,BRI,MANDIRI,CIMB,PERMATA,BSI)}` |
+| GET | `/invoices/{id}/payment-status` | `{success, status, paid}` |
+| POST | `/invoices/{id}/doku-sync` | Tanya status ke DOKU → `{success, paid, doku_status?, order_status?}` |
+| POST | `/invoices/{id}/qris-status` | Body `{partner_reference_no, reference_no}` → `{success, paid, status_code, paid_time}` |
+
+Balasan `/pay`:
+```json
+{ "success": true, "method": "checkout", "payment_url": "https://checkout.doku.com/..." }
+{ "success": true, "method": "va", "bank_code": "BCA", "payment_url": "https://...", "amount": 200000 }
+{ "success": true, "method": "qris_snap", "qr_content": "000201...", "reference_no": "...", "partner_reference_no": "...", "validity_period": "...", "amount": 200000 }
+{ "success": true, "method": "qris_checkout", "payment_url": "https://...", "amount": 200000 }
+```
+422 bila gateway belum dikonfigurasi; 429 bila pembayaran invoice yang sama sedang diproses.
+
+---
+
+## 4. Tiket gangguan (token)
+
+**Ticket**: `{id, ticket_number, title, status, priority, complaint_type, closed_at, created_at}`; detail menambah
+`description, technicians:[{id,name}], progresses:[{id, actor_name, actor_type, message, created_at}]`.
+
+| Metode | Path | Keterangan |
+|---|---|---|
+| GET | `/tickets?status=open\|closed&page=` | `{success, data:[Ticket], meta}` |
+| POST | `/tickets` | Body `{title, description?, complaint_type_id?, priority?: low\|medium\|high\|critical}` → 201 `{success, message, data: Ticket}` |
+| GET | `/tickets/{id}` | `{success, data: Ticket(detail)}` |
+| POST | `/tickets/{id}/progress` | Body `{message}` → `{success, message}` |
+
+---
+
+## 5. Perangkat / modem (token)
+
+Tampilkan menu hanya bila `app-config.features.device_remote = true`.
+
+- `GET /device` → `{success, device: null, reason: no_device|not_found|error}` atau
+  `{success, device:{manufacturer, model, serial, firmware, ip_wan, rx_power, ssid, last_inform, temperature, uptime}}`.
+- `PUT /device/wifi` Body `{ssid? (≤32), password? (8–64)}` → `{success, message}` (diterapkan 1–5 menit).
+- `POST /device/reboot` → `{success, message}`.
+
+---
+
+## 6. Ubah paket & cuti berlangganan (token)
+
+### GET /ubah-paket
+```json
+{ "success": true, "data": {
+  "current_package": { "id": 3, "name": "Home 20M", "price": 200000 },
+  "enabled": true, "allow_downgrade": true, "hold_enabled": true, "hold_max_months": 3,
+  "options": [ { "id": 4, "name": "Home 50M", "price": 300000, "speed": "50 Mbps", "description": null,
+                 "direction": "upgrade", "remaining_days": 12, "total_days": 30, "prorata_amount": 40000 } ],
+  "requests": [ { "id": 9, "status": "pending", "status_label": "Menunggu", "direction": "upgrade", "from_package": "Home 20M",
+                  "to_package": "Home 50M", "old_price": 200000, "new_price": 300000, "prorata_amount": 40000,
+                  "invoice_id": null, "admin_note": null, "created_at": "...", "processed_at": null } ],
+  "holds": [ { "id": 2, "status": "scheduled", "status_label": "Terjadwal", "months": 1, "start_date": "2026-12-01",
+               "end_date": "2026-12-31", "reason": "Mudik", "admin_note": null } ]
+} }
+```
+503 bila tabel fitur belum ada.
+
+| Metode | Path | Body → Balasan |
+|---|---|---|
+| POST | `/ubah-paket` | `{package_id, note?}` → `{success, message, data: request}`; 404 paket tidak ada; 422 ditolak |
+| POST | `/ubah-paket/{id}/batal` | → `{success, message}` |
+| POST | `/cuti-berlangganan` | `{months 1–12, start_date (Y-m-d), reason?}` → `{success, message, data: hold}` |
+| POST | `/cuti-berlangganan/{id}/batal` | → `{success, message}`; 422 bila cuti sudah berjalan |
+
+---
+
+## 7. Speed Boost (token)
+
+**Product**: `{id, name, description, rate_limit_up, rate_limit_down, speed_label, duration_hours, duration_label, price, price_label, can_buy, reason}`.
+**Record**: `{id, speed_boost_id, name, speed_label, rate_limit_up, rate_limit_down, status, status_label, price, price_label, source, starts_at, ends_at, remaining_seconds, remaining_label, created_at}`.
+
+- `GET /boosts` → `{success, enabled, balance, active: Record|null, products:[Product]}` (saklar mati: `enabled:false, products:[]`).
+- `POST /boosts/{id}/buy` → `{success, message, boost: Record|null, balance}`; 422 bila gagal (saldo kurang, boost aktif, router gagal → saldo dikembalikan); 404 bila fitur mati / produk tidak ditawarkan.
+- `GET /boosts/history?page=` → `{success, enabled, data:[Record], meta}`.
+
+Pembayaran boost memakai **Saldo** (lihat §8).
+
+---
+
+## 8. Saldo / deposit (token) — baru
+
+### GET /saldo?page=
+```json
+{
+  "success": true, "enabled": true, "balance": 15000, "auto_pay": false,
+  "transactions": [
+    { "id": 31, "type": "payment", "label": "Bayar Tagihan", "amount": 5000, "direction": "out",
+      "description": "Bayar tagihan INV-2026-0001", "reference": "INV-2026-0001 / PAY-...", "invoice_id": 88,
+      "balance_after": 15000, "created_at": "2026-11-23T10:00:00+07:00" },
+    { "id": 30, "type": "topup", "label": "Top Up", "amount": 20000, "direction": "in",
+      "description": "Top up via DOKU (QRIS)", "reference": "TOPUP-15-261123...", "invoice_id": null,
+      "balance_after": 20000, "created_at": "..." }
+  ],
+  "meta": { "current_page": 1, "last_page": 1, "total": 2, "per_page": 15 },
+  "topup": {
+    "online": true, "gateway": "doku", "min": 10000, "max": 5000000,
+    "presets": [50000, 100000, 150000, 200000, 300000, 500000],
+    "methods": ["QRIS", "Virtual Account", "E-Wallet"],
+    "instructions": "Minimal Rp 10.000 · maksimal Rp 5.000.000. Bayar via QRIS / Virtual Account / e-wallet.",
+    "pending": [ { "id": 7, "order_id": "TOPUP-15-261123101500ABC", "amount": 50000, "payment_url": "https://...", "expires_at": "...", "created_at": "..." } ]
+  }
+}
+```
+- `type`: `topup | payment | refund | adjustment | compensation | credit | withdraw | boost`; `amount` selalu positif, arah di `direction` (`in|out`).
+- `topup.online=false` → `methods:["Kasir / Admin"]`, `instructions:"Top up online belum tersedia. Silakan top up melalui kasir / admin kami."` — sembunyikan form top up.
+- `pending` = top up yang link pembayarannya masih berlaku (tampilkan "Lanjutkan pembayaran").
+- Halaman 1 juga mengecek status top up pending ke gateway (sama dengan portal) — panggil ulang setelah kembali dari browser.
+- Fitur mati: `{success:true, enabled:false, balance:0, auto_pay:false, transactions:[], meta:{...}, topup:null}`.
+
+### POST /saldo/topup
+Body `{ "amount": 50000 }` (integer, antara `topup.min` dan `topup.max`).
+```json
+{ "success": true, "message": "Silakan selesaikan pembayaran.", "order_id": "TOPUP-15-...", "amount": 50000,
+  "payment_url": "https://checkout.doku.com/...", "expires_at": "..." }
+```
+Buka `payment_url` di browser/Custom Tab, lalu panggil `GET /saldo` lagi. 422 bila gateway belum tersedia / gagal.
+
+### POST /saldo/bayar/{invoiceId}
+Bayar **sisa** tagihan dari saldo (saldo harus cukup).
+```json
+{ "success": true, "message": "Tagihan INV-2026-0001 berhasil dibayar dari saldo.", "paid": true, "balance": 0 }
+```
+`paid:false` bila tagihan sudah lunas. 404 tagihan bukan milik pelanggan; 422 `{success:false, message:"Saldo tidak cukup ...", balance}`.
+
+---
+
+## 9. Kontrak digital (token) — baru
+
+### GET /kontrak
+```json
+{ "success": true, "enabled": true, "contract": {
+  "number": "KTR/2026/11/000123", "status": "sent", "status_label": "Menunggu Tanda Tangan", "signed": false,
+  "signer_name": null, "signed_at": null, "sent_at": "...", "created_at": "...",
+  "sign_url": "https://billing.example/kontrak/AbC...40char", "pdf_url": null } }
+```
+Sudah ditandatangani: `status:"signed"`, `status_label:"Sudah Ditandatangani"`, `signer_name`, `signed_at`, `sign_url:null`,
+`pdf_url:"https://billing.example/kontrak/<token>/pdf"` (URL publik bertoken, bisa dibuka/diunduh tanpa login).
+- `status`: `draft | sent | signed` (kontrak `void` tidak pernah dikirim). `contract:null` bila belum ada.
+- `sign_url` hanya ada bila masih bisa ditandatangani → buka di WebView/browser (halaman tanda tangan web).
+- Seperti di Profil portal, kontrak yang sudah ada tetap dikirim walau `enabled:false` (saklar `contract_enabled` mati).
+  Tabel belum ada → `{success:true, enabled:false, contract:null}`.
+
+---
+
+## 10. Info gangguan / pemeliharaan (token) — baru
+
+### GET /gangguan
+```json
+{ "success": true, "enabled": true,
+  "items": [
+    { "id": 12, "code": "INC-2611-01", "title": "Gangguan FO Zona Utara", "status": "identified", "status_label": "Penyebab Ditemukan",
+      "severity": "major", "severity_label": "Mayor", "is_maintenance": false, "is_global": false,
+      "started_at": "2026-11-23T08:10:00+07:00", "estimated_end": "2026-11-23T12:00:00+07:00",
+      "message": "Tim sedang menyambung kabel.", "updated_at": "...", "affects_me": true },
+    { "id": 13, "title": "Pemeliharaan server", "severity": "maintenance", "is_maintenance": true, "is_global": true, "affects_me": true, "...": "..." }
+  ],
+  "status_page_url": "https://billing.example/status" }
+```
+- Hanya insiden **aktif** (status ≠ `resolved`), maks 50, yang mengenai pelanggan didahulukan.
+- Isi: insiden yang mengenai pelanggan (daftar pelanggan terdampak, atau area Zona/ODP/OLT pelanggan), insiden global, dan
+  insiden publik lain (yang memang tampil di halaman `/status`) dengan `affects_me:false`. Insiden non-publik area lain tidak pernah dikirim.
+- `severity`: `minor | major | critical | maintenance`; `status`: `investigating | identified | monitoring`.
+- `message` = update terakhir, atau deskripsi insiden. `estimated_end` bisa null.
+- Tabel belum ada → `{success:true, enabled:false, items:[]}`.
+
+---
+
+## 11. Ajak teman / referal (token) — baru
+
+### GET /promo
+```json
+{ "success": true, "enabled": true,
+  "code": "BUDIX7K2", "share_url": "https://billing.example/?ref=BUDIX7K2#paket",
+  "share_text": "Yuk pasang internet Skynet! Daftar pakai kode referal saya *BUDIX7K2* dan dapatkan potongan Rp 25.000.\nDaftar di sini: https://...",
+  "reward": { "type": "points", "label": "100 poin", "points": 100, "amount": null },
+  "referee_benefit": "potongan Rp 25.000",
+  "pending_credit": 0,
+  "summary": { "total": 2, "rewarded": 1, "pending": 1 },
+  "referrals": [ { "name": "And*", "status": "rewarded", "status_label": "Berhasil", "reward_label": "+100 poin", "created_at": "..." },
+                 { "name": "Sit*", "status": "pending", "status_label": "Menunggu", "reward_label": null, "created_at": "..." } ] }
+```
+- `reward.type`: `points | discount | wallet` (`amount` diisi untuk discount/wallet). `referee_benefit` bisa null.
+- `pending_credit` = kredit potongan tagihan yang belum terpakai. Nama teman disamarkan.
+- Program referal mati → `{success:true, enabled:false}`. Kode dibuat otomatis saat pertama kali dibuka.
+- Bagikan dengan intent share Android memakai `share_text`.
+
+---
+
+## 12. Survei kepuasan (token) — baru
+
+### GET /csat/pending
+```json
+{ "success": true, "enabled": true, "items": [
+  { "id": 41, "kind": "csat", "ticket_id": 501, "ticket_number": "TKT-2611-0042", "ticket_type": "gangguan", "ticket_type_label": "Gangguan",
+    "title": "Bagaimana layanan kami?", "question": "Beri penilaian 1-5 bintang untuk penanganan tiket TKT-2611-0042.",
+    "scale": { "min": 1, "max": 5 },
+    "aspects": [ { "key": "aspect_speed", "label": "Kecepatan penanganan" },
+                 { "key": "aspect_friendliness", "label": "Keramahan teknisi" },
+                 { "key": "aspect_quality", "label": "Kualitas hasil / layanan" } ],
+    "expires_at": "...", "created_at": "..." },
+  { "id": 42, "kind": "nps", "ticket_id": null, "title": "Survei Kepuasan Layanan",
+    "question": "Seberapa besar kemungkinan Anda merekomendasikan layanan kami kepada teman atau keluarga?",
+    "scale": { "min": 0, "max": 10 }, "aspects": [], "...": "..." } ] }
+```
+Hanya survei milik pelanggan yang belum dijawab dan belum kedaluwarsa (maks 20). Fitur mati → `{enabled:false, items:[]}`.
+
+### POST /csat/{id}
+- CSAT: `{ "rating": 1-5 (wajib), "aspect_speed": 1-5?, "aspect_friendliness": 1-5?, "aspect_quality": 1-5?, "comment": "≤1000"? }`
+- NPS: `{ "nps_score": 0-10 (wajib), "comment": "..."? }`
+```json
+{ "success": true, "message": "Terima kasih atas penilaian Anda." }
+```
+404 survei bukan milik pelanggan / fitur mati; 422 sudah dijawab (`"Survei ini sudah dijawab."`) atau kedaluwarsa, atau validasi.
+Notifikasi `type:"survey"` berisi `url` survei web — aplikasi boleh membuka layar survei native sebagai gantinya.
+
+---
+
+## 13. App config (token) — baru
+
+### GET /app-config
+Panggil setelah login / saat aplikasi dibuka untuk menampilkan atau menyembunyikan menu.
+```json
+{ "success": true,
+  "features": {
+    "boost": true, "upgrade": true, "downgrade": true, "cuti": true,
+    "wallet": true, "wallet_topup": true, "contract": false, "promo": true, "csat": true,
+    "incidents": true, "device_remote": true, "online_payment": true },
+  "payment_gateways": [ { "code": "doku", "name": "DOKU", "methods": ["checkout", "va", "qris"],
+                          "banks": ["BCA", "BNI", "BRI", "MANDIRI", "CIMB", "PERMATA", "BSI"] } ],
+  "signup_url": "https://billing.example/daftar",
+  "status_page_url": "https://billing.example/status",
+  "company": { "code": "a", "name": "Skynet", "logo_url": "https://billing.example/storage/logo.png",
+               "cs_whatsapp": "62812...", "cs_phone": "0812..." } }
+```
+| Fitur | Menu | Syarat |
+|---|---|---|
+| `boost` | Speed Boost (§7) | saklar `boost_enabled` + tabel |
+| `upgrade` / `downgrade` | Ubah paket (§6) | `upgrade_portal_enabled` (+ `upgrade_allow_downgrade`) |
+| `cuti` | Cuti berlangganan (§6) | `upgrade_hold_enabled` + tabel |
+| `wallet` / `wallet_topup` | Saldo (§8) / form top up | `wallet_enabled` + tabel / + gateway DOKU aktif |
+| `contract` | Kontrak (§9) | `contract_enabled`, atau pelanggan sudah punya kontrak |
+| `promo` | Ajak teman (§11) | `promo_referral_enabled` + tabel |
+| `csat` | Survei (§12) | `csat_enabled` atau `nps_enabled` + tabel |
+| `incidents` | Info gangguan (§10) | tabel insiden ada |
+| `device_remote` | Perangkat (§5) | pelanggan punya `genieacs_device_id` |
+| `online_payment` | Tombol bayar online (§3) | DOKU aktif & terkonfigurasi |
+
+`signup_url` null bila pendaftaran online ditutup. `company.code` = perusahaan token (`a`/`b`).

@@ -133,6 +133,46 @@
     </div>
 </div>
 
+{{-- KONTRAK DIGITAL: status & link tanda tangan / unduh PDF --}}
+@php
+    $__kontrak = null;
+    try {
+        if (class_exists(\App\Support\Features\Contract::class) && \App\Support\Features\Contract::ready($customer->getConnectionName())) {
+            $__kontrak = \App\Support\Features\Contract::forCustomer($customer);
+        }
+    } catch (\Throwable $e) { $__kontrak = null; }
+@endphp
+@if($__kontrak)
+<div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+    <h3 class="text-sm font-bold text-gray-700 mb-3 flex items-center gap-2">
+        <i class="fas fa-file-signature text-blue-500"></i> Kontrak Berlangganan
+    </h3>
+    <div class="flex items-start justify-between gap-3">
+        <div>
+            <p class="text-xs text-gray-400">Nomor Kontrak</p>
+            <p class="text-sm font-semibold text-gray-800 font-mono">{{ $__kontrak->number }}</p>
+            @if($__kontrak->isSigned())
+            <p class="text-xs text-gray-500 mt-1">Ditandatangani {{ $__kontrak->signed_at?->format('d/m/Y H:i') }}</p>
+            @endif
+        </div>
+        <span class="text-xs rounded-full px-2.5 py-0.5 font-medium shrink-0 {{ $__kontrak->isSigned() ? 'bg-green-100 text-green-700' : 'bg-yellow-100 text-yellow-700' }}">
+            {{ $__kontrak->isSigned() ? 'Sudah Ditandatangani' : 'Menunggu Tanda Tangan' }}
+        </span>
+    </div>
+    @if($__kontrak->isSigned())
+    <a href="{{ \App\Support\Features\Contract::pdfUrl($__kontrak) }}"
+       class="mt-4 w-full flex items-center justify-center gap-2 py-3 bg-blue-50 text-blue-700 font-semibold rounded-xl hover:bg-blue-100 transition-colors text-sm border border-blue-100">
+        <i class="fas fa-file-pdf"></i> Unduh PDF Kontrak
+    </a>
+    @else
+    <a href="{{ \App\Support\Features\Contract::signUrl($__kontrak) }}"
+       class="mt-4 w-full flex items-center justify-center gap-2 py-3 bg-purple-600 text-white font-semibold rounded-xl hover:bg-purple-700 transition-colors text-sm">
+        <i class="fas fa-pen-nib"></i> Baca & Tanda Tangani Kontrak
+    </a>
+    @endif
+</div>
+@endif
+
 {{-- Tombol Logout --}}
 <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
     <form method="POST" action="{{ route('pelanggan.logout') }}">

@@ -4,20 +4,32 @@ namespace App\Http\Controllers;
 
 /**
  * Halaman publik "Aplikasi Pelanggan" (tanpa login): info aplikasi Android pelanggan,
- * tombol unduh APK (setting app_apk_url, sama dengan CustomerPortalApiController::appVersion)
+ * tombol unduh APK (setting customer_app_apk_url = aplikasi baru, fallback app_apk_url = aplikasi lama;
+ * sama dengan CustomerPortalApiController::appVersion)
  * dan tombol masuk portal pelanggan. Dipakai juga oleh landing page perusahaan
  * (mis. ClaraNet) lewat /aplikasi & /aplikasi/unduh.
  */
 class CustomerAppController extends Controller
 {
-    /** URL absolut APK aplikasi pelanggan, atau null bila belum diatur. */
+    /** URL absolut APK aplikasi pelanggan, atau null bila belum diatur. Aplikasi BARU diutamakan. */
     public static function apkUrl(): ?string
     {
-        $apk = trim((string) setting('app_apk_url', ''));
+        return self::newAppApkUrl() ?? self::absoluteApkUrl(setting('app_apk_url', ''));
+    }
+
+    /** APK aplikasi pelanggan baru (setting `customer_app_apk_url`, upload → apk/pelanggan.apk). */
+    public static function newAppApkUrl(): ?string
+    {
+        return self::absoluteApkUrl(setting('customer_app_apk_url', ''));
+    }
+
+    /** Path storage (hasil upload di Pengaturan) / URL → URL absolut; kosong → null. */
+    public static function absoluteApkUrl($value): ?string
+    {
+        $apk = trim((string) $value);
         if ($apk === '') {
             return null;
         }
-        // Path storage (hasil upload di Pengaturan) → URL absolut.
         if (!preg_match('#^https?://#i', $apk)) {
             return url('storage/' . ltrim($apk, '/'));
         }
@@ -38,8 +50,9 @@ class CustomerAppController extends Controller
     public function show()
     {
         $apkUrl  = self::apkUrl();
-        $version = trim((string) setting('app_latest_version', ''));
-        $notes   = trim((string) setting('app_release_notes', ''));
+        $isNew   = self::newAppApkUrl() !== null;
+        $version = trim((string) setting($isNew ? 'customer_app_version' : 'app_latest_version', ''));
+        $notes   = trim((string) setting($isNew ? 'customer_app_notes' : 'app_release_notes', ''));
 
         $features = [
             ['icon' => 'fa-file-invoice-dollar', 'title' => 'Cek & bayar tagihan', 'desc' => 'Lihat tagihan bulan ini, riwayat pembayaran, dan unduh invoice kapan saja.'],

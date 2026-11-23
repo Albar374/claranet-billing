@@ -106,6 +106,7 @@ type billingStub struct {
 	customer string   // JSON body for pelanggan/cari, empty means 404
 	result   string   // JSON body returned by tools/execute
 	staff    string   // JSON body for petugas/cari, empty means "not staff"
+	catalog  string   // JSON body for the customer catalogue; empty means the default one
 }
 
 func (b *billingStub) handler(t *testing.T) http.HandlerFunc {
@@ -139,6 +140,10 @@ func (b *billingStub) handler(t *testing.T) http.HandlerFunc {
 				{"type":"function","function":{"name":"search_customers","description":"Cari","parameters":{"type":"object"}}},
 				{"type":"function","function":{"name":"run_sql","description":"SQL","parameters":{"type":"object"}}}
 			]}`)
+				return
+			}
+			if b.catalog != "" {
+				_, _ = io.WriteString(w, b.catalog)
 				return
 			}
 			_, _ = io.WriteString(w, `{"tools":[

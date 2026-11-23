@@ -8,4 +8,5 @@ return [
     App\Providers\FeatureWalletServiceProvider::class,
     App\Providers\FeatureIncidentServiceProvider::class,
     App\Providers\FeaturePromoServiceProvider::class,
+    App\Providers\FeatureContractServiceProvider::class,
 ];

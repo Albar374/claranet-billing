@@ -1704,6 +1704,8 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(fu
     Route::delete('settings/invoice-stempel-lunas',[SettingController::class, 'deleteInvoiceStempelLunas'])->name('settings.invoice-stempel-lunas.delete');
     Route::post('settings/app-apk',   [SettingController::class, 'uploadAppApk'])->name('settings.app-apk.upload');
     Route::delete('settings/app-apk', [SettingController::class, 'deleteAppApk'])->name('settings.app-apk.delete');
+    Route::post('settings/customer-app-apk',   [SettingController::class, 'uploadCustomerAppApk'])->name('settings.customer-app-apk.upload');
+    Route::delete('settings/customer-app-apk', [SettingController::class, 'deleteCustomerAppApk'])->name('settings.customer-app-apk.delete');
 
     // Addons
     Route::get('settings/addons',                  [\App\Http\Controllers\AddonController::class, 'index'])->name('addons.index');
@@ -1972,6 +1974,9 @@ require __DIR__.'/features/upgrade.php';
 require __DIR__.'/features/promo.php';
 require __DIR__.'/features/boost_portal.php'; // SPEED BOOST: portal pelanggan
 require __DIR__.'/features/boost_admin.php';  // SPEED BOOST: admin (produk, daftar, beri/hentikan)
+require __DIR__.'/features/signup.php';       // PENDAFTARAN ONLINE: /daftar publik + lacak status + admin
+require __DIR__.'/features/contract.php';     // KONTRAK DIGITAL: tanda tangan pelanggan + admin
+require __DIR__.'/features/field_integration.php'; // INTEGRASI LAPANGAN: kontrak di portal teknisi + aksi modul aplikasi staf
 Route::prefix('webhook')->group(function () {
     Route::post('midtrans', [\App\Http\Controllers\Webhook\MidtransController::class, 'handle'])->name('webhook.midtrans');
     Route::post('xendit', [\App\Http\Controllers\Webhook\XenditController::class, 'handle'])->name('webhook.xendit');

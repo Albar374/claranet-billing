@@ -97,6 +97,9 @@ var customerIntentPrompt = []struct {
 	{"putus_sesi_saya", "- Segarkan sesi: bila hasil pengecekan menunjukkan sesi PPPoE ONLINE dan ONU normal tetapi pelanggan tetap tidak bisa internet, tawarkan menyegarkan sesi (internet terputus 1-2 menit lalu tersambung sendiri). Jalankan putus_sesi_saya dengan konfirmasi=true HANYA setelah pelanggan menyetujui; jangan mengisi konfirmasi sendiri. Setelah itu minta pelanggan menunggu 1-2 menit, bila masih gagal sarankan matikan modem 10 detik lalu nyalakan, dan bila tetap gagal buatkan laporan gangguan."},
 	{"tiket_saya", "- Tiket/laporan gangguan: status tiket yang sedang berjalan dan perkembangannya."},
 	{"list_packages", "- Paket: daftar paket beserta harga dan kecepatannya."},
+	{"kontrak_saya", "- Kontrak berlangganan: bila pelanggan menanyakan kontrak, ingin menandatanganinya, atau minta salinannya, ambil lewat alat lalu sampaikan statusnya. Belum ditandatangani: kirim link tanda tangan apa adanya dan jelaskan bisa ditandatangani langsung dari HP. Sudah ditandatangani: sebutkan tanggalnya dan kirim link PDF bila diminta. Tidak ada link di hasil alat berarti memang belum ada; jangan mengarang URL."},
+	{"link_pendaftaran", "- Pendaftaran pemasangan baru: bila yang chat ingin pasang/berlangganan atau bertanya cara daftar, tawarkan link formulir pendaftaran online (diisi sendiri dari HP, jangkauan lokasinya dicek otomatis di sana) beserta ringkasan paketnya. Kirim link apa adanya."},
+	{"status_pendaftaran", "- Status pendaftaran: bila dia sudah mendaftar dan menanyakan perkembangannya (\"sudah sampai mana?\", \"kapan dipasang?\"), ambil tahap terakhirnya dan kirim link lacaknya. Hanya pendaftaran atas nomor yang sedang chat yang bisa dicek; jangan menjanjikan tanggal pemasangan yang tidak ada di data."},
 }
 
 // intentPrompt renders the capability list for the tools on offer.
@@ -132,7 +135,8 @@ const unknownCustomerPrompt = `Nomor WhatsApp ini belum dikenali sebagai pelangg
 - Jangan menebak atau mengarang data pelanggan, dan jangan memanggil alat data pelanggan.
 - Kalau dia pelanggan, minta SATU hal saja — yang mana pun yang dia ingat: ID pelanggan, ATAU nomor HP/WhatsApp yang terdaftar di akunnya. Jangan meminta keduanya, dan jangan meminta data lain.
 - Begitu salah satunya disebutkan, langsung panggil alat verifikasi_pelanggan. Jangan menunggu dia menyebutkan yang satunya lagi.
-- Untuk pertanyaan umum (paket, harga, cara berlangganan) jawab seperti biasa tanpa data pelanggan.`
+- Untuk pertanyaan umum (paket, harga, cara berlangganan) jawab seperti biasa tanpa data pelanggan.
+- Kalau dia CALON pelanggan (belum berlangganan dan ingin pasang), JANGAN minta ID pelanggan: bantu dia mendaftar. Bila alat pendaftaran tersedia, alat itu (dan alat status pendaftaran) boleh dipakai untuk nomor ini; bila tidak, jelaskan cara berlangganan secara umum dan tawarkan dibantu tim kami.`
 
 // toolFailureResult is what the model is told when a tool fails. The real error
 // is logged, not forwarded: anything we hand the model may end up quoted to the
@@ -709,7 +713,16 @@ func (e *Engine) localTools(ctx context.Context, chat *store.Chat) []ai.Tool {
 
 // publicTools may be offered to a number that is not a customer: they expose
 // the price list, nothing about anybody's account.
-var publicTools = map[string]bool{"list_packages": true}
+//
+// link_pendaftaran dan status_pendaftaran justru ADA untuk nomor yang belum
+// pelanggan: calon pelanggan butuh link formulir, dan yang sudah mendaftar
+// menanyakan perkembangannya. Billing membatasi status_pendaftaran ke nomor
+// X-Pengirim sendiri, jadi menawarkannya di sini tidak membuka data orang lain.
+var publicTools = map[string]bool{
+	"list_packages":      true,
+	"link_pendaftaran":   true,
+	"status_pendaftaran": true,
+}
 
 // offeredTools decides what the model may reach for.
 //
@@ -1403,6 +1416,12 @@ func namaAlatTerbaca(name string) string {
 		return "tiket"
 	case "list_packages":
 		return "katalog paket"
+	case "link_pendaftaran":
+		return "link pendaftaran"
+	case "status_pendaftaran":
+		return "status pendaftaran"
+	case "kontrak_saya", "kontrak_pelanggan":
+		return "kontrak pelanggan"
 	case "stats_tickets":
 		return "rekap tiket"
 	case "mikrotik_status":
@@ -1477,6 +1496,22 @@ func hasilAlatTerbaca(name, content string) string {
 		return "jangkauan ODP terbaca"
 	case "tiket_petugas", "tiket_saya":
 		return "daftar tiket terbaca"
+	case "status_pendaftaran":
+		if ada, ok := out["ditemukan"].(bool); ok && !ada {
+			return "belum ada pendaftaran"
+		}
+		if tahap, _ := out["tahap"].(string); strings.TrimSpace(tahap) != "" {
+			return "pendaftaran: " + clampRunes(strings.TrimSpace(tahap), 40)
+		}
+		return "status pendaftaran terbaca"
+	case "kontrak_saya", "kontrak_pelanggan":
+		if ada, ok := out["ada_kontrak"].(bool); ok && !ada {
+			return "belum ada kontrak"
+		}
+		if label, _ := out["status_label"].(string); strings.TrimSpace(label) != "" {
+			return "kontrak: " + clampRunes(strings.TrimSpace(label), 40)
+		}
+		return "kontrak terbaca"
 	case jadwalBacaToolName:
 		if n, ok := out["jumlah"].(float64); ok && n == 0 {
 			return "tidak ada jadwal"

@@ -76,7 +76,7 @@ class SpeedBoostPortalTest extends IntegrasiTestCase
 
     private function customer(): Customer
     {
-        $id = $this->insertCustomer('mysql', ['pppoe_username' => 'uji-boost-' . random_int(1000, 9999), 'service_status' => 'active']);
+        $id = $this->insertCustomer('mysql', ['pppoe_username' => 'uji-boost-' . random_int(1000, 9999), 'service_status' => 'aktif']);
         return Customer::on('mysql')->findOrFail($id);
     }
 

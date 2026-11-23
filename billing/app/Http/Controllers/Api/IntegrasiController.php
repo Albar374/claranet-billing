@@ -191,6 +191,19 @@ class IntegrasiController extends Controller
                     'result'      => $run['result'],
                 ], 200);
             }
+            // Alat calon pelanggan (link & status pendaftaran) justru untuk
+            // nomor yang BELUM pelanggan, jadi tidak menuntut verifikasi.
+            // Lingkupnya tetap nomor X-Pengirim; argumen model diabaikan.
+            if (IntegrasiGateway::isPublicTool($name)) {
+                $run = $this->gateway->executePublic($name, $args, $sender);
+                return response()->json([
+                    'ok'          => !isset($run['result']['error']),
+                    'name'        => $name,
+                    'company'     => null,
+                    'customer_id' => null,
+                    'result'      => $run['result'],
+                ], 200);
+            }
             $owned = $this->gateway->senderCustomers($sender);
             if (!$owned) {
                 return response()->json([

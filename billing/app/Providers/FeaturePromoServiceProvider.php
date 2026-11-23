@@ -27,7 +27,7 @@ class FeaturePromoServiceProvider extends ServiceProvider
                 $ref   = request()->input('referral_code');
                 if (!$promo && !$ref) return;
                 if (!Promo::ready()) return;
-                $source = request()->routeIs('salesportal.*') ? 'sales' : (request()->routeIs('installation-request.*') ? 'landing' : 'admin');
+                $source = request()->routeIs('salesportal.*') ? 'sales' : (request()->routeIs('installation-request.*', 'signup.*') ? 'landing' : 'admin');
                 Promo::recordSignup($ir, is_string($promo) ? $promo : null, is_string($ref) ? $ref : null, $source);
             } catch (\Throwable $e) {
                 Log::warning('[promo] recordSignup gagal: ' . $e->getMessage());

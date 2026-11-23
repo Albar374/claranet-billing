@@ -165,36 +165,79 @@ class CustomerPortalApiController extends Controller
     }
 
     // ── Switch Akun (multi-akun satu nomor WA) ────────────────────────────────
+    /**
+     * Beralih ke akun lain bernomor HP/WA sama — lintas perusahaan (mysql / mysql_b), dicari
+     * persis seperti `linked_accounts` saat verifyOtp/loginDirect (findManyByPhoneAcrossCompanies).
+     * Body: `customer_id` (wajib) + `company` opsional (1|2 atau a|b) untuk membedakan id yang
+     * sama di dua DB. Token baru dibuat di DB akun tujuan; balasan memuat `company` seperti login.
+     */
     public function switchAccount(Request $request)
     {
-        $request->validate(['customer_id' => 'required|integer']);
+        $request->validate([
+            'customer_id' => 'required|integer',
+            'company'     => 'nullable|in:1,2,a,b,A,B',
+        ]);
 
-        $current   = $request->user('customer');
-        $targetId  = (int) $request->customer_id;
+        $current        = $request->user('customer');
+        $currentCompany = ($current->getConnectionName() ?: \DB::getDefaultConnection()) === \App\Services\CompanyContext::CONNECTION_B ? 2 : 1;
+        $targetId       = (int) $request->customer_id;
+        $wantCompany    = match (strtolower((string) $request->input('company', ''))) {
+            '1', 'a' => 1,
+            '2', 'b' => 2,
+            default  => null,
+        };
 
-        // Pastikan target customer punya nomor HP/WA yang sama dengan akun aktif
-        $sharedCustomers = Customer::findByPhone($current->whatsapp ?: $current->phone);
-        $target = $sharedCustomers->firstWhere('id', $targetId);
+        // Semua akun bernomor sama dengan akun aktif (whatsapp & phone), dari KEDUA DB.
+        $shared = collect();
+        foreach (array_unique(array_filter([(string) $current->whatsapp, (string) $current->phone])) as $phone) {
+            foreach (Customer::findManyByPhoneAcrossCompanies($phone) as $c) {
+                $key = ($c->_company ?? 1) . ':' . $c->id;
+                if (!$shared->has($key)) $shared->put($key, $c);
+            }
+        }
+        $shared = $shared->values();
+
+        $candidates = $shared->filter(fn($c) => (int) $c->id === $targetId
+            && ($wantCompany === null || (int) ($c->_company ?? 1) === $wantCompany));
+        // Id sama di dua DB tanpa `company` → utamakan akun selain akun aktif.
+        $target = $candidates->first(fn($c) => !((int) $c->id === (int) $current->id && (int) ($c->_company ?? 1) === $currentCompany))
+            ?? $candidates->first();
 
         if (!$target) {
             return response()->json(['success' => false, 'message' => 'Akun tidak ditemukan atau tidak terhubung.'], 403);
         }
 
-        // Buat token baru untuk akun tujuan
-        $current->tokens()->where('name', 'mobile')->delete();
-        $target->load(['package', 'zone']);
-        $token = $target->createToken('mobile')->plainTextToken;
+        $company = (int) ($target->_company ?? 1);
+        $conn    = $company === 2 ? \App\Services\CompanyContext::CONNECTION_B : \App\Services\CompanyContext::CONNECTION_A;
 
-        $linked = $sharedCustomers->map(fn($c) => [
+        // Cabut token akun aktif (token lama aplikasi lama bernama 'mobile' juga).
+        $currentToken = $current->currentAccessToken();
+        if ($currentToken instanceof \Laravel\Sanctum\PersonalAccessToken) {
+            $currentToken->delete();
+        }
+        $current->tokens()->where('name', 'mobile')->delete();
+
+        // Token & relasi akun tujuan di DB perusahaannya.
+        \DB::setDefaultConnection($conn);
+        config(['database.default' => $conn]);
+        app(\App\Services\CompanyContext::class)->set($company);
+
+        $target->setConnection($conn);
+        $target->load(['package', 'zone']);
+        $token = $target->createToken('mobile-' . ($company === 2 ? 'b' : 'a'))->plainTextToken;
+
+        $linked = $shared->map(fn($c) => [
             'id'          => $c->id,
             'customer_id' => $c->customer_id,
             'name'        => $c->name,
+            'company'     => (int) ($c->_company ?? 1),
         ])->values();
 
         return response()->json([
             'success'         => true,
             'message'         => 'Beralih ke akun ' . $target->name . '.',
             'token'           => $token,
+            'company'         => $company === 2 ? 'b' : 'a',
             'customer'        => $this->formatCustomer($target),
             'linked_accounts' => $linked,
         ]);
@@ -1247,8 +1290,31 @@ class CustomerPortalApiController extends Controller
     }
 
     // ── App Version (public) ──────────────────────────────────────────────────
-    public function appVersion()
+    /**
+     * Info versi APK. Default (tanpa `app`) = aplikasi pelanggan LAMA (MyPandawa,
+     * setting `app_*`) — tetap seperti dulu demi kompatibilitas.
+     * `?app=pelanggan` = aplikasi pelanggan BARU (native), setting `customer_app_*`;
+     * belum diatur → version_code 0 = tidak ada pembaruan (APK lama tidak pernah ditawarkan).
+     */
+    public function appVersion(Request $request)
     {
+        if (strtolower((string) $request->query('app', '')) === 'pelanggan') {
+            $latestCode = (int) setting('customer_app_version_code', 0);
+            $minCode    = (int) setting('customer_app_min_version_code', 0);
+            $apkUrl     = \App\Http\Controllers\CustomerAppController::absoluteApkUrl(setting('customer_app_apk_url', ''));
+
+            return response()->json([
+                'success'              => true,
+                'app'                  => 'pelanggan',
+                'latest_version'       => (string) setting('customer_app_version', ''),
+                'latest_version_code'  => $latestCode,
+                'min_version_code'     => $minCode,
+                'apk_url'              => $latestCode > 0 ? (string) $apkUrl : '',
+                'release_notes'        => (string) setting('customer_app_notes', ''),
+                'force_update'         => $latestCode > 0 && $minCode > 0,
+            ]);
+        }
+
         $latestCode = (int) setting('app_latest_version_code', 0);
         $minCode    = (int) setting('app_min_version_code', 0);
         $apkUrl     = setting('app_apk_url', '');

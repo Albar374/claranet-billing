@@ -17,7 +17,21 @@
             <h1 class="text-2xl font-bold text-gray-800">Request Pemasangan</h1>
             <p class="text-gray-500 text-sm mt-1">Permintaan pemasangan yang masuk dari landing page</p>
         </div>
+        @if(\Illuminate\Support\Facades\Route::has('signup.form'))
+        @php $signupOn = \App\Services\Signup\SignupService::enabled(); @endphp
+        <button type="button" onclick="document.getElementById('signup-link-modal').classList.remove('hidden')"
+                class="inline-flex items-center gap-1.5 px-3 py-2 text-sm font-medium rounded-xl bg-purple-600 text-white hover:bg-purple-700">
+            <i class="fas fa-link"></i> Link Pendaftaran
+            <span class="ml-1 px-1.5 py-0.5 rounded-md text-[10px] font-bold {{ $signupOn ? 'bg-green-500' : 'bg-red-500' }}">
+                {{ $signupOn ? 'AKTIF' : 'DITUTUP' }}
+            </span>
+        </button>
+        @endif
     </div>
+
+    @if(\Illuminate\Support\Facades\Route::has('signup.form'))
+    @include('installation-requests._signup-link-modal')
+    @endif
 
     @if(session('success'))
     <div class="px-4 py-2.5 bg-green-50 border border-green-200 text-green-700 text-sm rounded-xl flex items-center gap-2">

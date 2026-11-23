@@ -120,6 +120,34 @@
                         <p class="text-xs text-gray-400 mb-0.5">Tanggal Request</p>
                         <p class="text-gray-700">{{ $req->created_at->format('d M Y, H:i') }}</p>
                     </div>
+                    {{-- PENDAFTARAN ONLINE: hasil cek area saat mendaftar + link lacak status publik --}}
+                    @if(!empty($req->coverage_status))
+                    @php
+                        $covInfo = \App\Services\Signup\SignupService::coverageInfo($req->coverage_status);
+                        $covCls  = ['tercover' => 'bg-green-100 text-green-700', 'dekat' => 'bg-amber-100 text-amber-700'][$covInfo['status']] ?? 'bg-gray-100 text-gray-600';
+                    @endphp
+                    <div>
+                        <p class="text-xs text-gray-400 mb-0.5">Cek Area (otomatis)</p>
+                        <span class="inline-flex items-center gap-1 px-2 py-0.5 text-xs font-medium rounded-full {{ $covCls }}">
+                            <i class="fas fa-map-location-dot"></i> {{ $covInfo['label'] }}
+                        </span>
+                    </div>
+                    @endif
+                    @if(!empty($req->track_token) && \Illuminate\Support\Facades\Route::has('signup.status'))
+                    @php $trackLink = route('signup.status', $req->track_token); @endphp
+                    <div class="{{ empty($req->coverage_status) ? 'col-span-2' : '' }}">
+                        <p class="text-xs text-gray-400 mb-0.5">Link Lacak Status</p>
+                        <div class="flex items-center gap-2">
+                            <a href="{{ $trackLink }}" target="_blank" rel="noopener" class="text-xs text-blue-600 hover:underline truncate">
+                                <i class="fas fa-route mr-0.5"></i> Buka halaman status
+                            </a>
+                            <button type="button" class="text-xs text-gray-400 hover:text-gray-600" title="Salin link"
+                                    onclick="navigator.clipboard && navigator.clipboard.writeText(@js($trackLink)).then(() => { this.innerHTML = '<i class=\'fas fa-check text-green-500\'></i>'; })">
+                                <i class="fas fa-copy"></i>
+                            </button>
+                        </div>
+                    </div>
+                    @endif
                     @if($req->creator)
                     <div class="col-span-2">
                         <p class="text-xs text-gray-400 mb-0.5">Sales / Pengirim</p>

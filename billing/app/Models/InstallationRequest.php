@@ -15,11 +15,18 @@ class InstallationRequest extends Model
         'name', 'address', 'whatsapp', 'nik', 'email',
         'maps_pin', 'house_photo', 'id_card_photo',
         'package_id', 'notes', 'status', 'assigned_company', 'prospect_id', 'created_by',
+        'track_token', 'coverage_status',
     ];
 
     /** Notifikasi Grup: request pemasangan baru masuk (landing page / portal sales / teknisi). */
     protected static function booted(): void
     {
+        // PENDAFTARAN ONLINE: setiap request (landing, /daftar, sales, teknisi) dapat token lacak status publik.
+        static::creating(function (self $r) {
+            if (empty($r->track_token) && \App\Services\Signup\SignupService::trackingReady()) {
+                $r->track_token = \App\Services\Signup\SignupService::newToken();
+            }
+        });
         static::created(function (self $r) {
             try {
                 \Illuminate\Support\Facades\DB::connection($r->getConnectionName())

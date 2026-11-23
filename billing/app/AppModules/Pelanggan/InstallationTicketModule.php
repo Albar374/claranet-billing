@@ -3,6 +3,7 @@
 namespace App\AppModules\Pelanggan;
 
 use App\AppModules\Action;
+use App\AppModules\ContractActions;
 use App\AppModules\Field;
 use App\Models\User;
 use Illuminate\Database\Eloquent\Builder;
@@ -17,6 +18,8 @@ use Illuminate\Http\Request;
  */
 class InstallationTicketModule extends TicketBase
 {
+    use ContractActions;
+
     public function key(): string { return 'installation-tickets'; }
     public function menuRoutes(): array { return ['installation-tickets.index']; }
     public function title(): string { return 'Tiket Pemasangan'; }
@@ -57,7 +60,7 @@ class InstallationTicketModule extends TicketBase
             Field::make('photo_speedtest', 'Foto Speedtest')->type('image')->value(fn ($m) => $m->photo_speedtest ? asset('storage/' . $m->photo_speedtest) : null),
         ]);
 
-        return $f;
+        return array_merge($f, $this->contractFields());
     }
 
     /** Form edit (modal "Edit Tiket" di tickets/installation.blade.php). */
@@ -91,6 +94,7 @@ class InstallationTicketModule extends TicketBase
                 ->visible(fn ($m) => $m && $m->prospect && $m->prospect->status !== 'activated')
                 ->confirm('Batalkan tiket & pindahkan calon pelanggan ke Pelanggan Pending?'),
             ...$this->notifyActions('installation-tickets'),
+            ...$this->contractActions('installation-tickets.contract.open', 'installation-tickets.contract.send'),
         ];
     }
 }

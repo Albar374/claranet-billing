@@ -530,7 +530,7 @@ class Promo
         $desc = 'Reward referal: ' . $referee->name . ' bergabung';
         DB::connection(self::DB)->transaction(function () use ($ref, $referrer, $type, $points, $amount, $desc) {
             if ($type === 'points') {
-                if ($points > 0) CustomerPointLog::award($referrer, $points, 'referral', $desc, null, auth()->id());
+                if ($points > 0) CustomerPointLog::award($referrer, $points, 'referral', $desc, null, (($__u = auth()->user()) instanceof \App\Models\User ? $__u->id : null));
                 $val = $points;
             } elseif ($type === 'wallet') {
                 \App\Support\Features\Wallet::credit($referrer, $amount, 'referral', $desc, 'promo_referral:' . $ref->id);

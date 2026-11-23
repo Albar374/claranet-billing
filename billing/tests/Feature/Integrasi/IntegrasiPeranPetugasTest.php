@@ -143,8 +143,11 @@ class IntegrasiPeranPetugasTest extends IntegrasiTestCase
         $key = $this->setServiceKey();
         IntegrasiGateway::saveSettings(['helpdesk' => '1', 'sales' => '1', 'admin_staf' => '1']);
 
+        // kontrak_pelanggan ikut hanya selama fitur Kontrak terpasang dan aktif.
+        $kontrak = IntegrasiGateway::contractAvailable() ? [IntegrasiGateway::CONTRACT_STAFF_TOOL] : [];
+        $urut = function (array $n) { sort($n); return $n; };
         $this->assertSame(
-            ['cek_coverage', 'cek_pelanggan', 'lokasi_pelanggan', 'putus_sesi_pelanggan', 'status_koneksi_pelanggan', 'tiket_petugas'],
+            $urut(['cek_coverage', 'cek_pelanggan', 'lokasi_pelanggan', 'putus_sesi_pelanggan', 'status_koneksi_pelanggan', 'tiket_petugas', ...$kontrak]),
             $this->namaAlat($this->getJson('/api/integrasi/tools', $this->headersPeran($key, 'helpdesk'))->assertOk()->json()),
             'helpdesk tidak boleh mendapat foto_pelanggan'
         );
@@ -154,8 +157,8 @@ class IntegrasiPeranPetugasTest extends IntegrasiTestCase
             'sales hanya jangkauan, paket, dan tiket sendiri'
         );
         $this->assertSame(
-            ['cek_coverage', 'cek_pelanggan', 'foto_pelanggan', 'list_olts', 'lokasi_pelanggan', 'mikrotik_status',
-             'putus_sesi_pelanggan', 'stats_tickets', 'status_koneksi_pelanggan', 'tiket_petugas'],
+            $urut(['cek_coverage', 'cek_pelanggan', 'foto_pelanggan', 'list_olts', 'lokasi_pelanggan', 'mikrotik_status',
+             'putus_sesi_pelanggan', 'stats_tickets', 'status_koneksi_pelanggan', 'tiket_petugas', ...$kontrak]),
             $this->namaAlat($this->getJson('/api/integrasi/tools', $this->headersPeran($key, 'admin'))->assertOk()->json()),
             'admin mencakup lapangan dan jaringan'
         );

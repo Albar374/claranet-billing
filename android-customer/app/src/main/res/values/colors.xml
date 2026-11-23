@@ -1,0 +1,8 @@
+<resources>
+    <!-- Warna merek skynet (ungu, sama dengan portal pelanggan web). Merek clara menimpa di src/clara/res. -->
+    <color name="brand">#7C3AED</color>
+    <color name="brand_dark">#5B21B6</color>
+    <color name="brand_light">#EDE9FE</color>
+    <color name="splash_bg">#7C3AED</color>
+    <color name="launcher_bg">#FFFFFF</color>
+</resources>

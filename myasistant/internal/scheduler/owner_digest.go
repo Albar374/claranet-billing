@@ -13,10 +13,10 @@ import (
 // dicatat SEBELUM mengirim supaya gateway yang tidak bisa menjangkau WhatsApp
 // tidak mengulang ringkasan yang sama tiap menit.
 const (
-	settingOwnerEnabled       = "owner.enabled"            // saklar mode owner, bawaan false
-	settingOwnerDigestEnabled = "owner.digest_enabled"     // bawaan true: ikut owner.enabled
-	settingOwnerDigestTimes   = "owner.digest_times"       // "07:00"
-	settingOwnerDigestLastRun = "owner.digest_last_run"    // RFC3339, ditulis penjadwal
+	settingOwnerEnabled       = "owner.enabled"         // saklar mode owner, bawaan false
+	settingOwnerDigestEnabled = "owner.digest_enabled"  // bawaan true: ikut owner.enabled
+	settingOwnerDigestTimes   = "owner.digest_times"    // "07:00"
+	settingOwnerDigestLastRun = "owner.digest_last_run" // RFC3339, ditulis penjadwal
 	defaultOwnerDigestTimes   = "07:00"
 )
 

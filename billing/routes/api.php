@@ -224,3 +224,4 @@ Route::prefix('staff')->group(function () {
 
 require __DIR__.'/features/upgrade_api.php';
 require __DIR__.'/features/boost_api.php'; // SPEED BOOST: API aplikasi pelanggan
+require __DIR__.'/features/customer_app_api.php'; // Saldo, kontrak, gangguan, promo, survei, app-config (aplikasi pelanggan)

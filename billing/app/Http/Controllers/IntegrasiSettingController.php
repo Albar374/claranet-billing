@@ -54,7 +54,7 @@ class IntegrasiSettingController extends Controller
             'logs'      => $logs,
             'canEdit'   => (bool) auth()->user()?->canEditMenu(self::MENU),
             'canRotate' => (bool) auth()->user()?->hasAnyRole(['Developer', 'Administrator']),
-            'tools'     => IntegrasiGateway::ALLOWED_TOOLS,
+            'tools'     => IntegrasiGateway::customerToolNames(),
         ]);
     }
 

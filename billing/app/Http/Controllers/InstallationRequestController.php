@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 use App\Models\InstallationRequest;
 use App\Models\Odp;
 use App\Models\Package;
+use App\Services\Signup\SignupService;
 use Illuminate\Http\Request;
 
 class InstallationRequestController extends Controller
@@ -45,29 +46,9 @@ class InstallationRequestController extends Controller
             ], 422);
         }
 
-        $data = $request->validate([
-            'name'          => 'required|string|max:150',
-            'address'       => 'required|string|max:500',
-            'whatsapp'      => 'required|string|max:20',
-            'nik'           => 'required|string|max:20|regex:/^[0-9]{6,20}$/',
-            'email'         => 'required|email|max:150',
-            'maps_pin'      => 'nullable|string|max:500',
-            'package_id'    => 'nullable|exists:packages,id',
-            'notes'         => 'nullable|string|max:500',
-            'id_card_photo' => 'nullable|image|max:5120',
-            'house_photo'   => 'nullable|image|max:5120',
-        ], [
-            'nik.regex'              => 'NIK harus berupa angka, panjang 6–20 digit.',
-        ]);
-
-        if ($request->hasFile('id_card_photo')) {
-            $data['id_card_photo'] = $request->file('id_card_photo')
-                ->store('installation-requests/ktp', 'public');
-        }
-        if ($request->hasFile('house_photo')) {
-            $data['house_photo'] = $request->file('house_photo')
-                ->store('installation-requests/rumah', 'public');
-        }
+        // Aturan & penyimpanan foto dipakai bersama form publik /daftar (SignupService).
+        $data = $request->validate(SignupService::rules(), SignupService::messages());
+        $data = SignupService::storePhotos($request, $data);
 
         InstallationRequest::create($data);
 

@@ -466,6 +466,45 @@ class SettingController extends Controller
         return back()->with('success', 'APK berhasil dihapus dari pengaturan.');
     }
 
+    /**
+     * APK aplikasi pelanggan BARU (native) — terpisah dari APK lama (app_apk → mypandawa.apk).
+     * Disimpan sebagai storage/apk/pelanggan.apk; dibaca /api/pelanggan/app-version?app=pelanggan
+     * dan diutamakan oleh /aplikasi/unduh.
+     */
+    public function uploadCustomerAppApk(Request $request)
+    {
+        $request->validate([
+            'customer_app_apk' => 'required|file|mimes:apk|max:102400', // max 100 MB
+        ]);
+
+        $old = Setting::where('key', 'customer_app_apk_url')->value('value');
+        if ($old && !str_starts_with($old, 'http') && $old !== 'apk/pelanggan.apk' && Storage::disk('public')->exists($old)) {
+            Storage::disk('public')->delete($old);
+        }
+
+        $path = $request->file('customer_app_apk')->storeAs('apk', 'pelanggan.apk', 'public');
+        Setting::set('customer_app_apk_url', $path, 'URL APK Aplikasi Pelanggan (baru)', 'text', 'app_update');
+        Cache::forget('setting.customer_app_apk_url');
+
+        if ($request->ajax()) {
+            return response()->json(['success' => true, 'message' => 'File APK aplikasi pelanggan berhasil diunggah.']);
+        }
+
+        return back()->with('success', 'File APK aplikasi pelanggan berhasil diunggah.');
+    }
+
+    public function deleteCustomerAppApk()
+    {
+        $old = Setting::where('key', 'customer_app_apk_url')->value('value');
+        if ($old && !str_starts_with($old, 'http') && Storage::disk('public')->exists($old)) {
+            Storage::disk('public')->delete($old);
+        }
+        Setting::where('key', 'customer_app_apk_url')->update(['value' => '']);
+        Cache::forget('setting.customer_app_apk_url');
+
+        return back()->with('success', 'APK aplikasi pelanggan dihapus dari pengaturan.');
+    }
+
     /** Halaman Syarat & Ketentuan: dokumentasi alur kerja billing. */
     public function terms()
     {

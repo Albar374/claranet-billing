@@ -1569,6 +1569,65 @@ class TeknisiPortalController extends Controller
         return back()->with('success', 'Tiket berhasil ditandai selesai. Menunggu admin untuk menutup tiket.');
     }
 
+    // ── KONTRAK DIGITAL di lapangan (routes/features/field_integration.php) ──────────
+    /**
+     * Pelanggan tiket pemasangan untuk aksi kontrak: tiket harus ditugaskan ke teknisi ini,
+     * bertipe pemasangan, sudah punya pelanggan (aktivasi), dan fitur kontrak aktif.
+     */
+    private function contractCustomer(Ticket $ticket): Customer
+    {
+        $ticket->loadMissing('technicians');
+        $this->authorizeTicket($ticket);
+        abort_unless(\App\Support\Features\FieldIntegration::contractsEnabled(), 404, 'Fitur kontrak digital belum aktif.');
+        abort_unless($ticket->type === 'pemasangan', 422, 'Kontrak hanya untuk tiket pemasangan.');
+        $customer = $ticket->customer;
+        abort_unless($customer !== null, 422, 'Pelanggan belum dibuat (aktivasi belum selesai).');
+        return $customer;
+    }
+
+    /**
+     * "Tanda tangan sekarang": siapkan kontrak (pakai yang masih terbuka, atau buat baru tanpa WA)
+     * lalu arahkan ke halaman tanda tangan publik — dibuka di tab baru di HP teknisi.
+     */
+    public function contractOpen(Request $request, Ticket $ticket)
+    {
+        $customer = $this->contractCustomer($ticket);
+        try {
+            $contract = \App\Support\Features\FieldIntegration::ensureContract($customer, Auth::id());
+            $url = \App\Support\Features\FieldIntegration::signUrl($contract);
+        } catch (\Throwable $e) {
+            Log::warning('Teknisi contractOpen gagal', ['ticket' => $ticket->id, 'error' => $e->getMessage()]);
+            return $request->expectsJson()
+                ? response()->json(['message' => 'Gagal menyiapkan kontrak: ' . $e->getMessage()], 422)
+                : back()->with('error', 'Gagal menyiapkan kontrak: ' . $e->getMessage());
+        }
+        if ($request->expectsJson()) {
+            return response()->json(['message' => 'Kontrak siap ditandatangani. Buka "Link Tanda Tangan" di detail tiket.', 'url' => $url]);
+        }
+        if ((string) $contract->status === 'signed') {
+            return back()->with('success', 'Kontrak pelanggan ini sudah ditandatangani.');
+        }
+
+        return $url ? redirect()->away($url) : back()->with('error', 'Link tanda tangan tidak tersedia.');
+    }
+
+    /** "Kirim link via WA": buat/kirim ulang link tanda tangan ke WhatsApp pelanggan. */
+    public function contractSend(Request $request, Ticket $ticket)
+    {
+        $customer = $this->contractCustomer($ticket);
+        try {
+            \App\Support\Features\FieldIntegration::sendContract($customer, Auth::id());
+        } catch (\Throwable $e) {
+            Log::warning('Teknisi contractSend gagal', ['ticket' => $ticket->id, 'error' => $e->getMessage()]);
+            return $request->expectsJson()
+                ? response()->json(['message' => 'Gagal mengirim kontrak: ' . $e->getMessage()], 422)
+                : back()->with('error', 'Gagal mengirim kontrak: ' . $e->getMessage());
+        }
+        $msg = 'Link tanda tangan kontrak dikirim ke WhatsApp ' . ($customer->whatsapp ?: 'pelanggan') . '.';
+
+        return $request->expectsJson() ? response()->json(['message' => $msg]) : back()->with('success', $msg);
+    }
+
     public function myItems(Request $request)
     {
         $user = Auth::user();

@@ -243,7 +243,8 @@ class ResellerTelegram
         try {
             $cfg = self::config($r);
             $token = $cfg['token'];
-            if ($token === '' || !preg_match('/^\d+:[A-Za-z0-9_-]{20,}$/', $token)) return 0;
+            // Bot nonaktif: jangan tarik update (getUpdates juga meng-ack & membalas chat) — selaras dengan isActive().
+            if (!$cfg['enabled'] || $token === '' ||!preg_match('/^\d+:[A-Za-z0-9_-]{20,}$/', $token)) return 0;
 
             try {
                 $resp = Http::timeout(TelegramService::TIMEOUT)->connectTimeout(5)->asForm()
