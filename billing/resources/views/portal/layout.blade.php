@@ -33,8 +33,10 @@
         ['route' => 'pelanggan.device',    'icon' => 'fas fa-network-wired',  'label' => 'Perangkat', 'labelDesktop' => 'Perangkat'],
         ['route' => 'pelanggan.profile',   'icon' => 'fas fa-user',           'label' => 'Profil',    'labelDesktop' => 'Profil Saya'],
     ];
-    // SPEED BOOST: menu sidebar desktop saja (bottom nav mobile tetap 5 item; di mobile lewat kartu dashboard).
-    if (\Illuminate\Support\Facades\Route::has('pelanggan.boost') && class_exists(\App\Support\Features\BoostView::class) && \App\Support\Features\BoostView::available()) {
+    // SPEED BOOST: menu sidebar desktop; di mobile lewat tombol petir di navbar atas + kartu dashboard
+    // (bottom nav mobile tetap 5 item).
+    $boostOn = \Illuminate\Support\Facades\Route::has('pelanggan.boost') && class_exists(\App\Support\Features\BoostView::class) && \App\Support\Features\BoostView::available();
+    if ($boostOn) {
         array_splice($navItems, 4, 0, [['route' => 'pelanggan.boost', 'icon' => 'fas fa-bolt', 'label' => 'Boost', 'labelDesktop' => 'Speed Boost', 'desktopOnly' => true]]);
     }
 @endphp
@@ -58,6 +60,13 @@
         </div>
         {{-- Bell + logout --}}
         <div class="flex items-center gap-1.5 sm:gap-2 shrink-0">
+            @if($boostOn)
+            {{-- Speed Boost (mobile): bottom nav penuh, jadi pintasnya di sini --}}
+            <a href="{{ route('pelanggan.boost') }}" title="Speed Boost"
+               class="sm:hidden relative p-2 rounded-xl transition-colors {{ $current === 'pelanggan.boost' ? 'bg-orange-100 text-orange-600' : 'text-orange-500 hover:bg-orange-50' }}">
+                <i class="fas fa-bolt text-base"></i>
+            </a>
+            @endif
             {{-- Notifikasi --}}
             <div class="relative" id="notif-wrapper">
                 <button id="notif-btn" onclick="toggleNotifDropdown()" type="button"
