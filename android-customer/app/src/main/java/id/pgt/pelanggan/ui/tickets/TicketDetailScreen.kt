@@ -21,7 +21,16 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.outlined.Chat
+import androidx.compose.material.icons.outlined.Call
 import androidx.compose.material.icons.outlined.Engineering
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.runtime.LaunchedEffect
+import id.pgt.pelanggan.ui.common.StatusColors
+import id.pgt.pelanggan.ui.common.dialPhone
+import id.pgt.pelanggan.ui.common.openWhatsApp
+import kotlinx.coroutines.delay
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -66,6 +75,14 @@ fun TicketDetailScreen(nav: NavController, ticketId: Long) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val loader = rememberLoader(ticketId) { TicketApi.ticket(ticketId) }
+    // Teknisi dalam perjalanan → muat ulang diam-diam tiap menit agar status/ETA terbaru tampil.
+    val techStatus = (loader.result as? ApiResult.Success)?.data?.technician?.status
+    LaunchedEffect(techStatus) {
+        while (techStatus == "on_the_way" || techStatus == "assigned") {
+            delay(60_000)
+            loader.reload(silent = true)
+        }
+    }
     var message by rememberSaveable { mutableStateOf("") }
     var sending by rememberSaveable { mutableStateOf(false) }
 
@@ -80,6 +97,7 @@ fun TicketDetailScreen(nav: NavController, ticketId: Long) {
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
                         item("header") { Header(t) }
+                        t.technician?.let { tech -> item("technician") { TechnicianCard(tech) } }
                         if (t.isClosed || t.status == "resolved") item("survey") { PendingSurveys(ticketId = t.id) }
                         item("progress-title") {
                             Text("Riwayat penanganan", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold,
@@ -142,7 +160,7 @@ private fun Header(t: Ticket) {
         InfoLine("Prioritas", priorityLabel(t.priority))
         InfoLine("Dibuat", formatDateTime(t.createdAt))
         if (t.closedAt != null) InfoLine("Ditutup", formatDateTime(t.closedAt))
-        if (t.technicians.isNotEmpty()) {
+        if (t.technicians.isNotEmpty() && t.technician == null) {
             Spacer(Modifier.height(4.dp))
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Outlined.Engineering, null, Modifier.size(18.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -156,6 +174,69 @@ private fun Header(t: Ticket) {
         }
         Spacer(Modifier.height(14.dp))
         StatusSteps(t)
+    }
+}
+
+private fun techStatusLabel(s: String): String = when (s) {
+    "assigned" -> "Ditugaskan"
+    "on_the_way" -> "Menuju lokasi"
+    "arrived" -> "Tiba di lokasi"
+    "working" -> "Dikerjakan"
+    "done" -> "Selesai"
+    else -> s.replace('_', ' ').replaceFirstChar { it.uppercase() }
+}
+
+@Composable
+private fun TechnicianCard(tech: TechnicianVisit) {
+    val context = LocalContext.current
+    val (bg, fg) = when (tech.status) {
+        "on_the_way" -> StatusColors.warning
+        "arrived", "working" -> StatusColors.info
+        "done" -> StatusColors.success
+        else -> StatusColors.neutral
+    }
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(44.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Engineering, null, tint = MaterialTheme.colorScheme.primary)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Teknisi", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(tech.name?.takeIf { it.isNotBlank() } ?: "Teknisi kami", style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold)
+            }
+            Text(techStatusLabel(tech.status), Modifier.background(bg, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),
+                color = fg, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        }
+        if (tech.status == "on_the_way") {
+            Spacer(Modifier.height(10.dp))
+            val eta = tech.etaMinutes?.takeIf { it > 0 }
+            Text(
+                if (eta != null) "Perkiraan tiba ±$eta menit" else "Teknisi sedang menuju lokasi Anda",
+                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, color = MaterialTheme.colorScheme.primary,
+            )
+            tech.onTheWayAt?.takeIf { it.isNotBlank() }?.let {
+                Text("Berangkat ${formatDateTime(it)}", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        }
+        val phone = tech.phone?.filter { it.isDigit() }?.takeIf { it.length >= 8 }
+        if (phone != null && tech.status != "done") {
+            Spacer(Modifier.height(12.dp))
+            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                OutlinedButton(onClick = { dialPhone(context, "+" + (if (phone.startsWith("0")) "62" + phone.drop(1) else phone)) },
+                    modifier = Modifier.weight(1f)) {
+                    Icon(Icons.Outlined.Call, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("Telepon")
+                }
+                OutlinedButton(onClick = { openWhatsApp(context, phone) }, modifier = Modifier.weight(1f)) {
+                    Icon(Icons.AutoMirrored.Outlined.Chat, null, Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text("WhatsApp")
+                }
+            }
+        }
     }
 }
 

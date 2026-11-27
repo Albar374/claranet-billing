@@ -2,6 +2,7 @@ package id.pgt.pelanggan.ui.device
 
 import id.pgt.pelanggan.data.FlexLong
 import id.pgt.pelanggan.data.FlexString
+import id.pgt.pelanggan.data.Money
 import kotlinx.serialization.SerialName
 import kotlinx.serialization.Serializable
 
@@ -14,6 +15,32 @@ data class DeviceResponse(
     val device: DeviceInfo? = null,
     val reason: String? = null,
     val message: String? = null,
+    /** Sejak 1.3.0 (opsional): perangkat tersambung ke modem. Tidak dikirim (server lama) → null → bagian disembunyikan. */
+    val hosts: List<DeviceHost>? = null,
+    /** Sejak 1.3.0 (opsional): sinyal fiber. null → bagian disembunyikan. */
+    val optical: OpticalInfo? = null,
+) {
+    /** Server boleh menaruh `hosts`/`optical` di akar respons atau di dalam `device`. */
+    val allHosts: List<DeviceHost>? get() = hosts ?: device?.hosts
+    val opticalInfo: OpticalInfo? get() = optical ?: device?.optical
+}
+
+@Serializable
+data class DeviceHost(
+    val name: String? = null,
+    val mac: String? = null,
+    val ip: String? = null,
+    /** wifi | lan */
+    @SerialName("interface") val iface: String? = null,
+    val active: Boolean = true,
+)
+
+@Serializable
+data class OpticalInfo(
+    @SerialName("rx_power_dbm") val rxPowerDbm: Money? = null,
+    @SerialName("tx_power_dbm") val txPowerDbm: Money? = null,
+    /** normal | lemah | kritis | unknown */
+    val status: String = "unknown",
 )
 
 /** Nilai tak tersedia dikirim server sebagai "-". */
@@ -34,6 +61,8 @@ data class DeviceInfo(
     val uptime: FlexString? = null,
     /** Belum dikirim server saat ini; ditampilkan bila ada. */
     @SerialName("connected_clients") val connectedClients: FlexString? = null,
+    val hosts: List<DeviceHost>? = null,
+    val optical: OpticalInfo? = null,
 )
 
 /** GET usage — pemakaian internet bulan ini (PPPoE). */

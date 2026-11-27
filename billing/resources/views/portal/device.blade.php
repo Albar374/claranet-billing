@@ -149,15 +149,6 @@
                 <p class="font-semibold text-gray-800 text-sm font-mono truncate">{{ $device['pppoe_user'] }}</p>
             </div>
             <div class="bg-gray-50 rounded-xl p-3">
-                <p class="text-xs text-gray-400 mb-1">Sinyal RX</p>
-                @php
-                    $rx = $device['rx_power'];
-                    $rxVal = (float) $rx;
-                    $rxColor = $rxVal >= -24 ? 'text-purple-600' : ($rxVal >= -27 ? 'text-yellow-600' : 'text-red-600');
-                @endphp
-                <p class="font-bold text-sm {{ $rx !== '-' ? $rxColor : 'text-gray-500' }}">{{ $rx }}</p>
-            </div>
-            <div class="bg-gray-50 rounded-xl p-3">
                 <p class="text-xs text-gray-400 mb-1">Firmware</p>
                 <p class="font-semibold text-gray-800 text-xs truncate">{{ $device['firmware'] }}</p>
             </div>
@@ -174,24 +165,61 @@
         </div>
     </div>
 
+    {{-- Sinyal Fiber (daya optik ONT) --}}
+    @php
+        $opt = $device['optical'] ?? null;
+        $optStatus = $opt['status'] ?? 'unknown';
+        $optTone = ['normal' => ['bg-green-100 text-green-700', 'text-green-600'], 'lemah' => ['bg-yellow-100 text-yellow-700', 'text-yellow-600'], 'kritis' => ['bg-red-100 text-red-700', 'text-red-600']][$optStatus] ?? ['bg-gray-100 text-gray-500', 'text-gray-500'];
+        $optHint = ['normal' => 'Sinyal fiber dalam kondisi baik.', 'lemah' => 'Sinyal fiber agak lemah. Jika internet sering putus, hubungi customer service.', 'kritis' => 'Sinyal fiber sangat lemah — kemungkinan kabel tertekuk/kotor. Silakan buat tiket gangguan.'][$optStatus] ?? 'Perangkat belum melaporkan daya optik.';
+    @endphp
+    <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="text-sm font-bold text-gray-700 flex items-center gap-2">
+                <i class="fas fa-signal text-purple-500"></i> Sinyal Fiber
+            </h3>
+            <span class="text-xs px-2 py-0.5 rounded-full font-semibold {{ $optTone[0] }}">{{ \App\Support\Features\Device\DeviceInsights::statusLabel($optStatus) }}</span>
+        </div>
+        <div class="grid grid-cols-2 gap-3">
+            <div class="bg-gray-50 rounded-xl p-3">
+                <p class="text-xs text-gray-400 mb-1">Daya Terima (RX)</p>
+                <p class="font-bold text-sm {{ $optTone[1] }}">{{ isset($opt['rx_power_dbm']) ? number_format($opt['rx_power_dbm'], 2, ',', '.') . ' dBm' : '-' }}</p>
+            </div>
+            <div class="bg-gray-50 rounded-xl p-3">
+                <p class="text-xs text-gray-400 mb-1">Daya Kirim (TX)</p>
+                <p class="font-bold text-sm text-gray-800">{{ isset($opt['tx_power_dbm']) ? number_format($opt['tx_power_dbm'], 2, ',', '.') . ' dBm' : '-' }}</p>
+            </div>
+        </div>
+        <p class="text-xs text-gray-400 mt-3">{{ $optHint }} Normal ≥ -25 dBm · lemah -25 s/d -27 dBm · kritis &lt; -27 dBm.</p>
+    </div>
+
     {{-- Perangkat Terhubung --}}
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
-        <h3 class="text-sm font-bold text-gray-700 mb-4 flex items-center gap-2">
-            <i class="fas fa-laptop text-purple-500"></i> Perangkat Terhubung
-            <span class="text-xs font-normal text-gray-400">({{ count($device['hosts']) }} perangkat)</span>
-        </h3>
+        <div class="flex items-center justify-between gap-2 mb-4">
+            <h3 class="text-sm font-bold text-gray-700 flex items-center gap-2">
+                <i class="fas fa-laptop text-purple-500"></i> Perangkat Tersambung
+                <span class="text-xs font-normal text-gray-400">({{ count($device['hosts']) }} perangkat)</span>
+            </h3>
+            @if(\Illuminate\Support\Facades\Route::has('pelanggan.device.refresh'))
+            <form method="POST" action="{{ route('pelanggan.device.refresh') }}" onsubmit="this.querySelector('button').disabled = true;">
+                @csrf
+                <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-purple-50 text-purple-600 text-xs font-semibold rounded-xl hover:bg-purple-100 transition-colors disabled:opacity-50">
+                    <i class="fas fa-rotate text-xs"></i> Segarkan
+                </button>
+            </form>
+            @endif
+        </div>
         @if(count($device['hosts']) > 0)
         <div class="space-y-2">
             @foreach($device['hosts'] as $host)
             <div class="flex items-center gap-3 py-2.5 px-3 bg-gray-50 rounded-xl">
                 <div class="w-8 h-8 {{ $host['active'] ? 'bg-purple-100' : 'bg-gray-100' }} rounded-lg flex items-center justify-center shrink-0">
-                    <i class="fas fa-{{ str_contains(strtolower($host['hostname']), 'phone') || str_contains(strtolower($host['mac']), ':') ? 'mobile-alt' : 'laptop' }} {{ $host['active'] ? 'text-purple-500' : 'text-gray-400' }} text-xs"></i>
+                    <i class="fas fa-{{ ($host['interface'] ?? '') === 'wifi' ? 'wifi' : 'ethernet' }} {{ $host['active'] ? 'text-purple-500' : 'text-gray-400' }} text-xs"></i>
                 </div>
                 <div class="flex-1 min-w-0">
                     <p class="text-sm font-medium text-gray-800 truncate">
                         {{ $host['hostname'] !== '-' ? $host['hostname'] : 'Perangkat Tidak Dikenal' }}
                     </p>
-                    <p class="text-xs text-gray-400 font-mono">{{ $host['ip'] }} · {{ $host['mac'] }}</p>
+                    <p class="text-xs text-gray-400 font-mono">{{ collect([$host['ip'] ?: null, $host['mac'] ?: null])->filter()->implode(' · ') }} · {{ ($host['interface'] ?? '') === 'wifi' ? 'WiFi' : 'LAN' }}</p>
                 </div>
                 <span class="text-xs px-2 py-0.5 rounded-full font-medium shrink-0 {{ $host['active'] ? 'bg-purple-100 text-purple-700' : 'bg-gray-100 text-gray-500' }}">
                     {{ $host['active'] ? 'Aktif' : 'Tidak Aktif' }}

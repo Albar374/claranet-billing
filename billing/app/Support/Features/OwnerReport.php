@@ -298,6 +298,7 @@ final class OwnerReport
             'tickets'      => self::tickets($conn, $start, $stop),
             'incidents'    => self::incidents($conn, $start, $stop),
             'network'      => self::network(),
+            'churn'        => self::churn($conn), // RETENSI: null bila fitur nonaktif
         ];
         $data['highlights'] = self::highlights($data);
         return $data;
@@ -588,6 +589,19 @@ final class OwnerReport
             Log::warning("[OwnerReport] incidents [{$conn}]: " . $ex->getMessage());
         }
         return $out;
+    }
+
+    /** RETENSI: pelanggan berisiko tinggi (snapshot churn_scores) — null bila fitur nonaktif / belum tersedia. */
+    private static function churn(string $conn): ?array
+    {
+        $cls = '\\App\\Support\\Features\\Churn\\ChurnRisk';
+        if (!class_exists($cls)) return null;
+        try {
+            return $cls::ownerReportSection($conn, 10);
+        } catch (\Throwable $ex) {
+            Log::warning('[OwnerReport] churn: ' . $ex->getMessage());
+            return null;
+        }
     }
 
     /** Kondisi jaringan saat ini (fitur NetworkStatus, bila tersedia). */

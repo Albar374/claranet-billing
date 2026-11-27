@@ -133,6 +133,7 @@ class TicketController extends Controller
                 \Log::warning('Ticket WA notif gagal: ' . $e->getMessage(), ['ticket_id' => $ticket->id]);
             }
         }
+        if (!$techIds) \App\Support\Features\Dispatch\SmartDispatch::autoAssign($ticket); // SMART DISPATCH (dispatch_auto_assign, aman bila gagal)
 
         // Notif in-app ke admin + teknisi yang ditugaskan.
         // Admin tidak punya route tickets.show — arahkan ke index. Teknisi punya tickets.show

@@ -18,9 +18,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.outlined.Cable
+import androidx.compose.material.icons.outlined.Devices
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Headset
 import androidx.compose.material.icons.outlined.RestartAlt
+import androidx.compose.material.icons.outlined.SettingsInputAntenna
 import androidx.compose.material.icons.outlined.Router
 import androidx.compose.material.icons.outlined.Visibility
 import androidx.compose.material.icons.outlined.VisibilityOff
@@ -92,10 +95,17 @@ fun DeviceScreen(nav: NavController) {
                     verticalArrangement = Arrangement.spacedBy(16.dp),
                 ) {
                     val d = data.device.device
+                    // Sejak 1.3.0: sinyal fiber & perangkat tersambung (kunci opsional; tidak ada -> disembunyikan).
+                    val optical = data.device.opticalInfo?.takeIf { it.rxPowerDbm != null || it.status != "unknown" }
+                    val hosts = data.device.allHosts
                     if (d == null) {
                         NoDevice(data.device.reason, data.device.message) { nav.navigate(Routes.NEW_TICKET) }
+                        optical?.let { OpticalCard(it) }
+                        hosts?.let { HostsCard(it) }
                     } else {
-                        ModemCard(d, data.usage)
+                        ModemCard(d, data.usage, showRx = optical == null, showClients = hosts == null)
+                        optical?.let { OpticalCard(it) }
+                        hosts?.let { HostsCard(it) }
                         WifiCard(d) { loader.reload(silent = true) }
                         RebootCard()
                     }
@@ -126,7 +136,7 @@ private fun NoDevice(reason: String?, message: String?, onReport: () -> Unit) {
 
 // ── Info modem ──────────────────────────────────────────────────────────────
 @Composable
-private fun ModemCard(d: DeviceInfo, usage: UsageInfo?) {
+private fun ModemCard(d: DeviceInfo, usage: UsageInfo?, showRx: Boolean = true, showClients: Boolean = true) {
     val online = isOnline(d, usage)
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
@@ -154,13 +164,15 @@ private fun ModemCard(d: DeviceInfo, usage: UsageInfo?) {
         Spacer(Modifier.height(12.dp))
         HorizontalDivider()
         Spacer(Modifier.height(4.dp))
-        val rx = d.rxPower.value()
-        InfoRow("Redaman (RX)", rx ?: "-", rxColor(rx))
-        rxHint(rx)?.let {
-            Text(it, style = MaterialTheme.typography.bodySmall, color = rxColor(rx) ?: MaterialTheme.colorScheme.onSurfaceVariant)
+        if (showRx) {
+            val rx = d.rxPower.value()
+            InfoRow("Redaman (RX)", rx ?: "-", rxColor(rx))
+            rxHint(rx)?.let {
+                Text(it, style = MaterialTheme.typography.bodySmall, color = rxColor(rx) ?: MaterialTheme.colorScheme.onSurfaceVariant)
+            }
         }
         InfoRow("Aktif sejak menyala", formatUptime(d.uptime.value()))
-        d.connectedClients.value()?.let { InfoRow("Perangkat terhubung", it) }
+        if (showClients) d.connectedClients.value()?.let { InfoRow("Perangkat terhubung", it) }
         d.ipWan.value()?.let { InfoRow("IP WAN", it) }
         d.temperature.value()?.let { InfoRow("Suhu", it) }
         d.firmware.value()?.let { InfoRow("Firmware", it) }
@@ -221,6 +233,94 @@ private fun isOnline(d: DeviceInfo, usage: UsageInfo?): Boolean? {
     val t = runCatching { LocalDateTime.parse(li, DateTimeFormatter.ofPattern("d MMM yyyy HH:mm", Locale.ENGLISH)) }.getOrNull()
         ?: return null
     return Duration.between(t, LocalDateTime.now()).abs().toMinutes() <= 15
+}
+
+// ── Sinyal fiber (sejak 1.3.0) ─────────────────────────────────────────────
+@Composable
+private fun OpticalCard(o: OpticalInfo) {
+    // Status dari server; bila "unknown" tapi RX ada → hitung sendiri dengan ambang yang sama dengan rxColor().
+    val status = if (o.status != "unknown") o.status else o.rxPowerDbm?.let {
+        when {
+            it > -8 || it < -27 -> "kritis"
+            it < -24 -> "lemah"
+            else -> "normal"
+        }
+    } ?: "unknown"
+    val (bg, fg) = when (status) {
+        "normal" -> StatusColors.success
+        "lemah" -> StatusColors.warning
+        "kritis" -> StatusColors.danger
+        else -> StatusColors.neutral
+    }
+    val label = when (status) {
+        "normal" -> "Normal"; "lemah" -> "Lemah"; "kritis" -> "Kritis"; else -> "Tidak diketahui"
+    }
+    val hint = when (status) {
+        "normal" -> "Sinyal kabel fiber ke rumah Anda bagus."
+        "lemah" -> "Sinyal mendekati batas — internet bisa melambat. Laporkan bila sering lambat atau putus."
+        "kritis" -> "Sinyal bermasalah — internet bisa putus-putus. Laporkan ke kami agar dicek teknisi."
+        else -> "Data sinyal belum tersedia."
+    }
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.SettingsInputAntenna, null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Sinyal Fiber", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
+                o.rxPowerDbm?.let {
+                    Text(String.format(Locale.forLanguageTag("id-ID"), "%.1f dBm", it), style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold, color = fg)
+                }
+            }
+            Text(label, Modifier.background(bg, RoundedCornerShape(50)).padding(horizontal = 10.dp, vertical = 3.dp),
+                color = fg, style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.SemiBold)
+        }
+        Spacer(Modifier.height(6.dp))
+        Text(hint, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Text("Normal: -8 s/d -24 dBm (makin mendekati -8 makin kuat).", style = MaterialTheme.typography.labelSmall,
+            color = MaterialTheme.colorScheme.outline)
+    }
+}
+
+// ── Perangkat tersambung (sejak 1.3.0) ─────────────────────────────────────
+@Composable
+private fun HostsCard(hosts: List<DeviceHost>) {
+    val sorted = hosts.sortedWith(compareByDescending<DeviceHost> { it.active }.thenBy { it.name.orEmpty().lowercase() })
+    val activeCount = hosts.count { it.active }
+    SectionCard {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Outlined.Devices, null, tint = MaterialTheme.colorScheme.primary)
+            Spacer(Modifier.width(12.dp))
+            Text("Perangkat Tersambung", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold, modifier = Modifier.weight(1f))
+            Text(if (activeCount != hosts.size) "$activeCount aktif / ${hosts.size}" else "${hosts.size}",
+                style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary)
+        }
+        if (hosts.isEmpty()) {
+            Spacer(Modifier.height(6.dp))
+            Text("Tidak ada perangkat yang tersambung saat ini.", style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            return@SectionCard
+        }
+        Spacer(Modifier.height(4.dp))
+        sorted.forEachIndexed { i, h ->
+            if (i > 0) HorizontalDivider()
+            Row(Modifier.fillMaxWidth().padding(vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+                val wifi = !h.iface.equals("lan", ignoreCase = true)
+                Icon(if (wifi) Icons.Outlined.Wifi else Icons.Outlined.Cable, if (wifi) "WiFi" else "LAN",
+                    Modifier.size(20.dp),
+                    tint = if (h.active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.outline)
+                Spacer(Modifier.width(12.dp))
+                Column(Modifier.weight(1f)) {
+                    Text(h.name?.trim()?.takeIf { it.isNotEmpty() && it != "-" } ?: "Perangkat tanpa nama",
+                        style = MaterialTheme.typography.bodyMedium, fontWeight = FontWeight.Medium,
+                        color = if (h.active) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant)
+                    val sub = listOfNotNull(h.ip?.takeIf { it.isNotBlank() }, h.mac?.takeIf { it.isNotBlank() }?.uppercase()).joinToString(" · ")
+                    if (sub.isNotBlank()) Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
+                if (!h.active) Text("Tidak aktif", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+            }
+        }
+    }
 }
 
 // ── WiFi ────────────────────────────────────────────────────────────────────

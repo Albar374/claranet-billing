@@ -40,6 +40,16 @@
     if ($boostOn) {
         array_splice($navItems, 4, 0, [['route' => 'pelanggan.boost', 'icon' => 'fas fa-bolt', 'label' => 'Boost', 'labelDesktop' => 'Speed Boost', 'desktopOnly' => true]]);
     }
+    // PAKET PRABAYAR: hanya untuk pelanggan prabayar saat fitur aktif (sidebar desktop + ikon navbar mobile).
+    $prepaidOn = false;
+    try {
+        if (\Illuminate\Support\Facades\Route::has('pelanggan.prepaid') && \App\Support\Features\Prepaid\Prepaid::available() && session('customer_portal_id')) {
+            $prepaidOn = \Illuminate\Support\Facades\DB::table('customers')->where('id', session('customer_portal_id'))->value('billing_type') === 'prepaid';
+        }
+    } catch (\Throwable $e) { $prepaidOn = false; }
+    if ($prepaidOn) {
+        array_splice($navItems, count($navItems) - 1, 0, [['route' => 'pelanggan.prepaid', 'icon' => 'fas fa-hourglass-half', 'label' => 'Prabayar', 'labelDesktop' => 'Paket Prabayar', 'desktopOnly' => true]]);
+    }
 @endphp
 
 {{-- Top Navbar --}}
@@ -66,6 +76,13 @@
             <a href="{{ route('pelanggan.boost') }}" title="Speed Boost"
                class="sm:hidden relative p-2 rounded-xl transition-colors {{ $current === 'pelanggan.boost' ? 'bg-orange-100 text-orange-600' : 'text-orange-500 hover:bg-orange-50' }}">
                 <i class="fas fa-bolt text-base"></i>
+            </a>
+            @endif
+            @if($prepaidOn)
+            {{-- Paket Prabayar (mobile): pintas di navbar atas --}}
+            <a href="{{ route('pelanggan.prepaid') }}" title="Paket Prabayar"
+               class="sm:hidden relative p-2 rounded-xl transition-colors {{ $current === 'pelanggan.prepaid' ? 'bg-teal-100 text-teal-700' : 'text-teal-600 hover:bg-teal-50' }}">
+                <i class="fas fa-hourglass-half text-base"></i>
             </a>
             @endif
             {{-- Notifikasi --}}

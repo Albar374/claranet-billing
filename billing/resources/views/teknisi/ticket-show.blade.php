@@ -131,6 +131,8 @@
         </div>
     </div>
 
+    @includeIf('features.dispatch.tech-status', ['ticket' => $ticket, 'companyQuery' => $companyQuery ?? '']) {{-- SMART DISPATCH: Berangkat / Tiba --}}
+
     {{-- Judul & Deskripsi --}}
     <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
         <div class="px-5 py-3.5 border-b border-gray-100">

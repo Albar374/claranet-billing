@@ -240,6 +240,8 @@
     </div>
 </div>
 
+@includeIf('features.quality._panel', ['customer' => $customer, 'variant' => 'portal']) {{-- KUALITAS KONEKSI --}}
+
 {{-- Info Paket --}}
 <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
     <h3 class="text-sm font-bold text-gray-700 mb-4 flex items-center gap-2">

@@ -120,6 +120,7 @@
                         </div>
                         <div id="cs-chat-number" class="text-xs text-gray-400"></div>
                         <div id="cs-chat-customer" class="text-xs text-gray-500 hidden"></div>
+                        <div id="cs-chat-quality" class="hidden mt-0.5"></div>{{-- KUALITAS KONEKSI --}}
                     </div>
                     <div class="flex items-center gap-1.5 flex-wrap">
                         <span id="cs-chat-aibadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs"></span>
@@ -338,8 +339,25 @@ function csRenderHeader(info) {
         : 'Ketik balasan agen… (mengirim akan mengambil alih dari AI)';
 }
 
+// KUALITAS KONEKSI: chip ringkas pelanggan tertaut (dikirim hanya pada muat awal pesan).
+function csRenderQuality(q) {
+    const el = document.getElementById('cs-chat-quality');
+    if (!el) return;
+    if (!q) { el.innerHTML = ''; el.classList.add('hidden'); return; }
+    const cls = {green:'bg-green-100 text-green-700', blue:'bg-blue-100 text-blue-700', amber:'bg-amber-100 text-amber-700', red:'bg-red-100 text-red-700'}[q.color] || 'bg-gray-100 text-gray-600';
+    const dot = q.status === 'online' ? 'bg-green-500' : (q.status === 'offline' ? 'bg-red-500' : 'bg-gray-300');
+    const st = q.status === 'online' ? 'Online' : (q.status === 'offline' ? 'Offline' : 'Status ?');
+    const parts = [esc(q.label) + (q.score !== null && q.score !== undefined ? ' ' + esc(q.score) : '')];
+    if (q.score !== null && q.score !== undefined) parts.push('putus 7h ' + esc(q.disconnects_7d) + '×');
+    el.innerHTML = `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] ${cls}" title="Kualitas koneksi pelanggan">`
+        + `<span class="inline-block w-1.5 h-1.5 rounded-full ${dot}"></span>${st} · ${parts.join(' · ')}</span>`
+        + (q.open_incident ? ` <span class="text-[11px] text-red-600"><i class="fas fa-tower-broadcast"></i> ${esc(q.open_incident.title)}</span>` : '');
+    el.classList.remove('hidden');
+}
+
 function csOpen(id) {
     csActiveId = id; csLastMsgId = 0;
+    csRenderQuality(null);
     csRenderHeader(null);
     document.getElementById('cs-chat-empty').classList.add('hidden');
     document.getElementById('cs-chat-active').classList.remove('hidden');
@@ -391,6 +409,7 @@ function csLoadMessages(initial) {
                 box.insertAdjacentHTML('beforeend', csBubble(m));
             });
             csRenderHeader(res);
+            if (res.quality !== undefined) csRenderQuality(res.quality);
             csRenderAiState(res.ai_enabled, res);
             const rb = document.getElementById('cs-btn-resolve');
             rb.textContent = res.status === 'closed' ? 'Buka Lagi' : 'Selesai';

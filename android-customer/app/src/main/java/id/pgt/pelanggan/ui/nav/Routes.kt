@@ -35,6 +35,10 @@ object Routes {
     // ── Layanan ─────────────────────────────────────────────────────────────
     const val BOOST = "boost"
     const val UPGRADE = "ubah-paket"
+    /** Kualitas koneksi (skor, putus-sambung, pemakaian 7 hari) — sejak 1.3.0. */
+    const val QUALITY = "kualitas"
+    /** Paket prabayar (beli dari saldo) — sejak 1.3.0. */
+    const val PREPAID = "prabayar"
 
     // ── Akun ────────────────────────────────────────────────────────────────
     const val CONTRACT = "kontrak"

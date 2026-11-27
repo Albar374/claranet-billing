@@ -191,6 +191,8 @@
             </div>
         </div>
 
+        @includeIf('features.dispatch.suggest-box', ['ticket' => $ticket]) {{-- SMART DISPATCH --}}
+
         {{-- Foto Dokumen --}}
         <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
             <div class="px-5 py-3.5 border-b border-gray-100 flex items-center justify-between">

@@ -420,7 +420,24 @@ class CsOnlineController extends Controller
             'mode_label'  => $mode ? self::modeLabel($mode) : null,
             'name'        => $conversation->contact?->displayName(),
             'wa_number'   => $conversation->contact?->wa_number,
-        ] + self::customerInfo($conversation));
+        ] + self::customerInfo($conversation) + ($afterId === 0 ? ['quality' => self::qualityChip($conversation)] : []));
+    }
+
+    /** KUALITAS KONEKSI: ringkasan chip pelanggan tertaut (hanya saat muat awal). Null = tak ada/fitur mati. */
+    private static function qualityChip(WhatsappConversation $c): ?array
+    {
+        try {
+            if (!class_exists(\App\Support\Features\Quality\ConnectionQuality::class)) return null;
+            $info = self::customerInfo($c);
+            if (empty($info['customer_id'])) return null;
+            $conn = null;
+            if (self::isApp($c) && !CompanyContext::singleCompany()) {
+                $conn = CompanyContext::connectionFor(self::companyOf($c) ?? CompanyContext::COMPANY_A);
+            }
+            return \App\Support\Features\Quality\ConnectionQuality::chip((int) $info['customer_id'], $conn);
+        } catch (\Throwable) {
+            return null;
+        }
     }
 
     /** Agen kirim balasan manual → otomatis mengambil alih (AI dimatikan). */

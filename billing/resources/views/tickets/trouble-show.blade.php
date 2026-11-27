@@ -101,6 +101,10 @@
         </div>
     </div>
 
+    @if($c) @includeIf('features.quality._panel', ['customer' => $c]) @endif {{-- KUALITAS KONEKSI --}}
+
+    @includeIf('features.dispatch.suggest-box', ['ticket' => $ticket]) {{-- SMART DISPATCH --}}
+
     {{-- Foto Data Lapangan --}}
     <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
         <h3 class="font-semibold text-gray-800 text-sm mb-3"><i class="fas fa-tower-broadcast text-green-500 mr-1.5"></i>Foto Data Lapangan</h3>

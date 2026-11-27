@@ -1988,8 +1988,15 @@ require __DIR__.'/features/signup.php';       // PENDAFTARAN ONLINE: /daftar pub
 require __DIR__.'/features/contract.php';     // KONTRAK DIGITAL: tanda tangan pelanggan + admin
 require __DIR__.'/features/field_integration.php'; // INTEGRASI LAPANGAN: kontrak di portal teknisi + aksi modul aplikasi staf
 require __DIR__.'/features/network_status.php';  // STATUS LIVE PETA JARINGAN: online/offline massal + ODP suspect + insiden
+require __DIR__.'/features/quality.php';         // KUALITAS KONEKSI: peringatan flapping + skor pelanggan (MONITORING)
 require __DIR__.'/features/owner_report.php';    // LAPORAN OWNER OTOMATIS: ringkasan mingguan/bulanan PDF → WA/email owner
 require __DIR__.'/features/app_chat_admin.php';  // CHAT APLIKASI & MYASSISTANT: pengaturan (di bawah CS Online)
+require __DIR__.'/features/customer_groups.php'; // AKUN INDUK: tagihan gabungan corporate / multi-lokasi
+require __DIR__.'/features/tax_reports.php';     // LAPORAN PAJAK & REGULASI: PPN keluaran, CSV e-Faktur, BHP/USO
+require __DIR__.'/features/prepaid.php';         // PAKET PRABAYAR: masa aktif dari saldo (admin + portal pelanggan)
+require __DIR__.'/features/device_portal.php';   // PERANGKAT: tombol Segarkan perangkat tersambung (portal)
+require __DIR__.'/features/dispatch.php';        // SMART DISPATCH: saran teknisi + status Berangkat/Tiba (portal teknisi)
+require __DIR__.'/features/low_stock.php';       // STOK MENIPIS: peringatan stok minimum + draft pembelian (Inventaris)
 Route::prefix('webhook')->group(function () {
     Route::post('midtrans', [\App\Http\Controllers\Webhook\MidtransController::class, 'handle'])->name('webhook.midtrans');
     Route::post('xendit', [\App\Http\Controllers\Webhook\XenditController::class, 'handle'])->name('webhook.xendit');
@@ -2051,3 +2058,4 @@ require __DIR__.'/features/status.php';
 
 require __DIR__.'/features/voucher.php';
 require __DIR__.'/features/analytics.php'; // ANALITIK BISNIS: churn & proyeksi pendapatan
+require __DIR__.'/features/churn.php';     // RETENSI: Pelanggan Berisiko + Kredit Berhenti Langganan

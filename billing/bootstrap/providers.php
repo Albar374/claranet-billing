@@ -9,4 +9,5 @@ return [
     App\Providers\FeatureIncidentServiceProvider::class,
     App\Providers\FeaturePromoServiceProvider::class,
     App\Providers\FeatureContractServiceProvider::class,
+    App\Providers\FeatureRetentionServiceProvider::class, // RETENSI: kredit sisa masa aktif saat pelanggan berhenti
 ];

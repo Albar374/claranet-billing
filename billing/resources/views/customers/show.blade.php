@@ -456,6 +456,10 @@
                 @include('features.contract._customer-card', ['customer' => $customer])
             @endif
 
+            @includeIf('features.quality._panel', ['customer' => $customer]) {{-- KUALITAS KONEKSI --}}
+            @includeIf('features.churn._customer-badge', ['customer' => $customer]) {{-- RETENSI: risiko berhenti --}}
+            @includeIf('features.customer-groups._customer-card', ['customer' => $customer]) {{-- AKUN INDUK --}}
+
             <!-- Poin Loyalitas -->
             <div class="bg-gradient-to-br from-yellow-50 to-amber-50 rounded-xl border border-amber-200 shadow-sm p-5">
                 <div class="flex items-center justify-between mb-2">

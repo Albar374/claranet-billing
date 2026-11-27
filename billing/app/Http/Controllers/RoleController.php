@@ -33,12 +33,15 @@ class RoleController extends Controller
                 ['permission' => 'sales.index',               'label' => 'Sales',                  'icon' => 'fa-user-tie'],
                 ['permission' => 'customer-queue.index',      'label' => 'Antrian Pelanggan Baru', 'icon' => 'fa-clock'],
                 ['permission' => 'customer-dismantles.index', 'label' => 'Pelanggan Dismantle',    'icon' => 'fa-user-slash'],
+                ['permission' => 'churn.index',               'label' => 'Pelanggan Berisiko (Edit = tindak lanjut, hitung ulang, pengaturan)', 'icon' => 'fa-heart-crack'], // RETENSI
+                ['permission' => 'termination-credits.index', 'label' => 'Kredit Berhenti Langganan (Edit = putuskan kredit, pengaturan)', 'icon' => 'fa-money-bill-transfer'], // RETENSI
                 ['permission' => 'package-changes.index',     'label' => 'Ubah Paket & Cuti (Edit = setujui/tolak)', 'icon' => 'fa-right-left'],
                 ['permission' => 'packages.index',            'label' => 'Paket Internet',         'icon' => 'fa-box'],
                 ['permission' => 'regionals.index',           'label' => 'Regional Paket',         'icon' => 'fa-map'],
                 ['permission' => 'promo.index',               'label' => 'Kode Promo & Referral (Edit = kupon, terapkan, pengaturan)', 'icon' => 'fa-tags'],
                 ['permission' => 'contracts.index',           'label' => 'Kontrak Digital (Edit = buat/kirim, batalkan, pengaturan)', 'icon' => 'fa-file-signature'], // KONTRAK DIGITAL
                 ['permission' => 'contracts.templates',       'label' => 'Template Kontrak (Edit = buat/ubah/hapus template)', 'icon' => 'fa-file-lines'],      // KONTRAK DIGITAL
+                ['permission' => 'customer-groups.index',     'label' => 'Akun Induk (Edit = kelola anggota, kirim & catat bayar gabungan)', 'icon' => 'fa-sitemap'], // AKUN INDUK
             ]],
             ['section' => 'TIKET', 'items' => [
                 ['permission' => 'installation-requests.index',    'label' => 'Request Pemasangan',          'icon' => 'fa-file-signature'],
@@ -62,6 +65,7 @@ class RoleController extends Controller
                 ['permission' => 'payments.index',        'label' => 'Pembayaran',      'icon' => 'fa-money-bill-wave'],
                 ['permission' => 'saldo.index',           'label' => 'Saldo Pelanggan', 'icon' => 'fa-wallet'],
                 ['permission' => 'boosts.index',          'label' => 'Speed Boost (Edit = produk, beri/hentikan, pengaturan)', 'icon' => 'fa-bolt'], // SPEED BOOST
+                ['permission' => 'prepaid.index',         'label' => 'Paket Prabayar (Edit = produk, tambah masa aktif, tipe tagihan, pengaturan)', 'icon' => 'fa-hourglass-half'], // PAKET PRABAYAR
             ]],
             ['section' => 'TRANSAKSI', 'items' => [
                 ['permission' => 'kemitraan.transaksi',   'label' => 'Transaksi',   'icon' => 'fa-money-bill-wave'],
@@ -95,6 +99,7 @@ class RoleController extends Controller
                     ['permission' => 'finance.reports.gaji',        'label' => 'Laporan Gaji',        'icon' => 'fa-file-invoice'],
                     ['permission' => 'finance.reports.pph21',       'label' => 'Laporan PPh 21',      'icon' => 'fa-receipt'],
                     ['permission' => 'finance.reports.bpjs',        'label' => 'Laporan BPJS',        'icon' => 'fa-shield-heart'],
+                    ['permission' => 'tax-reports.index',           'label' => 'Laporan Pajak & Regulasi (Edit = ubah tarif)', 'icon' => 'fa-landmark'], // LAPORAN PAJAK
                 ]],
             ]],
             ['section' => 'ABSENSI', 'items' => [
@@ -189,6 +194,7 @@ class RoleController extends Controller
                 ['permission' => 'olt.index',                  'label' => 'OLT',               'icon' => 'fa-network-wired'],
                 ['permission' => 'genieacs.index',             'label' => 'GenieACS',          'icon' => 'fa-satellite-dish'],
                 ['permission' => 'onu.index',                  'label' => 'ONU Monitor',       'icon' => 'fa-circle-nodes'],
+                ['permission' => 'quality.index',              'label' => 'Kualitas Koneksi (Edit = buat tiket/abaikan/pengaturan)', 'icon' => 'fa-signal'], // KUALITAS KONEKSI
             ]],
             ['section' => 'CCTV', 'items' => [
                 ['permission' => 'cctv.dashboard',      'label' => 'Dashboard CCTV',   'icon' => 'fa-gauge-high'],
@@ -201,6 +207,7 @@ class RoleController extends Controller
             ]],
             ['section' => 'INVENTARIS', 'items' => [
                 ['permission' => 'inventory.index',            'label' => 'Stok Barang',       'icon' => 'fa-boxes-stacked'],
+                ['permission' => 'inventory.low-stock',        'label' => 'Stok Menipis (Edit = draft pembelian, terima, pengaturan)', 'icon' => 'fa-cart-flatbed'], // STOK MENIPIS
                 ['permission' => 'inventory.movements',        'label' => 'Perpindahan Barang','icon' => 'fa-arrow-right-arrow-left'],
                 ['permission' => 'inventory.teknisi-requests', 'label' => 'Permintaan Teknisi', 'icon' => 'fa-clipboard-list'],
                 ['permission' => 'inventory.teknisi-handover', 'label' => 'Penyerahan',         'icon' => 'fa-truck-ramp-box'],

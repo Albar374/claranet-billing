@@ -10,6 +10,18 @@ import kotlinx.serialization.Serializable
 @Serializable
 data class TicketTechnician(val id: Long = 0, val name: String = "")
 
+/** Teknisi yang menangani + status kedatangan (sejak 1.3.0, opsional — server lama tidak mengirim). */
+@Serializable
+data class TechnicianVisit(
+    val name: String? = null,
+    /** "62..." */
+    val phone: String? = null,
+    /** assigned | on_the_way | arrived | working | done */
+    val status: String = "assigned",
+    @SerialName("eta_minutes") val etaMinutes: FlexLong? = null,
+    @SerialName("on_the_way_at") val onTheWayAt: String? = null,
+)
+
 @Serializable
 data class TicketProgress(
     val id: Long = 0,
@@ -37,6 +49,7 @@ data class Ticket(
     val description: String? = null,
     val technicians: List<TicketTechnician> = emptyList(),
     val progresses: List<TicketProgress> = emptyList(),
+    val technician: TechnicianVisit? = null,
 ) {
     val isClosed: Boolean get() = closedAt != null || status == "closed"
 }

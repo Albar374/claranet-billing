@@ -21,7 +21,7 @@ class CustomerPortalDeviceController extends Controller
 
         if ($customer->genieacs_device_id) {
             try {
-                $svc = new GenieacsService();
+                $svc = app(GenieacsService::class);
                 $raw = $svc->getDevice($customer->genieacs_device_id);
                 if ($raw) {
                     $device = $this->mapDevice($raw);
@@ -118,28 +118,9 @@ class CustomerPortalDeviceController extends Controller
             $rxPower = ($val > -100 && $val < 100) ? round($val, 2) . ' dBm' : round($val * 0.1 - 30, 2) . ' dBm';
         }
 
-        // Connected hosts
-        $hosts      = [];
-        $lanDevices = $d['InternetGatewayDevice']['LANDevice'] ?? [];
-        foreach ($lanDevices as $lanKey => $lan) {
-            if (!is_array($lan)) continue;
-            $hostTable = $lan['Hosts']['Host'] ?? [];
-            foreach ($hostTable as $hk => $h) {
-                if (!is_numeric($hk) && $hk !== '1') continue;
-                $mac      = $h['MACAddress']['_value'] ?? ($h['MACAddress']['value'][1] ?? null);
-                $ip       = $h['IPAddress']['_value']  ?? ($h['IPAddress']['value'][1]  ?? null);
-                $hostname = $h['HostName']['_value']   ?? ($h['HostName']['value'][1]   ?? null);
-                $active   = $h['Active']['_value']     ?? ($h['Active']['value'][1]     ?? null);
-                if ($mac || $ip) {
-                    $hosts[] = [
-                        'mac'      => $mac      ?? '-',
-                        'ip'       => $ip       ?? '-',
-                        'hostname' => $hostname ?? '-',
-                        'active'   => filter_var($active, FILTER_VALIDATE_BOOLEAN),
-                    ];
-                }
-            }
-        }
+        // Perangkat tersambung (TR-098 + TR-181) & daya optik — lihat DeviceInsights.
+        $hosts = array_map(fn ($h) => $h + ['hostname' => $h['name']], \App\Support\Features\Device\DeviceInsights::hosts($d));
+        $optical = \App\Support\Features\Device\DeviceInsights::optical($d);
 
         return [
             'id'           => $d['_id'] ?? '-',
@@ -159,6 +140,7 @@ class CustomerPortalDeviceController extends Controller
             'temperature'  => (($t = $p('VirtualParameters.gettemp')) !== null) ? $t . ' °C' : '-',
             'uptime'       => $p('InternetGatewayDevice.DeviceInfo.UpTime', 'Device.DeviceInfo.UpTime'),
             'hosts'        => $hosts,
+            'optical'      => $optical,
         ];
     }
 }

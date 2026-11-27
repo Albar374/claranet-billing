@@ -662,6 +662,8 @@ class CustomerAppApiController extends Controller
             // Chat CS di aplikasi (GET/POST /api/pelanggan/chat) & bayar otomatis dari saldo.
             'chat'           => $this->flag(fn () => \App\Support\Features\AppChat::enabled()),
             'autopay'        => $wallet && $this->flag(fn () => Wallet::enabled()),
+            'quality'        => $this->flag(fn () => \App\Support\Features\Quality\ConnectionQuality::enabled()), // KUALITAS KONEKSI (GET kualitas)
+            'prepaid'        => $this->flag(fn () => \App\Support\Features\Prepaid\Prepaid::available($conn) && \App\Support\Features\Prepaid\Prepaid::isPrepaid($c)), // PAKET PRABAYAR (C3)
         ];
 
         $gateways = $doku ? [[

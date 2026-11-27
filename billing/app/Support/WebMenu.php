@@ -80,9 +80,12 @@ class WebMenu
                 ['route' => 'prospects.pending',    'icon' => 'fa-user-clock',          'label' => 'Pelanggan Pending'],
                 ['route' => 'customer-queue.index',    'icon' => 'fa-clock',      'label' => 'Antrian Pelanggan Baru'],
                 ['route' => 'customer-dismantles.index', 'icon' => 'fa-user-slash', 'label' => 'Pelanggan Dismantle'],
+                ['route' => 'churn.index',               'icon' => 'fa-heart-crack', 'label' => 'Pelanggan Berisiko'],        // RETENSI
+                ['route' => 'termination-credits.index', 'icon' => 'fa-money-bill-transfer', 'label' => 'Kredit Berhenti Langganan'], // RETENSI
                 ['route' => 'promo.index',          'match' => 'promo.*', 'icon' => 'fa-tags',          'label' => 'Kode Promo & Referral'],
                 ['route' => 'package-changes.index',  'icon' => 'fa-right-left',  'label' => 'Ubah Paket & Cuti'],
                 ['route' => 'contracts.index',        'match' => 'contracts.*', 'icon' => 'fa-file-signature', 'label' => 'Kontrak Digital'], // KONTRAK DIGITAL
+                ['route' => 'customer-groups.index',  'match' => 'customer-groups.*', 'icon' => 'fa-sitemap', 'label' => 'Akun Induk'], // AKUN INDUK
             ]],
             ['section' => 'LEAD', 'items' => [
                 ['route' => 'leads.index',                 'icon' => 'fa-user-tag',       'label' => 'Lead Management'],
@@ -113,6 +116,7 @@ class WebMenu
                 ['route' => 'invoices.titip-bayar',   'icon' => 'fa-hand-holding-dollar', 'label' => 'Titip Bayar'],
                 ['route' => 'saldo.index',            'icon' => 'fa-wallet',              'label' => 'Saldo Pelanggan'],
                 ['route' => 'boosts.index',           'match' => 'boosts.*', 'icon' => 'fa-bolt', 'label' => 'Speed Boost'], // SPEED BOOST
+                ['route' => 'prepaid.index',          'match' => 'prepaid.*', 'icon' => 'fa-hourglass-half', 'label' => 'Paket Prabayar'], // PAKET PRABAYAR
             ]],
             ['section' => 'FINANCE', 'items' => [
                 ['route' => 'finance.index',              'icon' => 'fa-chart-pie',           'label' => 'Dashboard Finance'],
@@ -142,6 +146,7 @@ class WebMenu
                     ['route' => 'finance.reports.gaji',        'icon' => 'fa-file-invoice',        'label' => 'Laporan Gaji'],
                     ['route' => 'finance.reports.pph21',       'icon' => 'fa-receipt',             'label' => 'Laporan PPh 21'],
                     ['route' => 'finance.reports.bpjs',        'icon' => 'fa-shield-heart',        'label' => 'Laporan BPJS'],
+                    ['route' => 'tax-reports.index',           'icon' => 'fa-landmark',            'label' => 'Laporan Pajak & Regulasi'], // LAPORAN PAJAK
                 ]],
             ]],
             ['section' => 'ABSENSI', 'items' => [
@@ -252,6 +257,7 @@ class WebMenu
                 ['route' => 'monitoring.static-ip',       'icon' => 'fa-ethernet',       'label' => 'IP Static'],
                 ['route' => 'monitoring.missing-invoice', 'icon' => 'fa-file-circle-question', 'label' => 'Invoice'],
                 ['route' => 'genieacs.index',             'icon' => 'fa-satellite-dish', 'label' => 'GenieACS'],
+                ['route' => 'quality.index',              'match' => 'quality.*', 'icon' => 'fa-signal', 'label' => 'Kualitas Koneksi'], // KUALITAS KONEKSI
             ]],
             ['section' => 'OLT', 'items' => [
                 ['route' => 'olt.index',                  'icon' => 'fa-network-wired',  'label' => 'Daftar OLT'],
@@ -268,6 +274,7 @@ class WebMenu
             ]],
             ['section' => 'INVENTARIS', 'items' => [
                 ['route' => 'inventory.index',              'icon' => 'fa-boxes-stacked',       'label' => 'Stok Barang'],
+                ['route' => 'inventory.low-stock',          'icon' => 'fa-cart-flatbed',        'label' => 'Stok Menipis'], // STOK MENIPIS + draft pembelian
                 ['route' => 'inventory.movements',          'icon' => 'fa-arrow-right-arrow-left','label' => 'Perpindahan Barang'],
                 ['route' => 'inventory.teknisi-requests',   'icon' => 'fa-clipboard-list',      'label' => 'Permintaan Teknisi'],
                 ['route' => 'inventory.teknisi-handover',   'icon' => 'fa-truck-ramp-box',      'label' => 'Penyerahan'],

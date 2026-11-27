@@ -220,7 +220,7 @@ class NotificationPoller(context: Context, params: WorkerParameters) : Coroutine
                     val channelScreen = if (screen == "notifications") NotifTarget.screenFromType(item.type) else screen
                     val title = item.title?.takeIf { it.isNotBlank() } ?: BuildConfig.APP_NAME
                     val body = item.body.orEmpty()
-                    val b = builder(context, NotifyChannels.forScreen(channelScreen), NotifTarget(screen, id, account), item.id.toInt())
+                    val b = builder(context, NotifyChannels.forNotif(channelScreen, item.type), NotifTarget(screen, id, account), item.id.toInt())
                         .setContentTitle(title)
                         .setContentText(body)
                         .setStyle(NotificationCompat.BigTextStyle().bigText(body))

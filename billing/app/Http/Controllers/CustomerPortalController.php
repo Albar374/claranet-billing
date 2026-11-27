@@ -433,6 +433,7 @@ class CustomerPortalController extends Controller
             'priority'          => $data['priority'],
             'status'            => 'open',
         ]);
+        \App\Support\Features\Dispatch\SmartDispatch::autoAssign($ticket); // SMART DISPATCH (dispatch_auto_assign, aman bila gagal)
 
         try {
             $url = route('tickets.index');

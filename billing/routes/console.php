@@ -564,6 +564,34 @@ Schedule::command('wallet:autopay-reminder')
     ->name('wallet-autopay-reminder')
     ->when(fn () => (string) setting('wallet_autopay_reminder_enabled', '1') === '1' && (bool) setting('wallet_enabled', '1'))
     ->withoutOverlapping();
+/* KUALITAS KONEKSI: deteksi pelanggan flapping / offline lama dari RADIUS accounting → quality_alerts +
+   notifikasi staf (opsional tiket otomatis & notifikasi pelanggan) — tiap 15 menit. Master quality_enabled (default 1). */
+Schedule::command('quality:scan')
+    ->everyFifteenMinutes()
+    ->name('quality-scan')
+    ->when(fn () => (string) setting('quality_enabled', '1') === '1')
+    ->withoutOverlapping(10);
+/* RETENSI: hitung ulang skor Pelanggan Berisiko (snapshot churn_scores) per perusahaan — harian 02:30.
+   Master churn_enabled (default 1). */
+Schedule::command('churn:score')
+    ->dailyAt('02:30')
+    ->timezone('Asia/Jakarta')
+    ->name('churn-score')
+    ->when(fn () => (string) setting('churn_enabled', '1') === '1')
+    ->withoutOverlapping(60);
+/* STOK MENIPIS: peringatan barang stok <= minimum ke staf gudang + WA ringkasan (maks. sekali per barang per hari) —
+   harian 08:00. Master inventory_lowstock_enabled (default 1). */
+Schedule::command('inventory:low-stock')
+    ->dailyAt('08:00')
+    ->timezone('Asia/Jakarta')
+    ->name('inventory-low-stock')
+    ->when(fn () => (string) setting('inventory_lowstock_enabled', '1') === '1')
+    ->withoutOverlapping();
+/* PAKET PRABAYAR: isolir pelanggan prabayar yang masa aktifnya habis + pengingat H-1 — tiap 5 menit.
+   Master prepaid_enabled (default 0; command juga berhenti sendiri bila mati). */
+Schedule::command('prepaid:expire')->everyFiveMinutes()->name('prepaid-expire')
+    ->when(fn () => (string) setting('prepaid_enabled', '0') === '1')
+    ->withoutOverlapping(10);
 /* MODE AMAN BROADCAST WA: kirim antrian broadcast massal (jeda acak, gate balasan per batch, kuota harian) —
    tiap menit, satu putaran < 50 detik. Didaftarkan PALING AKHIR agar jeda (sleep) di dalamnya tidak
    menunda jadwal lain pada menit yang sama. */

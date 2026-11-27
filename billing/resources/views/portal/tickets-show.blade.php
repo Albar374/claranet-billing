@@ -93,6 +93,8 @@
     </div>
     @endif
 
+    @includeIf('features.dispatch.portal-card', ['ticket' => $ticket]) {{-- SMART DISPATCH: teknisi menuju lokasi --}}
+
     {{-- Teknisi --}}
     @if($ticket->technicians->isNotEmpty())
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">

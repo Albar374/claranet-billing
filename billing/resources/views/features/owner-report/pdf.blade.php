@@ -35,6 +35,7 @@
     $tickets   = (array) ($data['tickets'] ?? []);
     $incidents = (array) ($data['incidents'] ?? []);
     $network   = $data['network'] ?? null;
+    $churn     = $data['churn'] ?? null; // RETENSI: null = fitur nonaktif → bagian disembunyikan
     $highlights = array_values(array_filter((array) ($data['highlights'] ?? []), fn ($h) => is_string($h) && trim($h) !== ''));
 
     $change = $revenue['change_pct'] ?? null;
@@ -408,6 +409,24 @@
     <p class="empty">{{ (int) ($incidents['count'] ?? 0) > 0 ? $num($incidents['count']) . ' insiden tercatat.' : 'Tidak ada insiden pada periode ini.' }}</p>
     @endif
 </div>
+
+{{-- RETENSI: pelanggan berisiko tinggi (snapshot skor churn) --}}
+@if(is_array($churn))
+<div class="section">
+    <h2>Pelanggan berisiko tinggi</h2>
+    <p class="muted" style="margin:0 0 4px;">{{ $num($churn['count'] ?? 0) }} pelanggan aktif berisiko tinggi berhenti berlangganan (saat laporan dibuat).</p>
+    @if(!empty($churn['top']))
+    <table class="grid" style="width:100%;">
+        <tr><th>Pelanggan</th><th class="r" style="width:45px;">Skor</th><th>Alasan utama</th></tr>
+        @foreach(array_slice((array) $churn['top'], 0, 10) as $ch)
+        <tr><td>{{ $ch['name'] ?? '-' }}</td><td class="r">{{ (int) ($ch['score'] ?? 0) }}</td><td>{{ $ch['reason'] ?? '-' }}</td></tr>
+        @endforeach
+    </table>
+    @else
+    <p class="empty">Tidak ada pelanggan berisiko tinggi.</p>
+    @endif
+</div>
+@endif
 
 {{-- Jaringan --}}
 @if(is_array($network))

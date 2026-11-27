@@ -103,6 +103,26 @@ MyAssistant, bisa diteruskan ke CS manusia. Endpoint (relatif `/api/pelanggan/`,
 - Notifikasi `chat_reply` (target `screen:"chat"`) → kanal "Chat CS" (prioritas tinggi) → buka layar chat. Selama layar
   chat terbuka (`ChatPresence.visible`) `NotificationPoller` tidak memunculkan notifikasi chat.
 
+## 1.3.0 (versionCode 4) — server billing 1.0.56
+
+Semua fitur baru tersembunyi / menampilkan pesan ramah bila server lama (404/403), saklar mati, atau kunci tidak dikirim.
+
+- **Kualitas Koneksi** — `ui/quality/` (rute `kualitas`): `GET kualitas` → status online/offline + sejak, gauge skor + label,
+  putus-sambung & uptime 7 hari, grafik batang pemakaian 7 hari (Canvas, GB), tips, banner gangguan → layar Gangguan.
+  Kartu Beranda bila `app-config.features.quality`.
+- **Paket Prabayar** — `ui/prepaid/` (rute `prabayar`): `GET prabayar` (masa aktif + hitung mundur, saldo, daftar paket),
+  `POST prabayar/beli {product_id}` dengan dialog konfirmasi; 422 → "Saldo kurang Rp X" + tombol Isi Saldo (layar Saldo).
+  Kartu Beranda bila `features.prepaid`.
+- **Perangkat** — `GET device` opsional `hosts[]` (Perangkat Tersambung: nama/IP/MAC, ikon WiFi/LAN, aktif) dan
+  `optical` (Sinyal Fiber: RX dBm + normal/lemah/kritis). Diterima di akar respons atau di dalam `device`.
+- **Teknisi di tiket** — `technician` di detail tiket → kartu nama, status (Ditugaskan/Menuju lokasi/Tiba/Dikerjakan/Selesai),
+  "±N menit" saat menuju lokasi, tombol Telepon/WhatsApp; auto-refresh tiap menit saat `assigned`/`on_the_way`.
+- **Notifikasi** — `quality_alert` → layar kualitas (kanal "Kualitas Koneksi"); `prepaid_*` → layar prabayar (kanal Tagihan);
+  `ticket_tech_otw|ticket_tech_arrived` → detail tiket (kanal baru "Kedatangan Teknisi", prioritas tinggi).
+  `NotifTarget` mengenal screen `quality` & `prepaid`.
+
+Rincian API: `billing/docs/api-aplikasi-pelanggan.md` §17–§20.
+
 ## Aturan untuk agen / pengembang fitur
 
 1. **Satu paket per fitur** (`ui/billing`, `ui/tickets`, ...). Model + API fitur ada di paket itu:

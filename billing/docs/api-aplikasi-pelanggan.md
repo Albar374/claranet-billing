@@ -127,6 +127,7 @@ Balasan `/pay`:
 
 **Ticket**: `{id, ticket_number, title, status, priority, complaint_type, closed_at, created_at}`; detail menambah
 `description, technicians:[{id,name}], progresses:[{id, actor_name, actor_type, message, created_at}]`.
+Sejak 1.0.56 detail (dan item daftar bila tersedia) menambah `technician` — lihat §20.
 
 | Metode | Path | Keterangan |
 |---|---|---|
@@ -143,6 +144,7 @@ Tampilkan menu hanya bila `app-config.features.device_remote = true`.
 
 - `GET /device` → `{success, device: null, reason: no_device|not_found|error}` atau
   `{success, device:{manufacturer, model, serial, firmware, ip_wan, rx_power, ssid, last_inform, temperature, uptime}}`.
+- Sejak 1.0.56 respons boleh menambah `hosts` dan `optical` (opsional) — lihat §19.
 - `PUT /device/wifi` Body `{ssid? (≤32), password? (8–64)}` → `{success, message}` (diterapkan 1–5 menit).
 - `POST /device/reboot` → `{success, message}`.
 
@@ -358,6 +360,8 @@ Panggil setelah login / saat aplikasi dibuka untuk menampilkan atau menyembunyik
 | `notifications` | Notifikasi HP via polling feed (§14) | `customer_notif_enabled` (default 1) |
 | `chat` | Chat CS di aplikasi (§15) | `cs_app_chat_enabled` (default 1) — baru 1.0.54 |
 | `autopay` | Kartu Bayar Otomatis di Saldo (§16) | `wallet_enabled` + tabel saldo — baru 1.0.54 |
+| `quality` | Kartu & layar Kualitas Koneksi (§17) | fitur kualitas koneksi aktif — baru 1.0.56 |
+| `prepaid` | Kartu & layar Paket Prabayar (§18) | fitur prabayar aktif **dan** pelanggan prabayar — baru 1.0.56 |
 
 Kunci tambahan: `notif_poll_minutes` (int, ≥ 15) — interval polling feed notifikasi (§14).
 
@@ -403,6 +407,8 @@ Throttle: limiter `pelanggan-app-read` (30/menit per pelanggan).
 | `announcement` | Pengumuman / promo | null |
 | `notifications` | Daftar notifikasi (§2) | null |
 | `chat` | Chat CS (§15) | null — baru 1.0.54 |
+| `quality` | Kualitas Koneksi (§17) | null — baru 1.0.56 |
+| `prepaid` | Paket Prabayar (§18) | null — baru 1.0.56 |
 
 | `type` | Kapan | `target.screen` |
 |---|---|---|
@@ -421,6 +427,9 @@ Throttle: limiter `pelanggan-app-read` (30/menit per pelanggan).
 | `contract_sent` | Kontrak dikirim / dikirim ulang untuk ditandatangani | `contract` |
 | `chat_reply` | Balasan asisten/CS di Chat CS (§15) — baru 1.0.54 | `chat` |
 | `autopay_low_balance` | Pengingat: bayar otomatis aktif tetapi saldo kurang untuk tagihan berikut (§16) — baru 1.0.54 | `wallet` |
+| `quality_alert` | Koneksi sering putus / kualitas turun (§17) — baru 1.0.56 | `quality` |
+| `prepaid_activated` / `prepaid_expiring` / `prepaid_expired` | Paket prabayar aktif / berakhir besok (H-1) / berakhir (§18) — baru 1.0.56 | `prepaid` |
+| `ticket_tech_otw` / `ticket_tech_arrived` | Teknisi berangkat (dengan ETA) / tiba di lokasi (§20) — baru 1.0.56 | `ticket` (id tiket) |
 | tipe lain (mis. `survey`) | — | diturunkan dari tipe, default `notifications` |
 
 Notifikasi lama (sebelum 1.0.53) tidak punya kolom target → diturunkan dari `type`/`url`.
@@ -507,3 +516,93 @@ Limiter `pelanggan-app-write`. Fitur mati → 404 `{success:false, enabled:false
 ### Notifikasi
 - `autopay_low_balance` — pengingat saldo kurang untuk tagihan berikut saat bayar otomatis aktif; `target: { "screen": "wallet", "id": null }`.
 - Pembayaran otomatis yang berhasil tetap `wallet_payment` (target `invoice`).
+
+---
+
+## 17. Kualitas Koneksi (token) — baru 1.0.56
+
+Ringkasan kualitas internet pelanggan dari akuntansi RADIUS (sesi, putus-sambung, pemakaian). Tampilkan kartu
+Beranda & layar hanya bila `app-config.features.quality = true`. Limiter `pelanggan-app-read`.
+
+### GET /kualitas
+```json
+{ "success": true, "enabled": true,
+  "status": "online", "online_since": "2026-11-28T06:12:00+07:00",
+  "score": 86, "label": "Sangat baik",
+  "disconnects_7d": 2, "uptime_pct_7d": 99.4,
+  "usage_7d": [ { "date": "2026-11-28", "download_bytes": 5368709120, "upload_bytes": 536870912 } ],
+  "tips": [ "Letakkan modem di tempat terbuka, jauh dari dinding tebal." ],
+  "open_incident": { "id": 31, "title": "Gangguan kabel FO area Sukamaju" } }
+```
+- `status`: `online | offline | unknown`; `online_since` hanya berarti saat `online` (boleh `null`).
+- `score` 0–100 atau `null` (belum ada data); `label`: `Sangat baik | Baik | Cukup | Buruk | Belum ada data`.
+- `uptime_pct_7d` float atau `null`. `usage_7d` = per hari (7 entri, urut tanggal naik; boleh kosong).
+- `open_incident` = insiden gangguan aktif yang mengenai pelanggan (`null` bila tidak ada) → aplikasi menampilkan banner
+  ke layar Info gangguan (§10).
+- Fitur mati → `{ "success": true, "enabled": false }` (aplikasi menyembunyikan kartu & menampilkan pesan di layar).
+
+### Notifikasi
+`quality_alert` — koneksi sering putus / kualitas turun; `target: { "screen": "quality", "id": null }`.
+
+---
+
+## 18. Paket Prabayar (token) — baru 1.0.56
+
+Pelanggan prabayar membeli masa aktif internet dari **saldo** (§8). Tampilkan kartu Beranda & layar hanya bila
+`app-config.features.prepaid = true` (fitur aktif **dan** pelanggan berjenis prabayar).
+
+### GET /prabayar
+```json
+{ "success": true, "enabled": true, "is_prepaid": true,
+  "active": { "product_name": "Harian 20 Mbps", "speed": "20 Mbps",
+              "started_at": "2026-11-27T10:00:00+07:00", "expires_at": "2026-11-30T10:00:00+07:00", "days_left": 2 },
+  "balance": 75000,
+  "products": [ { "id": 3, "name": "Mingguan 20 Mbps", "speed": "20 Mbps", "days": 7, "price": 35000 } ] }
+```
+- `active` `null` = tidak ada masa aktif (internet tidak aktif). `days_left` = sisa hari (int); aplikasi menampilkan
+  hitung mundur dari `expires_at`.
+- `enabled:false` → sembunyikan menu; `is_prepaid:false` → pelanggan pascabayar (tidak bisa membeli).
+
+### POST /prabayar/beli
+Body `{ "product_id": 3 }` → potong saldo, aktifkan/perpanjang masa aktif. Limiter `pelanggan-app-write`.
+```json
+{ "success": true, "message": "Paket Mingguan 20 Mbps aktif sampai 6 Des 2026 10.00", "active": { "...": "seperti di atas" } }
+```
+Saldo kurang → **422** `{ "success": false, "message": "Saldo kurang Rp 10.000", "shortfall": 10000 }` → aplikasi
+menampilkan pesan + tombol **Isi Saldo** (layar Saldo §8). Setelah berhasil aplikasi memuat ulang `GET /prabayar`.
+
+### Notifikasi
+`prepaid_activated` (paket aktif), `prepaid_expiring` (H-1 sebelum berakhir), `prepaid_expired` (berakhir) —
+`target: { "screen": "prepaid", "id": null }`.
+
+---
+
+## 19. Perangkat: perangkat tersambung & sinyal fiber (token) — baru 1.0.56
+
+Perluasan `GET /device` (§5). Kunci **opsional** (tidak ada kunci yang dihapus); aplikasi lama mengabaikannya.
+```json
+{ "success": true, "device": { "...": "seperti §5" },
+  "hosts": [ { "name": "Redmi-Note-12", "mac": "aa:bb:cc:dd:ee:ff", "ip": "192.168.1.5", "interface": "wifi", "active": true } ],
+  "optical": { "rx_power_dbm": -19.5, "tx_power_dbm": 2.1, "status": "normal" } }
+```
+- `hosts` boleh `[]` (tidak ada perangkat) — `interface`: `wifi | lan`; `name` kosong → aplikasi menulis "Perangkat tanpa nama".
+- `optical` `null` bila data tidak tersedia; `status`: `normal | lemah | kritis | unknown`.
+- Aplikasi 1.3.0 menerima kedua kunci di akar respons maupun di dalam objek `device`; tidak ada / `null` → bagian disembunyikan.
+
+---
+
+## 20. Tiket: info teknisi & kedatangan (token) — baru 1.0.56
+
+Perluasan `GET /tickets/{id}` (§4) — dan item `GET /tickets` bila tersedia:
+```json
+"technician": { "name": "Budi", "phone": "62812...", "status": "on_the_way",
+                "eta_minutes": 25, "on_the_way_at": "2026-11-28T09:40:00+07:00" }
+```
+- `null` bila belum ada teknisi. `status`: `assigned` (Ditugaskan) · `on_the_way` (Menuju lokasi) · `arrived` (Tiba) ·
+  `working` (Dikerjakan) · `done` (Selesai). `eta_minutes` hanya berarti saat `on_the_way` (boleh `null`).
+- Aplikasi menampilkan kartu teknisi (nama, status, "Perkiraan tiba ±N menit", tombol Telepon `tel:` & WhatsApp
+  `https://wa.me/<phone>`); selama `assigned`/`on_the_way` detail tiket dimuat ulang tiap menit.
+
+### Notifikasi
+`ticket_tech_otw` (teknisi berangkat, isi pesan memuat ETA) dan `ticket_tech_arrived` (teknisi tiba) —
+`target: { "screen": "ticket", "id": <id tiket> }`. Aplikasi memakai kanal notifikasi "Kedatangan Teknisi" (prioritas tinggi).

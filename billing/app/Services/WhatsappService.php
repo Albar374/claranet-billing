@@ -549,6 +549,9 @@ class WhatsappService
     {
         $invoice->load(['customer.package', 'customer.zone']);
         $c       = $invoice->customer;
+        // AKUN INDUK: anggota mode tagihan gabungan + notify_members=0 → WA invoice per layanan tidak dikirim
+        // (ditagih lewat tagihan gabungan ke PIC). true = dianggap tertangani (tak dicoba ulang). Gagal cek → false.
+        if (\App\Support\Features\CustomerGroups::suppressInvoiceNotification($c)) return true;
         $gateway = NotificationChannel::gatewayFor('invoice');
         // Customer accessor `whatsapp_number` sudah normalize otomatis ke format 62xxx.
         $custWa = $c->whatsapp_number;

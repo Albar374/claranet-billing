@@ -24,6 +24,9 @@ import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.DoneAll
+import androidx.compose.material.icons.outlined.Engineering
+import androidx.compose.material.icons.outlined.NetworkCheck
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsNone
 import androidx.compose.material.icons.outlined.SwapVert
@@ -165,12 +168,15 @@ fun NotificationsScreen(nav: NavController) {
 private fun iconFor(type: String?): ImageVector = when {
     type == null -> Icons.Outlined.Notifications
     type.startsWith("invoice") -> Icons.AutoMirrored.Outlined.ReceiptLong
+    type.startsWith("ticket_tech") -> Icons.Outlined.Engineering
     type.startsWith("ticket") || type == "progress_added" -> Icons.Outlined.ConfirmationNumber
     type == "wallet" -> Icons.Outlined.AccountBalanceWallet
     type == "survey" -> Icons.Outlined.ThumbUp
     type == "incident" -> Icons.Outlined.WarningAmber
     type == "boost" -> Icons.Outlined.Bolt
     type == "package_change" -> Icons.Outlined.SwapVert
+    type.startsWith("quality") -> Icons.Outlined.NetworkCheck
+    type.startsWith("prepaid") -> Icons.Outlined.Timer
     else -> Icons.Outlined.Notifications
 }
 
@@ -196,6 +202,8 @@ private fun openNotification(nav: NavController, context: Context, n: AppNotific
         type == "incident" -> nav.navigate(Routes.OUTAGE)
         type == "boost" -> nav.navigate(Routes.BOOST)
         type == "package_change" -> nav.navigate(Routes.UPGRADE)
+        type.startsWith("quality") -> nav.navigate(Routes.QUALITY)
+        type.startsWith("prepaid") -> nav.navigate(Routes.PREPAID)
         url.isNotBlank() -> openUrl(context, url)
     }
 }

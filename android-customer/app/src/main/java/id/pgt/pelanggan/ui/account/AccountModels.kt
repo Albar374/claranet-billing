@@ -24,6 +24,10 @@ data class AppFeatures(
     @SerialName("online_payment") val onlinePayment: Boolean = false,
     /** Chat CS di aplikasi (sejak 1.2.0). */
     val chat: Boolean = false,
+    /** Kartu & layar Kualitas Koneksi (sejak 1.3.0). */
+    val quality: Boolean = false,
+    /** Paket prabayar — true hanya bila fitur aktif DAN pelanggan prabayar (sejak 1.3.0). */
+    val prepaid: Boolean = false,
 )
 
 @Serializable

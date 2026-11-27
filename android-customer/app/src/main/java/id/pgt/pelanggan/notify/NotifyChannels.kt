@@ -11,6 +11,10 @@ object NotifyChannels {
     const val TICKET = "ticket"
     const val INFO = "info"
     const val CHAT = "chat"
+    /** Sejak 1.3.0: teknisi berangkat / tiba (ticket_tech_*). */
+    const val TECH = "tech_visit"
+    /** Sejak 1.3.0: peringatan kualitas koneksi (quality_alert). */
+    const val QUALITY = "quality"
 
     fun ensure(context: Context) {
         val nm = NotificationManagerCompat.from(context)
@@ -26,6 +30,10 @@ object NotifyChannels {
                     "Pengumuman, promo, kontrak & perubahan paket"),
                 channel(CHAT, "Chat CS", NotificationManagerCompat.IMPORTANCE_HIGH,
                     "Balasan MyAssistant & Customer Service di Chat CS"),
+                channel(TECH, "Kedatangan Teknisi", NotificationManagerCompat.IMPORTANCE_HIGH,
+                    "Teknisi berangkat menuju lokasi & tiba di rumah Anda"),
+                channel(QUALITY, "Kualitas Koneksi", NotificationManagerCompat.IMPORTANCE_DEFAULT,
+                    "Peringatan koneksi sering putus atau kualitas menurun"),
             )
         )
     }
@@ -35,10 +43,17 @@ object NotifyChannels {
 
     /** Kanal dari layar tujuan (`target.screen`, atau hasil [NotifTarget.screenFromType]). */
     fun forScreen(screen: String): String = when (screen) {
-        "invoice", "wallet", "boost" -> BILLING
+        "invoice", "wallet", "boost", "prepaid" -> BILLING
         "outage" -> OUTAGE
         "ticket" -> TICKET
         "chat" -> CHAT
+        "quality" -> QUALITY
         else -> INFO
+    }
+
+    /** Kanal dari tipe + layar: tipe khusus (mis. `ticket_tech_otw`) punya kanal sendiri. */
+    fun forNotif(screen: String, type: String?): String = when {
+        type.orEmpty().startsWith("ticket_tech") -> TECH
+        else -> forScreen(screen)
     }
 }

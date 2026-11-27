@@ -47,6 +47,8 @@ import id.pgt.pelanggan.ui.info.AnnouncementsScreen
 import id.pgt.pelanggan.ui.info.ContactScreen
 import id.pgt.pelanggan.ui.info.OutageScreen
 import id.pgt.pelanggan.ui.notif.NotificationsScreen
+import id.pgt.pelanggan.ui.prepaid.PrepaidScreen
+import id.pgt.pelanggan.ui.quality.QualityScreen
 import id.pgt.pelanggan.ui.tickets.NewTicketScreen
 import id.pgt.pelanggan.ui.tickets.TicketDetailScreen
 import id.pgt.pelanggan.ui.tickets.TicketsScreen
@@ -125,6 +127,8 @@ fun AppNav(nav: NavHostController = rememberNavController()) {
             // Layanan
             composable(Routes.BOOST) { BoostScreen(nav) }
             composable(Routes.UPGRADE) { UpgradeScreen(nav) }
+            composable(Routes.QUALITY) { QualityScreen(nav) }
+            composable(Routes.PREPAID) { PrepaidScreen(nav) }
 
             // Akun
             composable(Routes.CONTRACT) { ContractScreen(nav) }

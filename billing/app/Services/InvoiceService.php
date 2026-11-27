@@ -651,6 +651,10 @@ class InvoiceService
         // KETAT: HANYA pelanggan dengan status='active'. Inactive/off_sementara/suspended
         // di-skip dari bulk invoice generate (tidak ditagih).
         $custQuery = Customer::where('status', 'active')->with('package');
+        // PAKET PRABAYAR: pelanggan prabayar membayar masa aktif dari saldo → tidak ditagih bulanan (hanya bila fitur aktif).
+        if (\App\Support\Features\Prepaid\Prepaid::excludeFromMonthlyInvoices()) {
+            $custQuery->where(fn ($q) => $q->whereNull('billing_type')->orWhere('billing_type', '!=', 'prepaid'));
+        }
         if ($customerId !== null) {
             // Scope SATU pelanggan (auto-generate bulan berjalan saat bayar tunggakan) —
             // abaikan filter scope lain; harga reseller & prefix RES tetap ditangani per-pelanggan.
@@ -1209,6 +1213,12 @@ class InvoiceService
         // otomatis oleh alur pembayaran/batch — mereka isolir karena keputusan admin, bukan tagihan.
         if (in_array($customer->status, ['off_sementara', 'inactive', 'suspended', 'temporarily_off'], true)) {
             return 'blocked_off';
+        }
+
+        // PAKET PRABAYAR: pelanggan prabayar tanpa masa aktif tetap isolir — dibuka hanya oleh pembelian
+        // masa aktif (Prepaid::purchase). Fitur mati → tidak berpengaruh.
+        if (\App\Support\Features\Prepaid\Prepaid::blocksReactivation($customer)) {
+            return 'blocked_prepaid';
         }
 
         // (a) Masih ada tagihan belum lunas yang lewat tempo? (kondisi identik dgn markOverdue,

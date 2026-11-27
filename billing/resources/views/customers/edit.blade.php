@@ -342,6 +342,7 @@
                             </span>
                         </label>
                     </div>
+                    @includeIf('features.tax-reports._customer-tax-fields', ['customer' => $customer]) {{-- LAPORAN PAJAK: NPWP/NITKU --}}
                 </div>
             </div>
 

@@ -29,7 +29,9 @@ import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Headset
+import androidx.compose.material.icons.outlined.NetworkCheck
 import androidx.compose.material.icons.outlined.Notifications
+import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.Router
 import androidx.compose.material.icons.outlined.Speed
@@ -69,6 +71,14 @@ import id.pgt.pelanggan.data.Dashboard
 import id.pgt.pelanggan.data.InvoiceSummary
 import id.pgt.pelanggan.data.Slide
 import id.pgt.pelanggan.ui.account.AppConfigRepo
+import id.pgt.pelanggan.ui.account.AppFeatures
+import id.pgt.pelanggan.ui.prepaid.PrepaidResponse
+import id.pgt.pelanggan.ui.prepaid.loadPrepaid
+import id.pgt.pelanggan.ui.prepaid.prepaidCountdown
+import id.pgt.pelanggan.ui.quality.QualityResponse
+import id.pgt.pelanggan.ui.quality.loadQuality
+import id.pgt.pelanggan.ui.quality.qualityScoreColor
+import id.pgt.pelanggan.ui.quality.qualityStatusText
 import id.pgt.pelanggan.ui.common.Brand
 import id.pgt.pelanggan.ui.common.RefreshBox
 import id.pgt.pelanggan.ui.common.ResultView
@@ -115,9 +125,20 @@ fun HomeScreen(nav: NavController) {
         }
     }
     // Kartu Chat CS hanya bila app-config features.chat aktif (server lama / gagal → tersembunyi).
-    var chatOn by remember { mutableStateOf(AppConfigRepo.peek()?.features?.chat == true) }
+    // Kartu Kualitas Koneksi & Paket Prabayar (sejak 1.3.0) idem: features.quality / features.prepaid.
+    var features by remember { mutableStateOf(AppConfigRepo.peek()?.features ?: AppFeatures()) }
     LaunchedEffect(Unit) {
-        chatOn = runCatching { AppConfigRepo.get() }.getOrNull()?.features?.chat == true
+        features = runCatching { AppConfigRepo.get() }.getOrNull()?.features ?: AppFeatures()
+    }
+    val chatOn = features.chat
+    // Ringkasan kartu; dimuat ulang bersama tarik-untuk-muat-ulang Beranda. Gagal / fitur mati → kartu tetap generik / tersembunyi.
+    var quality by remember { mutableStateOf<QualityResponse?>(null) }
+    var prepaid by remember { mutableStateOf<PrepaidResponse?>(null) }
+    LaunchedEffect(features.quality, loader.result) {
+        if (features.quality && loader.result != null) quality = runCatching { loadQuality() }.getOrNull() ?: quality
+    }
+    LaunchedEffect(features.prepaid, loader.result) {
+        if (features.prepaid && loader.result != null) prepaid = runCatching { loadPrepaid() }.getOrNull() ?: prepaid
     }
     fun go(a: QuickAction) {
         if (a.tab) nav.navigateTab(a.route) else nav.navigate(a.route)
@@ -138,6 +159,8 @@ fun HomeScreen(nav: NavController) {
                             TicketsCard(data.dashboard.stats.tickets) {
                                 nav.navigateTab(Routes.TICKETS)
                             }
+                            if (features.prepaid && prepaid?.enabled != false) PrepaidCard(prepaid) { nav.navigate(Routes.PREPAID) }
+                            if (features.quality && quality?.enabled != false) QualityCard(quality) { nav.navigate(Routes.QUALITY) }
                             if (chatOn) ChatCard { nav.navigate(Routes.CHAT) }
                             QuickGrid(::go)
                             if (data.slides.isNotEmpty()) Slides(data.slides)
@@ -233,6 +256,58 @@ private fun TicketsCard(count: Int, onClick: () -> Unit) {
                 Text(if (count > 0) "$count tiket aktif" else "Tidak ada tiket aktif", fontWeight = FontWeight.SemiBold)
                 Text(if (count > 0) "Pantau progres penanganan laporan Anda" else "Ada kendala? Laporkan lewat menu Tiket",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun QualityCard(q: QualityResponse?, onClick: () -> Unit) {
+    SectionCard(onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            val score = q?.score
+            Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+                if (score != null) Text("${score.toInt()}", fontWeight = FontWeight.Bold, color = qualityScoreColor(score))
+                else Icon(Icons.Outlined.NetworkCheck, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Kualitas Koneksi", fontWeight = FontWeight.SemiBold)
+                val sub = if (q == null) "Cek skor, putus-sambung & pemakaian 7 hari"
+                else listOfNotNull(
+                    qualityStatusText(q.status),
+                    q.label?.takeIf { it.isNotBlank() },
+                    if (q.disconnects7d > 0) "${q.disconnects7d}x putus (7 hari)" else null,
+                ).joinToString(" · ")
+                Text(sub, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                if (q?.openIncident != null) Text("Ada gangguan di area Anda", style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error)
+            }
+            Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun PrepaidCard(p: PrepaidResponse?, onClick: () -> Unit) {
+    SectionCard(onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Timer, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                val a = p?.active
+                Text(a?.productName ?: "Paket Prabayar", fontWeight = FontWeight.SemiBold)
+                val sub = when {
+                    p == null -> "Lihat masa aktif & beli paket dari saldo"
+                    a == null -> "Tidak ada paket aktif — beli paket sekarang"
+                    else -> prepaidCountdown(a.expiresAt, a.daysLeft) ?: "Paket aktif"
+                }
+                val warn = p != null && (a == null || (a.daysLeft ?: 99) <= 1)
+                Text(sub, style = MaterialTheme.typography.bodySmall,
+                    color = if (warn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }

@@ -497,6 +497,7 @@ class CustomerPortalApiController extends Controller
             'priority'          => $data['priority'] ?? 'medium',
             'status'            => 'open',
         ]);
+        \App\Support\Features\Dispatch\SmartDispatch::autoAssign($ticket); // SMART DISPATCH (dispatch_auto_assign, aman bila gagal)
 
         try {
             $url = route('tickets.index');
@@ -734,6 +735,7 @@ class CustomerPortalApiController extends Controller
         if ($detail) {
             $data['description'] = $t->description;
             $data['technicians'] = $t->technicians?->map(fn($u) => ['id' => $u->id, 'name' => $u->name]);
+            $data['technician']  = \App\Support\Features\Dispatch\SmartDispatch::technicianInfo($t); // SMART DISPATCH (C4)
             $data['progresses']  = $t->progresses?->map(fn($p) => [
                 'id'         => $p->id,
                 'actor_name' => $p->actor_name,
@@ -849,21 +851,30 @@ class CustomerPortalApiController extends Controller
     {
         $customer = $request->user('customer');
 
+        // Kontrak C2: hosts ([] bila tak ada) & optical (null bila tak ada) di level atas DAN di dalam "device".
+        $none = ['hosts' => [], 'optical' => null];
         if (!$customer->genieacs_device_id) {
-            return response()->json(['success' => true, 'device' => null, 'reason' => 'no_device']);
+            return response()->json(['success' => true, 'device' => null, 'reason' => 'no_device'] + $none);
         }
 
         try {
-            $svc = new GenieacsService();
+            $svc = app(GenieacsService::class);
             $raw = $svc->getDevice($customer->genieacs_device_id);
             if (!$raw) {
-                return response()->json(['success' => true, 'device' => null, 'reason' => 'not_found']);
+                return response()->json(['success' => true, 'device' => null, 'reason' => 'not_found'] + $none);
             }
 
             $device = $this->mapDeviceForApi($raw);
-            return response()->json(['success' => true, 'device' => $device]);
+            $extra = $none;
+            try {
+                $extra = [
+                    'hosts'   => \App\Support\Features\Device\DeviceInsights::hosts($raw),
+                    'optical' => \App\Support\Features\Device\DeviceInsights::optical($raw),
+                ];
+            } catch (\Throwable) {}
+            return response()->json(['success' => true, 'device' => $device + $extra] + $extra);
         } catch (\Throwable $e) {
-            return response()->json(['success' => true, 'device' => null, 'reason' => 'error', 'message' => 'Tidak dapat terhubung ke server perangkat.']);
+            return response()->json(['success' => true, 'device' => null, 'reason' => 'error', 'message' => 'Tidak dapat terhubung ke server perangkat.'] + $none);
         }
     }
 
