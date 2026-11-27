@@ -736,6 +736,24 @@ var migrations = []string{
 	// (dianggap bisa jarak jauh sampai analisis berikutnya menilai ulang).
 	// DITAMBAHKAN DI AKHIR, seperti semua migrasi sebelumnya.
 	`ALTER TABLE followups ADD COLUMN needs_visit INTEGER NOT NULL DEFAULT 0;`,
+
+	// Kanal "Aplikasi Pelanggan": identitas billing di balik chat yang datang
+	// dari aplikasi pelanggan lewat billing (bukan WhatsApp). Satu baris per
+	// chat; chat-nya sendiri tetap di tabel chats di bawah perangkat virtual
+	// "app". Tabel baru saja, tidak mengubah baris lama.
+	// DITAMBAHKAN DI AKHIR, seperti semua migrasi sebelumnya.
+	`CREATE TABLE IF NOT EXISTS app_chats (
+		chat_id         INTEGER PRIMARY KEY,
+		company         TEXT NOT NULL DEFAULT '',
+		customer_id     INTEGER NOT NULL DEFAULT 0,
+		customer_code   TEXT NOT NULL DEFAULT '',
+		conversation_id INTEGER NOT NULL DEFAULT 0,
+		phone           TEXT NOT NULL DEFAULT '',
+		name            TEXT NOT NULL DEFAULT '',
+		last_message_id INTEGER NOT NULL DEFAULT 0,
+		updated_at      TEXT NOT NULL
+	);
+	CREATE INDEX IF NOT EXISTS idx_app_chats_customer ON app_chats(company, customer_id);`,
 }
 
 func (db *DB) migrate(ctx context.Context) error {

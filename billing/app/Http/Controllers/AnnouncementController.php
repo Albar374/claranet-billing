@@ -85,6 +85,9 @@ class AnnouncementController extends Controller
         // Trigger pengiriman WhatsApp (kalau aktif & dipilih)
         if ($ann->is_active && $ann->send_whatsapp) {
             $result = $this->dispatchWhatsapp($ann);
+            if (!empty($result['queued'])) {
+                return \App\Support\Features\WaSafe\WaSafeBroadcast::redirectQueued($result['queued']);
+            }
             if ($result['count'] > 0) {
                 return back()->with('success',
                     "Pengumuman dipublikasikan. WhatsApp dikirim ke {$result['count']} pelanggan (" .
@@ -134,6 +137,9 @@ class AnnouncementController extends Controller
         $result = $this->dispatchWhatsapp($announcement);
         if ($result['count'] === 0) {
             return back()->with('error', 'Tidak ada pelanggan dengan nomor WhatsApp yang cocok filter.');
+        }
+        if (!empty($result['queued'])) {
+            return \App\Support\Features\WaSafe\WaSafeBroadcast::redirectQueued($result['queued']);
         }
         return back()->with('success',
             "WhatsApp dikirim ke {$result['count']} pelanggan (berhasil: {$result['ok']}, gagal: {$result['fail']})."
@@ -477,6 +483,14 @@ class AnnouncementController extends Controller
 
         $customers = $this->resolveTargetCustomers($ann);
         $message   = $this->formatWhatsappMessage($ann);
+
+        // Mode Aman (gateway tidak resmi): masuk antrian, dikirim bertahap oleh wa:broadcast-run.
+        if (count($customers) > 0 && \App\Support\Features\WaSafe\WaSafe::appliesTo($gateway)) {
+            $b = \App\Support\Features\WaSafe\WaSafeBroadcast::queue('announcement', 'Pengumuman — ' . $ann->title, $message,
+                $customers->map(fn ($c) => ['customer_id' => $c->id, 'phone' => $c->phone, 'name' => $c->name])->all(),
+                $gateway, 'announcement');
+            return ['count' => count($customers), 'ok' => 0, 'fail' => 0, 'queued' => $b];
+        }
 
         $ok = 0; $fail = 0;
         $waService = app(WhatsappService::class);

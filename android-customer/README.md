@@ -8,7 +8,7 @@ Kotlin + Jetpack Compose (Material 3) + OkHttp + kotlinx.serialization. Toolchai
 | Flavor | applicationId | Nama | Server bawaan | APK |
 |---|---|---|---|---|
 | `skynet` | `id.pgt.pelanggan` | MySkynet Pelanggan | https://demo-skynet.103-250-14-70.sslip.io | MySkynet-Pelanggan.apk |
-| `clara` | `id.claranet.pelanggan` | ClaraNET Pelanggan | https://billing.103-67-88-250.sslip.io | ClaraNET-Pelanggan.apk |
+| `clara` | `id.claranet.pelanggan` | ClaraNET Pelanggan | https://billing.103-67-88-125.sslip.io | ClaraNET-Pelanggan.apk |
 
 Warna merek: `ui/common/Theme.kt` (`Brand`, dipilih dari `BuildConfig.BRAND`) + `res/values/colors.xml`
 (clara menimpa di `src/clara/res`). Ikon & logo per flavor di `res/drawable-nodpi` (sementara = ikon aplikasi staf).
@@ -79,10 +79,29 @@ Tanpa Firebase — polling `GET /api/pelanggan/notifikasi/feed?after_id=N` (kons
   Info & Promo (lainnya). Ikon kecil `res/drawable/ic_stat_notify.xml`.
 - Ketuk notifikasi → `MainActivity` (singleTop) dengan extra `notif_screen`/`notif_id`/`notif_account` →
   `PendingNotifNav` → `NavController.openNotifTarget()`: invoice, ticket, wallet, boost, contract, outage, upgrade,
-  announcement, notifications (fallback). Notifikasi milik akun lain (sudah ganti akun) hanya membuka aplikasi.
+  announcement, chat, notifications (fallback). Notifikasi milik akun lain (sudah ganti akun) hanya membuka aplikasi.
 - Izin `POST_NOTIFICATIONS` (Android 13+): dialog penjelasan sekali setelah login ("Nanti saja" tidak ditanya lagi).
 - Layar Akun → grup "Notifikasi": sakelar on/off (mati = batalkan work) + status izin (ketuk → pengaturan sistem).
 - Logout / 401 di aplikasi → work dibatalkan, state akun dibuang, notifikasi yang tampil dihapus.
+
+## Chat CS (sejak 1.2.0)
+
+Layar `ui/chat/ChatScreen.kt` (rute `Routes.CHAT` = `chat`) — percakapan pelanggan dengan asisten otomatis
+MyAssistant, bisa diteruskan ke CS manusia. Endpoint (relatif `/api/pelanggan/`, `ui/chat/ChatApi.kt`):
+
+- `GET chat[?after_id=N]` → `{success, enabled, poll_seconds, conversation:{id,status,mode,assistant_name,agent_name},
+  unread, latest_id, messages:[{id,from:me|ai|agent|system,sender_name,text,created_at}]}`. Tanpa `after_id` → 50 pesan
+  terakhir. Memanggilnya menandai balasan terbaca (karena itu Beranda TIDAK memanggilnya untuk badge).
+- `POST chat {text}` (1..2000) → `{success, message}`; `POST chat/cs` → minta CS manusia → `{success, conversation}`.
+- `mode`: `ai` (header "Dijawab MyAssistant — asisten otomatis" + tombol "Bicara dengan CS"), `waiting` ("Menunggu CS…"),
+  `agent` ("Terhubung dengan CS <nama>").
+- Polling tiap `poll_seconds` (default 4) hanya saat layar STARTED (`repeatOnLifecycle`); berhenti di latar belakang.
+  Pesan digabung per id; pesan terkirim ditampilkan optimistis (mengirim / gagal + coba lagi / hapus).
+  Indikator "MyAssistant sedang mengetik…" bila pesan terakhir dari pelanggan, mode `ai`, maks 60 detik.
+- Fitur mati (`enabled:false`, 403, atau 404 server lama) → pesan di layar + tombol Hubungi Kami. Entri di Beranda
+  (kartu "Chat CS") & Hubungi Kami (tombol "Chat dengan CS") hanya tampil bila `app-config.features.chat` = true.
+- Notifikasi `chat_reply` (target `screen:"chat"`) → kanal "Chat CS" (prioritas tinggi) → buka layar chat. Selama layar
+  chat terbuka (`ChatPresence.visible`) `NotificationPoller` tidak memunculkan notifikasi chat.
 
 ## Aturan untuk agen / pengembang fitur
 

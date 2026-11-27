@@ -20,13 +20,14 @@ class LpSettingsModule extends SettingsPage
 
     /** Default sama dengan value="{{ setting(.., default) }}" di landing-page/settings.blade.php. */
     private const DEFAULTS = [
-        'lp_cta_text' => 'Coba Gratis', 'lp_features_title' => 'Mengapa Pilih Kami?',
+        'lp_theme_color' => 'ungu', 'lp_cta_text' => 'Coba Gratis', 'lp_features_title' => 'Mengapa Pilih Kami?',
         'lp_testimonials_title' => 'Apa Kata Pelanggan Kami', 'lp_clients_title' => 'Dipercaya Oleh', 'lp_blog_title' => 'Artikel Terbaru',
     ];
 
     protected function pageFields(): array
     {
         return [
+            Field::make('lp_theme_color', 'Tema Warna (Landing Page & Portal Pelanggan)')->type('select')->options(['ungu' => 'Ungu', 'biru' => 'Biru']),
             Field::make('lp_hero_badge', 'Badge / Label Kecil'),
             Field::make('lp_hero_title', 'Judul Utama (Hero Title)'),
             Field::make('lp_hero_subtitle', 'Subjudul Hero')->type('textarea'),

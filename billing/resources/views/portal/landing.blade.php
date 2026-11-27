@@ -21,13 +21,30 @@
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@300;400;500;600;700;800;900&display=swap" rel="stylesheet">
     <style>
+        @php
+            // Tema warna landing page (Pengaturan Halaman → Tema Warna). Default ungu.
+            $lpThemes = [
+                'ungu' => ['brand'=>'#8b3dff','brand-dark'=>'#7c3aed','brand-light'=>'#f3eeff','deep'=>'#2e1065','mid'=>'#5b21b6',
+                           'border'=>'#d9b8ff','accent'=>'#c4b5fd','tint'=>'#f8f5ff','badge-text'=>'#e9d5ff','light2'=>'#ede9fe',
+                           'cta-end'=>'#c084fc','page-bg'=>'#f1f0f7','brand-rgb'=>'139,61,255','shadow-rgb'=>'100,60,200','on-yellow'=>'#1e1b4b'],
+                'biru' => ['brand'=>'#2563eb','brand-dark'=>'#1d4ed8','brand-light'=>'#eff6ff','deep'=>'#0b1f4d','mid'=>'#1e40af',
+                           'border'=>'#bfdbfe','accent'=>'#7dd3fc','tint'=>'#f0f7ff','badge-text'=>'#dbeafe','light2'=>'#dbeafe',
+                           'cta-end'=>'#06b6d4','page-bg'=>'#eef3fb','brand-rgb'=>'37,99,235','shadow-rgb'=>'30,64,175','on-yellow'=>'#0b1f4d'],
+            ];
+            $lpTheme = $lpThemes[setting('lp_theme_color', 'ungu')] ?? $lpThemes['ungu'];
+        @endphp
         :root {
-            --brand:       #8b3dff;
-            --brand-dark:  #7c3aed;
-            --brand-light: #f3eeff;
-            --brand-600:   #7c3aed;
+            @foreach($lpTheme as $k => $v)
+            --lp-{{ $k }}: {{ $v }};
+            @endforeach
+            --brand:       var(--lp-brand);
+            --brand-dark:  var(--lp-brand-dark);
+            --brand-light: var(--lp-brand-light);
+            --brand-600:   var(--lp-brand-dark);
             --green:       #16A34A;
         }
+        .lp-t600{color:var(--lp-brand-dark)} .lp-t700{color:var(--lp-mid)} .lp-t400{color:var(--lp-accent)} .lp-bg50{background:var(--lp-tint)} .lp-b200{border-color:var(--lp-border)}
+        footer h4 { color:#fff; }
         *, body { font-family: 'Public Sans', sans-serif; }
         html { scroll-behavior: smooth; }
         body { color: #64748b; }
@@ -47,7 +64,7 @@
         .btn-outline:hover { background:#f8fafc; }
         .btn-lg { padding:.8rem 1.75rem; font-size:1rem; border-radius:.625rem; }
         .btn-white { background:#fff; color:var(--brand); }
-        .btn-white:hover { background:#f8f5ff; }
+        .btn-white:hover { background:var(--lp-tint); }
 
         /* ── Badge ── */
         .badge-purple { display:inline-block; background:var(--brand-light); color:var(--brand); font-size:.72rem; font-weight:700; padding:.3rem .9rem; border-radius:9999px; letter-spacing:.06em; text-transform:uppercase; }
@@ -56,18 +73,18 @@
         .sec-small { color:var(--brand); font-size:.8rem; font-weight:700; letter-spacing:.1em; text-transform:uppercase; }
 
         /* ── Feature icon ── */
-        .fi { width:3rem; height:3rem; background:var(--brand-light); color:var(--brand); border:1px solid #d9b8ff; border-radius:.625rem; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
+        .fi { width:3rem; height:3rem; background:var(--brand-light); color:var(--brand); border:1px solid var(--lp-border); border-radius:.625rem; display:flex; align-items:center; justify-content:center; flex-shrink:0; }
 
         /* ── Package card ── */
-        .pkg-card { transition:transform .2s,box-shadow .2s; box-shadow:0 2px 16px rgba(100,60,200,.07); }
-        .pkg-card:hover { transform:translateY(-6px); box-shadow:0 20px 48px rgba(139,61,255,.15); }
+        .pkg-card { transition:transform .2s,box-shadow .2s; box-shadow:0 2px 16px rgba(var(--lp-shadow-rgb),.07); }
+        .pkg-card:hover { transform:translateY(-6px); box-shadow:0 20px 48px rgba(var(--lp-brand-rgb),.15); }
 
         /* ── Navbar scroll hide scrollbar ── */
         .scrollbar-none { -ms-overflow-style:none; scrollbar-width:none; }
         .scrollbar-none::-webkit-scrollbar { display:none; }
 
         /* ── Page layout ── */
-        html, body { background:#f1f0f7; }
+        html, body { background:var(--lp-page-bg); }
         body { padding-left:.75rem; padding-right:.75rem; }
         @media(max-width:639px) { body { padding-left:.375rem; padding-right:.375rem; } }
 
@@ -81,7 +98,7 @@
 
         /* ── Testimonial card ── */
         .testi-card { background:#fff; border-radius:1rem; border:1px solid #f1f5f9; padding:1.5rem; display:flex; flex-direction:column; gap:1rem; transition:box-shadow .2s; }
-        .testi-card:hover { box-shadow:0 8px 32px rgba(139,61,255,.1); }
+        .testi-card:hover { box-shadow:0 8px 32px rgba(var(--lp-brand-rgb),.1); }
 
         /* ── Client logo marquee ── */
         .marquee-wrap { overflow:hidden; position:relative; }
@@ -93,10 +110,10 @@
         @keyframes marquee { from{transform:translateX(0)} to{transform:translateX(-50%)} }
 
         /* ── Gradient hero bg ── */
-        .hero-grad { background:linear-gradient(135deg,#2e1065 0%,#5b21b6 40%,#8b3dff 100%); }
+        .hero-grad { background:linear-gradient(135deg,var(--lp-deep) 0%,var(--lp-mid) 40%,var(--lp-brand) 100%); }
 
         /* ── CTA gradient ── */
-        .cta-grad { background:linear-gradient(135deg,#2e1065 0%,var(--brand) 60%,#c084fc 100%); }
+        .cta-grad { background:linear-gradient(135deg,var(--lp-deep) 0%,var(--brand) 60%,var(--lp-cta-end) 100%); }
 
         /* ── Hero shape ── */
         .hero-shape { background:linear-gradient(135deg,rgba(255,255,255,.08) 0%,rgba(255,255,255,.02) 100%); border:1px solid rgba(255,255,255,.1); border-radius:1.5rem; backdrop-filter:blur(8px); }
@@ -116,7 +133,7 @@
 @endphp
 
 {{-- ═══ NAVBAR ════════════════════════════════════════════════════════════════ --}}
-<nav class="fixed z-50 shadow-md" style="top:.75rem;left:.75rem;right:.75rem;border-radius:1rem 1rem 0 0;background:linear-gradient(135deg,#2e1065 0%,#5b21b6 40%,#8b3dff 100%);">
+<nav class="fixed z-50 shadow-md" style="top:.75rem;left:.75rem;right:.75rem;border-radius:1rem 1rem 0 0;background:linear-gradient(135deg,var(--lp-deep) 0%,var(--lp-mid) 40%,var(--lp-brand) 100%);">
     <div class="lp">
         <div class="flex items-center justify-between h-16">
             {{-- Logo --}}
@@ -169,14 +186,14 @@
     <div class="lp">
         <div class="max-w-2xl mx-auto text-center">
             @if(setting('lp_hero_badge'))
-            <span class="badge-purple mb-4" style="background:rgba(255,255,255,.15);color:#e9d5ff">{{ setting('lp_hero_badge') }}</span>
+            <span class="badge-purple mb-4" style="background:rgba(255,255,255,.15);color:var(--lp-badge-text)">{{ setting('lp_hero_badge') }}</span>
             @endif
             <h1 class="text-3xl sm:text-5xl font-extrabold mb-4 fu1 leading-tight" style="color:#fff;letter-spacing:-.02em">
                 @php $heroTitle = setting('lp_hero_title'); @endphp
                 @if($heroTitle)
                     {!! nl2br(e($heroTitle)) !!}
                 @else
-                    Internet Cepat &amp; Stabil<br><span style="color:#c4b5fd">untuk Rumah &amp; Bisnis</span>
+                    Internet Cepat &amp; Stabil<br><span style="color:var(--lp-accent)">untuk Rumah &amp; Bisnis</span>
                 @endif
             </h1>
             <p class="text-base sm:text-lg mb-8 fu2 max-w-lg mx-auto leading-relaxed" style="color:rgba(255,255,255,.75)">
@@ -186,16 +203,16 @@
                 @php $cta1Text = setting('lp_cta_text'); $cta1Url = setting('lp_cta_url'); @endphp
                 @if($cta1Text)
                 <a href="{{ $cta1Url ?: '#paket' }}" class="btn btn-white btn-lg">
-                    <i class="fas fa-wifi text-purple-600"></i> {{ $cta1Text }}
+                    <i class="fas fa-wifi lp-t600"></i> {{ $cta1Text }}
                 </a>
                 @elseif($packages->isNotEmpty())
                 <a href="#paket" class="btn btn-white btn-lg">
-                    <i class="fas fa-wifi text-purple-600"></i> Lihat Paket
+                    <i class="fas fa-wifi lp-t600"></i> Lihat Paket
                 </a>
                 @endif
                 @if(\Illuminate\Support\Facades\Route::has('signup.form') && \App\Services\Signup\SignupService::enabled())
                 {{-- PENDAFTARAN ONLINE: halaman /daftar (wizard + cek area + lacak status) --}}
-                <a href="{{ route('signup.form', request()->only('ref', 'promo')) }}" class="btn btn-lg" style="background:#facc15;color:#1e1b4b">
+                <a href="{{ route('signup.form', request()->only('ref', 'promo')) }}" class="btn btn-lg" style="background:#facc15;color:var(--lp-on-yellow)">
                     <i class="fas fa-file-signature"></i> Daftar Online
                 </a>
                 @endif
@@ -432,7 +449,7 @@
                     <img src="{{ storage_url($b->image) }}" alt="{{ $b->title }}" class="w-full h-full object-cover hover:scale-105 transition-transform duration-300">
                 </div>
                 @else
-                <div class="aspect-video flex items-center justify-center" style="background:linear-gradient(135deg,var(--brand-light),#ede9fe)">
+                <div class="aspect-video flex items-center justify-center" style="background:linear-gradient(135deg,var(--brand-light),var(--lp-light2))">
                     <i class="fas fa-rss text-3xl" style="color:var(--brand);opacity:.4"></i>
                 </div>
                 @endif
@@ -513,7 +530,7 @@
                         <a href="https://wa.me/{{ preg_replace('/\D/','',$phone) }}" target="_blank"
                            class="flex items-center gap-3 hover:text-white transition-colors">
                             <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background:rgba(22,163,74,.2)">
-                                <i class="fab fa-whatsapp text-purple-400 text-sm"></i>
+                                <i class="fab fa-whatsapp lp-t400 text-sm"></i>
                             </span>
                             {{ $phone }}
                         </a>
@@ -522,8 +539,8 @@
                     @if($email)
                     <li>
                         <a href="mailto:{{ $email }}" class="flex items-center gap-3 hover:text-white transition-colors">
-                            <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background:rgba(139,61,255,.2)">
-                                <i class="fas fa-envelope text-sm" style="color:#c4b5fd"></i>
+                            <span class="w-8 h-8 rounded-lg flex items-center justify-center shrink-0" style="background:rgba(var(--lp-brand-rgb),.2)">
+                                <i class="fas fa-envelope text-sm" style="color:var(--lp-accent)"></i>
                             </span>
                             {{ $email }}
                         </a>
@@ -583,7 +600,6 @@
         </div>
         <div class="border-t border-gray-800 pt-6 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-gray-400">
             <span>&copy; {{ date('Y') }} {{ $company }}. All rights reserved.</span>
-            <span>PT. Pandawa Global Telematika</span>
         </div>
     </div>
 </footer>
@@ -613,7 +629,7 @@
 
                     {{-- Paket banner --}}
                     <input type="hidden" name="package_id" id="req_package_id">
-                    <div class="rounded-xl px-4 py-3 flex items-center gap-3" style="background:var(--brand-light);border:1px solid #d9b8ff">
+                    <div class="rounded-xl px-4 py-3 flex items-center gap-3" style="background:var(--brand-light);border:1px solid var(--lp-border)">
                         <i class="fas fa-box shrink-0" style="color:var(--brand)"></i>
                         <div class="min-w-0">
                             <p class="text-xs" style="color:var(--brand-dark)">Paket dipilih</p>
@@ -660,7 +676,7 @@
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <label class="block text-xs font-semibold text-gray-600 mb-1.5">Foto KTP <span class="text-gray-400 font-normal">(opsional)</span></label>
-                                <label class="block w-full h-28 border-2 border-dashed border-gray-200 rounded-xl cursor-pointer hover:border-purple-200 hover:bg-purple-50 transition overflow-hidden relative">
+                                <label class="block w-full h-28 border-2 border-dashed border-gray-200 rounded-xl cursor-pointer hover:lp-b200 hover:lp-bg50 transition overflow-hidden relative">
                                     <img id="req-ktp-preview" class="hidden absolute inset-0 w-full h-full object-cover">
                                     <div id="req-ktp-placeholder" class="flex flex-col items-center justify-center h-full text-gray-400 gap-1">
                                         <i class="fas fa-id-card text-2xl"></i>
@@ -672,7 +688,7 @@
                             </div>
                             <div>
                                 <label class="block text-xs font-semibold text-gray-600 mb-1.5">Foto Rumah <span class="text-gray-400 font-normal">(opsional)</span></label>
-                                <label class="block w-full h-28 border-2 border-dashed border-gray-200 rounded-xl cursor-pointer hover:border-purple-200 hover:bg-purple-50 transition overflow-hidden relative">
+                                <label class="block w-full h-28 border-2 border-dashed border-gray-200 rounded-xl cursor-pointer hover:lp-b200 hover:lp-bg50 transition overflow-hidden relative">
                                     <img id="req-house-preview" class="hidden absolute inset-0 w-full h-full object-cover">
                                     <div id="req-house-placeholder" class="flex flex-col items-center justify-center h-full text-gray-400 gap-1">
                                         <i class="fas fa-house text-2xl"></i>
@@ -912,7 +928,7 @@ document.getElementById('req-form').addEventListener('submit', function(e) {
     .then(r => r.json()).then(res => {
         _refreshCaptcha(res);
         if (res.success) {
-            alrt.className = 'mx-5 mt-4 px-4 py-3 rounded-xl text-sm bg-purple-50 border border-purple-200 text-purple-700';
+            alrt.className = 'mx-5 mt-4 px-4 py-3 rounded-xl text-sm lp-bg50 border lp-b200 lp-t700';
             alrt.innerHTML = '<i class="fas fa-check-circle mr-2"></i>' + res.message;
             alrt.classList.remove('hidden');
             document.getElementById('req-form').reset();

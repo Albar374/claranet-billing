@@ -9,6 +9,7 @@ use App\Models\Invoice;
 use App\Models\Setting;
 use App\Models\WalletTopup;
 use App\Models\WalletTransaction;
+use App\Support\Features\Autopay;
 use App\Support\Features\Wallet;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
@@ -44,7 +45,15 @@ class WalletAdminController extends Controller
             'paid_month'    => (float) -WalletTransaction::where('type', 'payment')->where('created_at', '>=', $monthStart)->sum('amount'),
         ];
 
-        return view('features.wallet.admin.index', compact('wallets', 'summary'));
+        // Kartu "Bayar Otomatis" — tidak boleh menggagalkan halaman.
+        try {
+            $autopay = Autopay::adminStats();
+        } catch (\Throwable $e) {
+            report($e);
+            $autopay = null;
+        }
+
+        return view('features.wallet.admin.index', compact('wallets', 'summary', 'autopay'));
     }
 
     /** Cari pelanggan (AJAX) untuk top up pelanggan yang belum punya dompet. */
@@ -208,6 +217,9 @@ class WalletAdminController extends Controller
             'wallet_notify_wa'         => (bool) setting('wallet_notify_wa', '1'),
             'wallet_autopay_on_issue'  => (bool) setting('wallet_autopay_on_issue', '1'),
             'wallet_autopay_default'   => (bool) setting('wallet_autopay_default', '0'),
+            'wallet_autopay_reminder_enabled' => Autopay::reminderEnabled(),
+            'wallet_autopay_reminder_time'    => Autopay::reminderTime(),
+            'wallet_autopay_reminder_days'    => implode(',', Autopay::reminderDays()),
         ];
         $gateway = Wallet::gatewayAvailable();
         return view('features.wallet.admin.laporan', compact('year', 'table', 'types', 'topups', 'settings', 'gateway'));
@@ -224,6 +236,8 @@ class WalletAdminController extends Controller
         $data = $request->validate([
             'wallet_min_topup' => 'required|integer|min:1000',
             'wallet_max_topup' => 'required|integer|gte:wallet_min_topup',
+            'wallet_autopay_reminder_time' => 'nullable|date_format:H:i',
+            'wallet_autopay_reminder_days' => ['nullable', 'string', 'max:50', 'regex:/^[\d\s,;]*$/'],
         ]);
         Setting::set('wallet_enabled', $request->boolean('wallet_enabled') ? '1' : '0', 'Saldo pelanggan aktif', 'boolean', 'wallet');
         Setting::set('wallet_notify_wa', $request->boolean('wallet_notify_wa') ? '1' : '0', 'Notifikasi WA saldo', 'boolean', 'wallet');
@@ -231,6 +245,10 @@ class WalletAdminController extends Controller
         Setting::set('wallet_autopay_default', $request->boolean('wallet_autopay_default') ? '1' : '0', 'Auto-bayar default dompet baru', 'boolean', 'wallet');
         Setting::set('wallet_min_topup', (string) $data['wallet_min_topup'], 'Minimal top up', 'text', 'wallet');
         Setting::set('wallet_max_topup', (string) $data['wallet_max_topup'], 'Maksimal top up', 'text', 'wallet');
+        Setting::set('wallet_autopay_reminder_enabled', $request->boolean('wallet_autopay_reminder_enabled') ? '1' : '0', 'Pengingat saldo kurang bayar otomatis', 'boolean', 'wallet');
+        Setting::set('wallet_autopay_reminder_time', (string) ($data['wallet_autopay_reminder_time'] ?? '') ?: '09:00', 'Jam pengingat saldo kurang', 'text', 'wallet');
+        $days = Autopay::reminderDays((string) ($data['wallet_autopay_reminder_days'] ?? ''));
+        Setting::set('wallet_autopay_reminder_days', $days ? implode(',', $days) : '3,1', 'Hari pengingat sebelum jatuh tempo', 'text', 'wallet');
         return back()->with('success', 'Pengaturan saldo disimpan.');
     }
 }

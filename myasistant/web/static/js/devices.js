@@ -8,9 +8,9 @@
   var S = { devices: [], agents: [], settings: {}, pairing: null };
 
   var LABEL = { connected: "Terhubung", connecting: "Menghubungkan…", qr: "Menunggu pemindaian",
-    disconnected: "Terputus", logged_out: "Keluar dari WhatsApp" };
+    disconnected: "Terputus", logged_out: "Keluar dari WhatsApp", app: "Kanal aplikasi pelanggan" };
   var TONE = { connected: "dot-success dot-live", connecting: "dot-warning", qr: "dot-warning",
-    disconnected: "dot-idle", logged_out: "dot-danger" };
+    disconnected: "dot-idle", logged_out: "dot-danger", app: "dot-success" };
 
   /* ------------------------------------------------------------- render  */
 

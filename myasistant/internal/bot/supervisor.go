@@ -526,6 +526,11 @@ func (e *Engine) escalateIfStuck(ctx context.Context, dev *store.Device, chat *s
 		return
 	}
 	e.escalate(ctx, dev, chat, msg, code, detail)
+	// A chat from the customer app has its own humans: billing's CS. They are
+	// told too (handoff), whether or not a supervisor was paged above.
+	if isAppDevice(dev) {
+		e.appHandoff(ctx, dev, chat)
+	}
 }
 
 // escalate performs the hand-over. It runs inside the per-chat lock that

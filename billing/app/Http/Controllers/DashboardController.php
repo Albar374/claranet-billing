@@ -60,16 +60,34 @@ class DashboardController extends Controller
         $wa = app(\App\Services\WhatsappService::class);
         $sent = 0; $failed = 0; $skipped = 0;
 
-        $q->with(['package', 'zone'])->chunkById(100, function ($customers) use ($wa, &$sent, &$failed, &$skipped) {
+        // Mode Aman (gateway tidak resmi): teks isolir masuk antrian, dikirim bertahap oleh wa:broadcast-run.
+        // Pelanggan dengan gateway WA reseller / tanpa template lokal tetap dikirim langsung seperti biasa.
+        $safeGw = \App\Models\NotificationChannel::gatewayFor('isolir_broadcast');
+        $safe = $safeGw && \App\Support\Features\WaSafe\WaSafe::appliesTo($safeGw, false);
+        $queue = [];
+
+        $q->with(['package', 'zone'])->chunkById(100, function ($customers) use ($wa, $safe, $safeGw, &$queue, &$sent, &$failed, &$skipped) {
             foreach ($customers as $c) {
                 if (empty($c->whatsapp_number)) { $skipped++; continue; }
                 try {
+                    if ($safe && ($text = $wa->isolirBroadcastQueueText($c, $safeGw)) !== null) {
+                        $queue[] = ['customer_id' => $c->id, 'phone' => $c->whatsapp_number, 'name' => $c->name, 'message' => $text];
+                        continue;
+                    }
                     $wa->sendIsolirBroadcast($c) ? $sent++ : $failed++;
                 } catch (\Throwable $e) {
                     $failed++;
                 }
             }
         });
+
+        if ($queue) {
+            $b = \App\Support\Features\WaSafe\WaSafeBroadcast::queue('isolir', 'Broadcast Isolir', '', $queue, $safeGw, 'isolir_broadcast');
+            $msg = \App\Support\Features\WaSafe\WaSafeBroadcast::queuedMessage($b);
+            if ($sent || $failed) $msg .= " Dikirim langsung (gateway reseller / tanpa template): {$sent} terkirim" . ($failed ? ", {$failed} gagal" : '') . '.';
+            if ($skipped) $msg .= " {$skipped} dilewati (tanpa nomor WA).";
+            return back()->with('success', $msg)->with('wa_safe_link', route('whatsapp.safe.queue'));
+        }
 
         if (($sent + $failed + $skipped) === 0) {
             return back()->with('info', 'Tidak ada pelanggan isolir untuk dikirimi pesan.');

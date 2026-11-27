@@ -39,6 +39,8 @@ class WabaChatController extends Controller
             'contact.customer:id,name',
         ])
             ->orderByDesc('last_message_at');
+        // Chat aplikasi pelanggan (channel 'app') dilayani di CS Online, bukan Chat WA.
+        if (\App\Support\Features\AppChat::ready()) $q->where('channel', 'wa');
 
         $status = $request->query('status', 'open');
         if (in_array($status, ['open', 'closed'], true)) {

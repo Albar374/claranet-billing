@@ -27,8 +27,8 @@ android {
         applicationId = "id.pgt.pelanggan"
         minSdk = 26
         targetSdk = 35
-        versionCode = 2
-        versionName = "1.1.0"
+        versionCode = 3
+        versionName = "1.2.0"
     }
 
     // Satu kode, dua merek. Resource khusus merek ada di src/clara/res (menimpa nama yang sama di main).
@@ -50,7 +50,7 @@ android {
             resValue("string", "app_name", "ClaraNET Pelanggan")
             buildConfigField("String", "APP_NAME", "\"ClaraNET Pelanggan\"")
             buildConfigField("String", "BRAND", "\"clara\"")
-            buildConfigField("String", "DEFAULT_SERVER", "\"https://billing.103-67-88-250.sslip.io\"")
+            buildConfigField("String", "DEFAULT_SERVER", "\"https://billing.103-67-88-125.sslip.io\"")
             buildConfigField("String", "APK_FILE", "\"ClaraNET-Pelanggan.apk\"")
         }
     }

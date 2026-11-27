@@ -257,7 +257,7 @@ func (e *Engine) HandleIncoming(ctx context.Context, dev *store.Device, chat *st
 	// Debounce: collapse a burst of bubbles into one reply. With the window at
 	// zero the message is answered straight away, exactly as before; otherwise
 	// it is parked and a timer (reset by each new bubble) fires the reply once.
-	if window := e.debounceWindow(ctx); window > 0 {
+	if window := e.debounceWindowFor(ctx, dev); window > 0 {
 		e.enqueueReply(dev, chat, msg, window)
 		return
 	}
@@ -536,7 +536,10 @@ func (e *Engine) replyAI(ctx context.Context, dev *store.Device, chat *store.Cha
 	// sering juga tercatat sebagai admin di billing atau ikut di daftar
 	// supervisor, dan yang ia tanyakan ke nomor ini adalah angka bisnis.
 	// Nomor yang ada di dua daftar dilayani sebagai owner.
-	if e.isOwnerChat(ctx, dev, chat) {
+	// A chat from the customer app is a signed-in customer, whatever number
+	// billing sent along with it: never the owner, supervisor or staff modes.
+	app := isAppDevice(dev)
+	if !app && e.isOwnerChat(ctx, dev, chat) {
 		e.replyOwner(ctx, dev, chat, msg, vars)
 		return
 	}
@@ -544,15 +547,17 @@ func (e *Engine) replyAI(ctx context.Context, dev *store.Device, chat *store.Cha
 	// not a customer, and every customer-shaped step below -- the billing
 	// lookup, the verification prompts, the escalation check -- would be wrong
 	// for them in a way nobody would notice until production.
-	if e.isSupervisorChat(ctx, dev, chat) {
+	if !app && e.isSupervisorChat(ctx, dev, chat) {
 		e.replySupervisor(ctx, dev, chat, msg, vars)
 		return
 	}
 	// A field technician is staff too: a different persona, billing's
 	// technician tools, and never the customer pipeline.
-	if tech := e.technicianFor(ctx, dev, chat); tech != nil {
-		e.replyTechnician(ctx, dev, chat, msg, vars, tech)
-		return
+	if !app {
+		if tech := e.technicianFor(ctx, dev, chat); tech != nil {
+			e.replyTechnician(ctx, dev, chat, msg, vars, tech)
+			return
+		}
 	}
 	agent := e.agentFor(ctx, dev)
 	// Giliran ini dititipkan ke context supaya jalur alat bisa melaporkan
@@ -599,7 +604,14 @@ func (e *Engine) replyAI(ctx context.Context, dev *store.Device, chat *store.Cha
 	)
 	bc := e.activeBilling(ctx)
 	ch := waChat{deviceID: dev.ID, jid: chat.JID, chatID: chat.ID}
-	if bc != nil && !chat.IsGroup {
+	if app {
+		// Signed in to the app: the identity billing sent is the answer, with
+		// or without billing reachable right now.
+		cust, known = e.resolveAppCustomer(ctx, bc, chat)
+		if p := cust.Primary(); p != nil && strings.TrimSpace(p.Name) != "" {
+			vars["name"] = strings.TrimSpace(p.Name)
+		}
+	} else if bc != nil && !chat.IsGroup {
 		cust, known = e.resolveCustomer(ctx, bc, ch)
 		if p := cust.Primary(); p != nil && strings.TrimSpace(p.Name) != "" {
 			vars["name"] = strings.TrimSpace(p.Name)
@@ -620,6 +632,9 @@ func (e *Engine) replyAI(ctx context.Context, dev *store.Device, chat *store.Cha
 		return
 	}
 	system := e.systemPrompt(ctx, agent, chat, msg.SenderName, vars, msg.Body)
+	if app {
+		system += "\n\n---\n" + appChannelPrompt + "\n"
+	}
 	// An area under repair is announced inside the reply the customer is
 	// already waiting for, and the chat is remembered as part of that
 	// repair's audience.

@@ -1021,17 +1021,45 @@ class WhatsappService
      */
     public function sendIsolirBroadcast(Customer $customer): bool
     {
-        $customer->loadMissing(['package', 'zone']);
         $type    = 'isolir_broadcast';
         $gateway = NotificationChannel::gatewayFor($type);
+        $vars    = $this->isolirBroadcastVars($customer);
 
+        if ($this->sendViaResellerGateway($customer, (string) ($customer->whatsapp_number ?? ''), $type, $vars)) {
+            return true;
+        }
+        $message = $this->renderMessage($type, $vars, $gateway);
+        if ($message === null) return false;
+        return $this->send($customer->whatsapp_number, $message, $gateway, $type, $vars,
+            $this->getTemplateButtons($type, $vars),
+            $this->getTemplateImage($type, $vars),
+            $this->getTemplateFooter($type, $vars),
+            $this->getTemplateUseButton($type));
+    }
+
+    /**
+     * Mode Aman Broadcast: teks broadcast isolir (template 'isolir_broadcast', teks saja) untuk
+     * dimasukkan ke antrian. null → kirim langsung seperti biasa (pelanggan memakai gateway WA
+     * reseller, atau template lokal tidak ada).
+     */
+    public function isolirBroadcastQueueText(Customer $customer, ?WhatsappGateway $gateway): ?string
+    {
+        if ($customer->reseller_id && $this->resellerCustomerGateway($customer->reseller)) return null;
+        $message = $this->renderMessage('isolir_broadcast', $this->isolirBroadcastVars($customer), $gateway);
+        return ($message === null || trim($message) === '') ? null : $message;
+    }
+
+    /** Variabel template broadcast isolir (tunggakan + link bayar invoice terbaru). */
+    private function isolirBroadcastVars(Customer $customer): array
+    {
+        $customer->loadMissing(['package', 'zone']);
         $unpaid = $customer->invoices()
             ->whereIn('status', ['unpaid', 'overdue', 'partial'])
             ->orderByDesc('invoice_date')->get();
         $totalTunggakan = $unpaid->sum(fn($i) => (float) $i->total_amount - (float) $i->paid_amount);
         $latest = $unpaid->first();
 
-        $vars = [
+        return [
             'nama_pelanggan'    => $customer->name,
             'id_pelanggan'      => $customer->customer_id,
             'alamat'            => $customer->installation_address ?? $customer->address ?? '',
@@ -1050,17 +1078,6 @@ class WhatsappService
             'link_invoice'      => $latest?->publicUrl() ?? '',
             'nama_isp'          => setting('company_name', config('app.name')),
         ];
-
-        if ($this->sendViaResellerGateway($customer, (string) ($customer->whatsapp_number ?? ''), $type, $vars)) {
-            return true;
-        }
-        $message = $this->renderMessage($type, $vars, $gateway);
-        if ($message === null) return false;
-        return $this->send($customer->whatsapp_number, $message, $gateway, $type, $vars,
-            $this->getTemplateButtons($type, $vars),
-            $this->getTemplateImage($type, $vars),
-            $this->getTemplateFooter($type, $vars),
-            $this->getTemplateUseButton($type));
     }
 
     public function sendCustomerStatusNotification(Customer $customer, string $type): bool

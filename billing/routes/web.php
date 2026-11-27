@@ -1345,6 +1345,16 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(fu
     Route::post('whatsapp/wa-devices/{id}/logout',   [WhatsappController::class, 'waDeviceLogout'])->name('whatsapp.wa-devices.logout');
     Route::post('whatsapp/wa-devices/{id}/reconnect',[WhatsappController::class, 'waDeviceReconnect'])->name('whatsapp.wa-devices.reconnect');
     Route::post('whatsapp/wa-devices/{id}/sync',     [WhatsappController::class, 'waDeviceSync'])->name('whatsapp.wa-devices.sync');
+    // Mode Aman Broadcast WA (whatsapp.safe.* → permission whatsapp.index)
+    Route::post('whatsapp/safe-mode/enable',   [\App\Http\Controllers\WaSafeController::class, 'enable'])->name('whatsapp.safe.enable');
+    Route::post('whatsapp/safe-mode/disable',  [\App\Http\Controllers\WaSafeController::class, 'disable'])->name('whatsapp.safe.disable');
+    Route::post('whatsapp/safe-mode/settings', [\App\Http\Controllers\WaSafeController::class, 'saveSettings'])->name('whatsapp.safe.settings');
+    Route::get('whatsapp/safe-mode/contacts.vcf', [\App\Http\Controllers\WaSafeController::class, 'vcf'])->name('whatsapp.safe.vcf');
+    Route::get('whatsapp/safe-mode/queue',     [\App\Http\Controllers\WaSafeController::class, 'queue'])->name('whatsapp.safe.queue');
+    Route::get('whatsapp/safe-mode/queue/{broadcast}', [\App\Http\Controllers\WaSafeController::class, 'show'])->whereNumber('broadcast')->name('whatsapp.safe.show');
+    Route::post('whatsapp/safe-mode/queue/{broadcast}/pause',  [\App\Http\Controllers\WaSafeController::class, 'pause'])->whereNumber('broadcast')->name('whatsapp.safe.pause');
+    Route::post('whatsapp/safe-mode/queue/{broadcast}/resume', [\App\Http\Controllers\WaSafeController::class, 'resume'])->whereNumber('broadcast')->name('whatsapp.safe.resume');
+    Route::post('whatsapp/safe-mode/queue/{broadcast}/cancel', [\App\Http\Controllers\WaSafeController::class, 'cancel'])->whereNumber('broadcast')->name('whatsapp.safe.cancel');
 
     /* ═══ WhatsApp Business Cloud API (Meta) — admin (legacy, kept for compat) ═══
        HARUS didaftar SEBELUM Route::resource('whatsapp') di bawah,
@@ -1979,6 +1989,7 @@ require __DIR__.'/features/contract.php';     // KONTRAK DIGITAL: tanda tangan p
 require __DIR__.'/features/field_integration.php'; // INTEGRASI LAPANGAN: kontrak di portal teknisi + aksi modul aplikasi staf
 require __DIR__.'/features/network_status.php';  // STATUS LIVE PETA JARINGAN: online/offline massal + ODP suspect + insiden
 require __DIR__.'/features/owner_report.php';    // LAPORAN OWNER OTOMATIS: ringkasan mingguan/bulanan PDF → WA/email owner
+require __DIR__.'/features/app_chat_admin.php';  // CHAT APLIKASI & MYASSISTANT: pengaturan (di bawah CS Online)
 Route::prefix('webhook')->group(function () {
     Route::post('midtrans', [\App\Http\Controllers\Webhook\MidtransController::class, 'handle'])->name('webhook.midtrans');
     Route::post('xendit', [\App\Http\Controllers\Webhook\XenditController::class, 'handle'])->name('webhook.xendit');

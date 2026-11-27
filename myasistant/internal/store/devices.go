@@ -332,6 +332,7 @@ func (db *DB) AdoptOrphanChats(ctx context.Context, newID, jid string) (int, err
 
 // MarkAllDevicesOffline resets state at boot before reconnecting.
 func (db *DB) MarkAllDevicesOffline(ctx context.Context) error {
-	_, err := db.ExecContext(ctx, `UPDATE devices SET status = ? WHERE status <> ?`, DeviceDisconnected, DeviceLoggedOut)
+	// The app-channel device has no socket to lose; it keeps its own status.
+	_, err := db.ExecContext(ctx, `UPDATE devices SET status = ? WHERE status <> ? AND id <> ?`, DeviceDisconnected, DeviceLoggedOut, AppDeviceID)
 	return err
 }

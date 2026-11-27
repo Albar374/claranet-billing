@@ -17,7 +17,7 @@
 
 <x-incident-banner :customer="$customer"/>
 {{-- Selamat datang --}}
-<div class="bg-purple-600 rounded-2xl p-5 text-white" style="background:linear-gradient(90deg,#8b5cf6 0%,#7c3aed 100%);">
+<div class="bg-purple-600 rounded-2xl p-5 text-white" style="background:linear-gradient(90deg,var(--pt-g1) 0%,var(--pt-g2) 100%);">
     <div class="flex items-center gap-4">
         <div class="w-14 h-14 bg-white/20 rounded-xl flex items-center justify-center shrink-0">
             <i class="fas fa-user text-white text-2xl"></i>
@@ -62,7 +62,7 @@
 
 {{-- Ajak Teman (fitur PROMO) --}}
 @if(\Illuminate\Support\Facades\Route::has('pelanggan.referral') && \App\Support\Features\Promo::ready() && (string) \App\Support\Features\Promo::setting('promo_referral_enabled') === '1')
-<a href="{{ route('pelanggan.referral') }}" class="flex items-center justify-between rounded-2xl p-4 text-white" style="background:linear-gradient(90deg,#8b5cf6 0%,#6366f1 100%);">
+<a href="{{ route('pelanggan.referral') }}" class="flex items-center justify-between rounded-2xl p-4 text-white" style="background:linear-gradient(90deg,var(--pt-g1) 0%,var(--pt-alt) 100%);">
     <div class="flex items-center gap-3">
         <div class="w-11 h-11 rounded-xl flex items-center justify-center" style="background:rgba(255,255,255,.2);"><i class="fas fa-gift text-xl"></i></div>
         <div><p class="text-sm font-bold">Ajak Teman, Dapat Hadiah</p><p class="text-xs opacity-90">Bagikan kode referal Anda via WhatsApp</p></div>
@@ -85,7 +85,7 @@
 @endif
 {{-- Saldo Pelanggan (fitur SALDO) --}}
 @if(class_exists(\App\Support\Features\Wallet::class) && \App\Support\Features\Wallet::enabled() && \App\Support\Features\Wallet::ready())
-<a href="{{ route('pelanggan.saldo.index') }}" class="flex items-center justify-between rounded-2xl p-4 text-white" style="background:linear-gradient(90deg,#7c3aed 0%,#2563eb 100%);">
+<a href="{{ route('pelanggan.saldo.index') }}" class="flex items-center justify-between rounded-2xl p-4 text-white" style="background:linear-gradient(90deg,var(--pt-g2) 0%,#2563eb 100%);">
     <div class="flex items-center gap-3">
         <div class="w-11 h-11 rounded-xl flex items-center justify-center" style="background:rgba(255,255,255,.2);"><i class="fas fa-wallet text-xl"></i></div>
         <div>

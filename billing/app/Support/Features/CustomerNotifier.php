@@ -31,7 +31,7 @@ class CustomerNotifier
     public const DEDUP_MINUTES = 10;
     public const MIN_POLL_MINUTES = 15;
 
-    public const SCREENS = ['invoice', 'ticket', 'wallet', 'boost', 'contract', 'outage', 'upgrade', 'announcement', 'notifications'];
+    public const SCREENS = ['invoice', 'ticket', 'wallet', 'boost', 'contract', 'outage', 'upgrade', 'announcement', 'notifications', 'chat'];
 
     /** @var array<string,bool> kolom target ada? per koneksi */
     private static array $targetCol = [];
@@ -233,6 +233,7 @@ class CustomerNotifier
             str_starts_with($t, 'upgrade')                                    => 'upgrade',
             str_starts_with($t, 'announcement'), str_starts_with($t, 'promo'),
             str_starts_with($t, 'broadcast')                                  => 'announcement',
+            str_starts_with($t, 'chat')                                       => 'chat',
             default                                                           => 'notifications',
         };
 

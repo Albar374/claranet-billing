@@ -36,7 +36,7 @@ const mediaCacheControl = "private, max-age=86400, no-transform"
 // document, so an attachment always arrives even when it cannot be shown.
 func (s *Server) apiSendChatMedia(w http.ResponseWriter, r *http.Request) {
 	c, ok := s.chat(w, r)
-	if !ok {
+	if !ok || refuseAppChat(w, c) {
 		return
 	}
 

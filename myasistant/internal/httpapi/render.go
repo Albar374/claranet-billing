@@ -94,6 +94,8 @@ func (s *Server) fail(w http.ResponseWriter, r *http.Request, err error, msg str
 		writeErr(w, http.StatusNotFound, "data tidak ditemukan")
 	case errors.Is(err, store.ErrDuplicate):
 		writeErr(w, http.StatusConflict, "data sudah ada")
+	case errors.Is(err, wa.ErrAppChannel):
+		writeErr(w, http.StatusConflict, wa.ErrAppChannel.Error())
 	case errors.Is(err, wa.ErrNotConnected):
 		// Not a server fault: the operator just has to pair or reconnect first.
 		writeErr(w, http.StatusConflict, "perangkat belum terhubung, hubungkan dulu di menu Perangkat")

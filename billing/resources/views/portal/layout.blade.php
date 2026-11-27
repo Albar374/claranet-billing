@@ -8,6 +8,7 @@
     @include('partials.favicon')
     @vite(['resources/css/app.css', 'resources/js/app.js'])
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    @include('portal._theme')
 </head>
 <body class="bg-gray-100 font-sans min-h-screen flex flex-col">
 <style>
@@ -186,7 +187,7 @@
 {{-- Footer: di luar flex container, di atas bottom nav mobile --}}
 <footer class="hidden sm:block bg-white border-t border-gray-200 py-3 mt-auto">
     <p class="max-w-4xl mx-auto px-4 text-xs text-gray-400 text-center">
-        &copy; {{ date('Y') }} Skynet
+        &copy; {{ date('Y') }} {{ setting('company_name', 'ISP Billing') }}
     </p>
 </footer>
 

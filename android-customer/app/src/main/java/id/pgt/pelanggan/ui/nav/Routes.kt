@@ -29,6 +29,8 @@ object Routes {
     const val ANNOUNCEMENTS = "pengumuman"
     const val CONTACT = "kontak"
     const val OUTAGE = "gangguan"
+    /** Chat CS (MyAssistant + CS manusia) — sejak 1.2.0. */
+    const val CHAT = "chat"
 
     // ── Layanan ─────────────────────────────────────────────────────────────
     const val BOOST = "boost"

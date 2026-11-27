@@ -18,6 +18,7 @@ import (
 
 	"github.com/ragil/myasistant"
 	"github.com/ragil/myasistant/internal/ai"
+	"github.com/ragil/myasistant/internal/appchat"
 	"github.com/ragil/myasistant/internal/billing"
 	"github.com/ragil/myasistant/internal/bot"
 	"github.com/ragil/myasistant/internal/config"
@@ -102,8 +103,14 @@ func run() error {
 		Container: container,
 	})
 
-	engine := bot.New(db, aiClient, manager, hub, log.With("comp", "bot"))
+	// The bot sends through the app channel, which routes by device: chats
+	// from the customer app (virtual device "app") go back to billing, every
+	// WhatsApp device goes to the manager exactly as before.
+	appChannel := appchat.New(db, manager, hub, log.With("comp", "appchat"))
+	engine := bot.New(db, aiClient, appChannel, hub, log.With("comp", "bot"))
 	engine.SetBilling(billingClient)
+	appChannel.SetBilling(engine.Billing)
+	appChannel.SetMessageHook(engine.HandleIncoming)
 	// The same directory wa writes attachments into: it is where the reply
 	// pipeline reads the pictures a customer sends before showing them to the
 	// model.
@@ -129,6 +136,7 @@ func run() error {
 		Billing:   billingClient,
 		Scheduler: sched,
 		Hub:       hub,
+		App:       appChannel,
 		Log:       log.With("comp", "http"),
 		Web:       myasistant.Web(),
 		Version:   myasistant.Version,
@@ -171,6 +179,7 @@ func run() error {
 	}
 	sched.Stop()
 	manager.Stop()
+	appChannel.Wait()
 	// Last: the reply pipeline writes conversation memory in the background,
 	// after the answer has gone out. Waiting here lets a summary that is
 	// already in flight finish instead of dying against a closed database --

@@ -130,6 +130,7 @@
                             <i class="fab fa-whatsapp mr-1"></i>
                             @switch($u->wa_state)
                                 @case('queued') WA diantrekan… @break
+                                @case('safe_queue') WA masuk antrian Mode Aman ({{ $u->wa_total }} penerima) — <a href="{{ route('whatsapp.safe.queue') }}" class="underline">pantau di Antrian Broadcast</a> @break
                                 @case('running') WA terkirim {{ $u->wa_sent }} / gagal {{ $u->wa_failed }} (berjalan…) @break
                                 @case('failed') WA berhenti: terkirim {{ $u->wa_sent }}, gagal {{ $u->wa_failed }} @break
                                 @default WA terkirim {{ $u->wa_sent }} dari {{ $u->wa_total }}{{ $u->wa_failed ? ', gagal ' . $u->wa_failed : '' }}

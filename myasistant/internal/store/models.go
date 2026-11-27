@@ -106,6 +106,9 @@ type Chat struct {
 	// account, not whatever the customer typed into their profile.
 	CustomerName string `json:"customer_name"`
 	CustomerID   string `json:"customer_id"`
+	// Channel is where the conversation happens: "wa" for WhatsApp, "app" for
+	// the customer app relayed through billing (see appchat.go).
+	Channel string `json:"channel"`
 }
 
 type Message struct {

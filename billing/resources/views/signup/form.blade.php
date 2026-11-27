@@ -7,13 +7,13 @@
 <link rel="stylesheet" href="https://unpkg.com/leaflet@1.9.4/dist/leaflet.css">
 <style>
     .su-step-dot { width:2rem; height:2rem; border-radius:9999px; display:flex; align-items:center; justify-content:center; font-size:.8rem; font-weight:700; background:#e2e8f0; color:#64748b; transition:all .2s; }
-    .su-step.active .su-step-dot { background:var(--brand); color:#fff; box-shadow:0 0 0 4px rgba(139,61,255,.18); }
+    .su-step.active .su-step-dot { background:var(--brand); color:#fff; box-shadow:0 0 0 4px rgba(var(--pt-brand-rgb),.18); }
     .su-step.done .su-step-dot { background:#16a34a; color:#fff; }
     .su-step-label { font-size:.68rem; font-weight:600; color:#94a3b8; margin-top:.3rem; }
     .su-step.active .su-step-label { color:var(--brand); }
     .su-step.done .su-step-label { color:#16a34a; }
     .su-pkg { border:2px solid #e2e8f0; border-radius:1rem; padding:1rem; cursor:pointer; transition:all .15s; background:#fff; display:block; }
-    .su-pkg:hover { border-color:#c4b5fd; }
+    .su-pkg:hover { border-color:var(--pt-border); }
     .su-pkg.selected { border-color:var(--brand); background:var(--brand-light); }
     .su-hp { position:absolute !important; left:-10000px !important; width:1px; height:1px; overflow:hidden; }
 </style>

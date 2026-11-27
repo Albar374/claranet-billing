@@ -224,6 +224,15 @@ class WhatsappController extends Controller
             'suspended' => Customer::where('service_status', 'isolir')->when($sz !== null, $safeFilter)->get(),
         };
 
+        // Mode Aman (gateway tidak resmi): masuk antrian, dikirim bertahap oleh wa:broadcast-run.
+        if (\App\Support\Features\WaSafe\WaSafe::appliesTo()) {
+            $labels = ['all' => 'Semua Pelanggan', 'active' => 'Pelanggan Aktif', 'suspended' => 'Pelanggan Suspended'];
+            $b = \App\Support\Features\WaSafe\WaSafeBroadcast::queue('whatsapp_broadcast',
+                'Broadcast WA — ' . $labels[$data['target']], $data['message'],
+                $customers->map(fn ($c) => ['customer_id' => $c->id, 'phone' => $c->whatsapp_number, 'name' => $c->name])->all());
+            return \App\Support\Features\WaSafe\WaSafeBroadcast::redirectQueued($b);
+        }
+
         $sent = 0;
         foreach ($customers as $c) {
             if (app(WhatsappService::class)->send($c->whatsapp_number, $data['message'])) {

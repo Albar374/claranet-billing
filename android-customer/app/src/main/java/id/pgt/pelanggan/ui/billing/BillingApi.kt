@@ -44,6 +44,12 @@ object BillingApi {
 
     suspend fun payWithWallet(invoiceId: Long): WalletPayResponse = api.post("saldo/bayar/$invoiceId")
 
+    /** Status bayar otomatis + tagihan berikut + 5 riwayat. Server lama → 404. */
+    suspend fun autoPay(): AutoPayInfo = api.get("saldo/auto-bayar")
+
+    suspend fun setAutoPay(enabled: Boolean): AutoPayToggleResponse =
+        api.post("saldo/auto-bayar", buildJsonObject { put("enabled", enabled) })
+
     // ── Konfigurasi ─────────────────────────────────────────────────────────
     suspend fun appConfig(): BillingAppConfig = api.get("app-config")
 }

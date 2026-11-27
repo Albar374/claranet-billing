@@ -130,7 +130,7 @@
         @endif
     </div>
 
-    <p class="text-center text-blue-200 text-xs mt-6">&copy; {{ date('Y') }} SkyNET</p>
+    <p class="text-center text-blue-200 text-xs mt-6">&copy; {{ date('Y') }} {{ setting('company_name', 'ISP Billing') }}</p>
 </div>
 <script>
 function togglePwd() {

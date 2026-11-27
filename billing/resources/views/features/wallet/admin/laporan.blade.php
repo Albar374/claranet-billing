@@ -91,7 +91,7 @@
         </div>
 
         {{-- Pengaturan --}}
-        <div class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
+        <div id="pengaturan" class="bg-white rounded-xl shadow-sm border border-gray-100 p-5">
             <h3 class="text-sm font-semibold text-gray-700 mb-3"><i class="fas fa-gear text-gray-500 mr-1"></i> Pengaturan Saldo</h3>
             <form method="POST" action="{{ route('saldo.settings.update') }}" class="space-y-3 text-sm">
                 @csrf
@@ -115,7 +115,24 @@
                         <input type="number" name="wallet_max_topup" min="1000" value="{{ $settings['wallet_max_topup'] }}" class="w-full px-3 py-2 border border-gray-300 rounded-xl">
                     </div>
                 </div>
-                <p class="text-xs text-gray-400">Auto-bayar harian juga dijalankan oleh command <code>wallet:autopay</code> (terjadwal).</p>
+                <div class="rounded-xl border border-purple-100 bg-purple-50/50 p-3 space-y-2">
+                    <label class="flex items-center gap-2 text-gray-700">
+                        <input type="checkbox" name="wallet_autopay_reminder_enabled" value="1" @checked($settings['wallet_autopay_reminder_enabled']) class="rounded">
+                        Ingatkan pelanggan auto-bayar bila saldo kurang sebelum jatuh tempo
+                    </label>
+                    <div class="grid grid-cols-2 gap-3">
+                        <div>
+                            <label class="text-xs text-gray-500">Jam kirim pengingat</label>
+                            <input type="time" name="wallet_autopay_reminder_time" value="{{ $settings['wallet_autopay_reminder_time'] }}" class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+                        </div>
+                        <div>
+                            <label class="text-xs text-gray-500">Hari sebelum jatuh tempo</label>
+                            <input type="text" name="wallet_autopay_reminder_days" value="{{ $settings['wallet_autopay_reminder_days'] }}" placeholder="3,1" class="w-full px-3 py-2 border border-gray-300 rounded-xl">
+                        </div>
+                    </div>
+                    <p class="text-xs text-gray-400">Pisahkan dengan koma, mis. <code>3,1</code> = H-3 dan H-1 (0 = hari jatuh tempo). Satu pengingat per tagihan per hari-ke, lewat notifikasi aplikasi/portal + WA (bila notifikasi WA aktif).</p>
+                </div>
+                <p class="text-xs text-gray-400">Auto-bayar harian juga dijalankan oleh command <code>wallet:autopay</code> (terjadwal 07.00); pengingat oleh <code>wallet:autopay-reminder</code>.</p>
                 <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white font-medium rounded-xl hover:bg-blue-700">
                     <i class="fas fa-save"></i> Simpan Pengaturan
                 </button>

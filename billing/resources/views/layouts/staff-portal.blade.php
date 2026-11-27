@@ -344,7 +344,7 @@
         </main>
 
         <footer class="px-6 py-3 border-t border-gray-200 bg-white text-xs text-gray-400 text-center">
-            &copy; {{ date('Y') }} Skynet
+            &copy; {{ date('Y') }} {{ setting('company_name', 'ISP Billing') }}
         </footer>
     </div>
 </div>

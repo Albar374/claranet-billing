@@ -7,6 +7,7 @@ use App\Models\Customer;
 use App\Models\Invoice;
 use App\Models\WalletTopup;
 use App\Models\WalletTransaction;
+use App\Support\Features\Autopay;
 use App\Support\Features\Wallet;
 use Illuminate\Http\Request;
 
@@ -37,6 +38,14 @@ class WalletPortalController extends Controller
         $unpaid = Invoice::where('customer_id', $customer->id)->whereIn('status', ['unpaid', 'overdue', 'partial'])
             ->orderBy('due_date')->get();
 
+        // Kartu "Bayar Otomatis": tagihan berikut / perkiraan + kekurangan saldo.
+        try {
+            $autopay = Autopay::summary($customer);
+        } catch (\Throwable $e) {
+            report($e);
+            $autopay = null;
+        }
+
         return view('features.wallet.portal.index', [
             'customer'      => $customer,
             'wallet'        => $wallet,
@@ -46,6 +55,7 @@ class WalletPortalController extends Controller
             'gateway'       => Wallet::gatewayAvailable(),
             'min'           => Wallet::minTopup(),
             'max'           => Wallet::maxTopup(),
+            'autopay'       => $autopay,
         ]);
     }
 

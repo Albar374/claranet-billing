@@ -1018,7 +1018,7 @@
         <!-- Footer -->
         <footer class="px-6 py-3 border-t border-gray-200 dark:border-gray-700 bg-white dark:bg-gray-800 text-xs text-gray-400 dark:text-gray-500 flex items-center justify-between gap-3">
             <span class="flex-1 text-center">
-                &copy; {{ date('Y') }} Skynet
+                &copy; {{ date('Y') }} {{ setting('company_name', 'ISP Billing') }}
             </span>
             <a href="https://github.com/rglprnm" target="_blank" rel="noopener"
                title="GitHub @rglprnm"
@@ -1379,6 +1379,9 @@ document.addEventListener('DOMContentLoaded', function () {
     showToast('{{ $ftype }}', @json(session($ftype)));
     @endif
     @endforeach
+    @if(session('wa_safe_link'))
+    showToast('info', '<a href="' + @json(session('wa_safe_link')) + '" style="color:#2563eb;text-decoration:underline;font-weight:600;">Buka Antrian Broadcast &rarr;</a>', 10000);
+    @endif
 
     // data-confirm links/buttons. Setelah "Ya, Lanjutkan", klik diulang dengan
     // penanda agar listener ini MELEWATKANNYA — dulu klik ulang tertangkap listener

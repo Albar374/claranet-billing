@@ -17,6 +17,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
@@ -34,6 +35,7 @@ import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -74,14 +76,21 @@ fun WalletScreen(nav: NavController) {
         val r = BillingApi.wallet(page)
         Paged(r, r.transactions, r.meta)
     }
+    val autoPay = rememberAutoPayState()
+    LaunchedEffect(autoPay) { autoPay.reload() }
     // Kembali dari halaman pembayaran top up → halaman 1 menyinkronkan top up pending.
-    OnResumeAgain { loader.reload(silent = true) }
+    OnResumeAgain { loader.reload(silent = true); autoPay.reload() }
+    val listState = rememberLazyListState()
+    val scope = rememberCoroutineScope()
+    // Nominal top up diangkat ke sini agar tombol "Isi Saldo" di kartu Bayar Otomatis bisa mengisinya.
+    var topupText by rememberSaveable { mutableStateOf("") }
 
     AppScaffold("Saldo", nav) { pad ->
         ResultView(loader.result, retry = { loader.reload(silent = false) }, modifier = Modifier.padding(pad).fillMaxSize()) { w ->
-            RefreshBox(loader.refreshing, { loader.reload(silent = true) }, Modifier.fillMaxSize()) {
+            RefreshBox(loader.refreshing, { loader.reload(silent = true); autoPay.reload() }, Modifier.fillMaxSize()) {
                 LazyColumn(
                     Modifier.fillMaxSize(),
+                    state = listState,
                     contentPadding = PaddingValues(16.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
@@ -89,10 +98,29 @@ fun WalletScreen(nav: NavController) {
                         item { EmptyBox("Fitur saldo belum tersedia.", Icons.Outlined.AccountBalanceWallet, Modifier.fillMaxWidth().padding(top = 48.dp)) }
                         return@LazyColumn
                     }
-                    item(key = "balance") { BalanceCard(w) }
+                    item(key = "balance") { BalanceCard(w, autoPay.info?.autoPay ?: w.autoPay) }
+                    if (autoPay.info != null) item(key = "autopay") {
+                        val t = w.topup
+                        AutoPayCard(
+                            autoPay,
+                            onTopup = t?.let { info ->
+                                { short ->
+                                    if (info.online) {
+                                        // Bulatkan ke atas ke ribuan, dalam batas min–max top up.
+                                        val v = (((short + 999) / 1000) * 1000).coerceAtLeast(info.min).coerceAtMost(info.max)
+                                        topupText = v.toString()
+                                    }
+                                    // Indeks item "topup": balance, autopay, [pending], topup.
+                                    val idx = 2 + (if (info.pending.isNotEmpty()) 1 else 0)
+                                    scope.launch { listState.animateScrollToItem(idx) }
+                                }
+                            },
+                            onChanged = { loader.reload(silent = true) },
+                        )
+                    }
                     w.topup?.let { t ->
                         if (t.pending.isNotEmpty()) item(key = "pending") { PendingCard(t.pending) }
-                        item(key = "topup") { TopupCard(t) { loader.reload(silent = true) } }
+                        item(key = "topup") { TopupCard(t, topupText, { topupText = it }) { loader.reload(silent = true) } }
                     }
                     item(key = "txh") {
                         Text("Riwayat transaksi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold,
@@ -112,7 +140,7 @@ fun WalletScreen(nav: NavController) {
 }
 
 @Composable
-private fun BalanceCard(w: WalletResponse) {
+private fun BalanceCard(w: WalletResponse, autoPayOn: Boolean) {
     Box(
         Modifier.fillMaxWidth()
             .background(Brush.linearGradient(listOf(Brand.primary, Brand.primaryDark)), RoundedCornerShape(20.dp))
@@ -128,7 +156,7 @@ private fun BalanceCard(w: WalletResponse) {
             Text(rupiah(w.balance), color = Color.White, style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(6.dp))
             Text(
-                if (w.autoPay) "Bayar otomatis aktif — tagihan baru dibayar dari saldo." else "Saldo dapat dipakai membayar tagihan & layanan.",
+                if (autoPayOn) "Bayar otomatis aktif — tagihan baru dibayar dari saldo." else "Saldo dapat dipakai membayar tagihan & layanan.",
                 color = Color.White.copy(alpha = 0.85f), style = MaterialTheme.typography.bodySmall,
             )
         }
@@ -162,10 +190,9 @@ private fun PendingCard(pending: List<PendingTopup>) {
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
-private fun TopupCard(t: TopupInfo, onStarted: () -> Unit) {
+private fun TopupCard(t: TopupInfo, text: String, setText: (String) -> Unit, onStarted: () -> Unit) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
-    var text by rememberSaveable { mutableStateOf("") }
     var busy by remember { mutableStateOf(false) }
     val amount = text.toLongOrNull()
     val error = when {
@@ -185,13 +212,13 @@ private fun TopupCard(t: TopupInfo, onStarted: () -> Unit) {
         Spacer(Modifier.height(12.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             t.presets.forEach { p ->
-                FilterChip(selected = amount == p, onClick = { text = p.toString() }, label = { Text(rupiah(p)) })
+                FilterChip(selected = amount == p, onClick = { setText(p.toString()) }, label = { Text(rupiah(p)) })
             }
         }
         Spacer(Modifier.height(8.dp))
         OutlinedTextField(
             value = text,
-            onValueChange = { v -> text = v.filter { it.isDigit() }.take(9) },
+            onValueChange = { v -> setText(v.filter { it.isDigit() }.take(9)) },
             label = { Text("Nominal lain") },
             prefix = { Text("Rp ") },
             singleLine = true,
@@ -211,7 +238,7 @@ private fun TopupCard(t: TopupInfo, onStarted: () -> Unit) {
                         is ApiResult.Success -> {
                             val url = r.data.paymentUrl
                             if (!url.isNullOrBlank()) {
-                                text = ""
+                                setText("")
                                 openUrl(context, url)
                             } else toast(context, r.data.message ?: "Link pembayaran tidak tersedia.")
                             onStarted()

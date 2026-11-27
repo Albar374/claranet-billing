@@ -137,14 +137,24 @@ func (s *Server) apiSendMessage(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusBadRequest, "pesan terlalu panjang, maksimal 4096 karakter")
 		return
 	}
-	if !s.waReady(w) {
-		return
-	}
-
-	msg, err := s.wa.SendText(r.Context(), c.DeviceID, c.JID, text, store.SourceManual)
-	if err != nil {
-		s.fail(w, r, err, "gagal mengirim pesan")
-		return
+	var msg *store.Message
+	if c.IsApp() {
+		// A customer-app chat is answered through billing, not WhatsApp.
+		m, ok := s.sendAppManual(w, r, c, text)
+		if !ok {
+			return
+		}
+		msg = m
+	} else {
+		if !s.waReady(w) {
+			return
+		}
+		m, err := s.wa.SendText(r.Context(), c.DeviceID, c.JID, text, store.SourceManual)
+		if err != nil {
+			s.fail(w, r, err, "gagal mengirim pesan")
+			return
+		}
+		msg = m
 	}
 
 	if !req.KeepAI && s.bot != nil {
@@ -377,7 +387,7 @@ type locationRequest struct {
 // out, takes the conversation over from the AI like a manual text reply.
 func (s *Server) apiSendLocation(w http.ResponseWriter, r *http.Request) {
 	c, ok := s.chat(w, r)
-	if !ok {
+	if !ok || refuseAppChat(w, c) {
 		return
 	}
 	var req locationRequest
@@ -569,6 +579,10 @@ func (s *Server) apiEditMessage(w http.ResponseWriter, r *http.Request) {
 	}
 	if time.Since(m.Timestamp) > editWindow {
 		writeErr(w, http.StatusBadRequest, "pesan sudah lebih dari 15 menit, tidak bisa disunting lagi")
+		return
+	}
+	if store.IsAppDevice(m.DeviceID) {
+		writeErr(w, http.StatusConflict, wa.ErrAppChannel.Error())
 		return
 	}
 	if !s.waReady(w) {

@@ -24,6 +24,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.outlined.ArrowForward
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
+import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.ConfirmationNumber
 import androidx.compose.material.icons.outlined.Description
@@ -44,6 +45,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -63,6 +68,7 @@ import id.pgt.pelanggan.data.CoreApi
 import id.pgt.pelanggan.data.Dashboard
 import id.pgt.pelanggan.data.InvoiceSummary
 import id.pgt.pelanggan.data.Slide
+import id.pgt.pelanggan.ui.account.AppConfigRepo
 import id.pgt.pelanggan.ui.common.Brand
 import id.pgt.pelanggan.ui.common.RefreshBox
 import id.pgt.pelanggan.ui.common.ResultView
@@ -108,6 +114,11 @@ fun HomeScreen(nav: NavController) {
             HomeData(dash, slides.await(), ann.await())
         }
     }
+    // Kartu Chat CS hanya bila app-config features.chat aktif (server lama / gagal → tersembunyi).
+    var chatOn by remember { mutableStateOf(AppConfigRepo.peek()?.features?.chat == true) }
+    LaunchedEffect(Unit) {
+        chatOn = runCatching { AppConfigRepo.get() }.getOrNull()?.features?.chat == true
+    }
     fun go(a: QuickAction) {
         if (a.tab) nav.navigateTab(a.route) else nav.navigate(a.route)
     }
@@ -127,6 +138,7 @@ fun HomeScreen(nav: NavController) {
                             TicketsCard(data.dashboard.stats.tickets) {
                                 nav.navigateTab(Routes.TICKETS)
                             }
+                            if (chatOn) ChatCard { nav.navigate(Routes.CHAT) }
                             QuickGrid(::go)
                             if (data.slides.isNotEmpty()) Slides(data.slides)
                             AnnouncementsPreview(data.announcements) { nav.navigate(Routes.ANNOUNCEMENTS) }
@@ -220,6 +232,24 @@ private fun TicketsCard(count: Int, onClick: () -> Unit) {
             Column(Modifier.weight(1f)) {
                 Text(if (count > 0) "$count tiket aktif" else "Tidak ada tiket aktif", fontWeight = FontWeight.SemiBold)
                 Text(if (count > 0) "Pantau progres penanganan laporan Anda" else "Ada kendala? Laporkan lewat menu Tiket",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun ChatCard(onClick: () -> Unit) {
+    SectionCard(onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Icons.AutoMirrored.Outlined.Chat, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Chat CS", fontWeight = FontWeight.SemiBold)
+                Text("Tanya tagihan, gangguan & paket — dijawab cepat, bisa lanjut ke CS",
                     style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
             Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)

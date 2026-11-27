@@ -15,9 +15,20 @@
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm p-4 flex items-center justify-between flex-wrap gap-3">
         <div>
             <h1 class="text-lg font-bold text-gray-800 flex items-center gap-2"><i class="fas fa-headset text-blue-500"></i> Customer Service Online</h1>
-            <p class="text-xs text-gray-500 mt-0.5">Pengaduan pelanggan via WhatsApp — chat awal dijawab AI, bisa diambil alih agen.</p>
+            <p class="text-xs text-gray-500 mt-0.5">Pengaduan pelanggan via WhatsApp{{ ($appChatReady ?? false) ? ' & Aplikasi Pelanggan' : '' }} — chat awal dijawab AI, bisa diambil alih agen.</p>
         </div>
         <div class="flex items-center gap-2 flex-wrap">
+            @if($appChatReady ?? false)
+            <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium {{ ($appChatOn ?? false) ? 'bg-indigo-100 text-indigo-700' : 'bg-gray-100 text-gray-500' }}" title="Chat dari Aplikasi Pelanggan">
+                📱 Chat Aplikasi {{ ($appChatOn ?? false) ? 'Aktif' : 'Nonaktif' }}
+            </span>
+            @endif
+            @if(\Illuminate\Support\Facades\Route::has('cs-online.app-chat.settings'))
+            <a href="{{ route('cs-online.app-chat.settings') }}"
+               class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-indigo-600 text-white text-xs font-medium rounded-lg hover:bg-indigo-700">
+                <i class="fas fa-mobile-screen-button"></i> Chat Aplikasi &amp; MyAssistant
+            </a>
+            @endif
             <span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-xs font-medium {{ $gatewayConnected ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700' }}">
                 <span class="w-1.5 h-1.5 rounded-full {{ $gatewayConnected ? 'bg-green-500' : 'bg-red-500' }}"></span>
                 Gateway {{ $gatewayConnected ? 'Terhubung' : 'Terputus' }}
@@ -81,6 +92,13 @@
                     <button onclick="csSetStatus('open', this)" class="cs-fstatus flex-1 py-1 rounded-lg bg-blue-600 text-white" data-s="open">Aktif</button>
                     <button onclick="csSetStatus('closed', this)" class="cs-fstatus flex-1 py-1 rounded-lg bg-gray-100 text-gray-600" data-s="closed">Selesai</button>
                 </div>
+                @if($appChatReady ?? false)
+                <div class="flex gap-1 text-[11px]">
+                    <button onclick="csSetChannel('all')" class="cs-fchannel flex-1 py-1 rounded-lg bg-gray-700 text-white" data-c="all">Semua</button>
+                    <button onclick="csSetChannel('wa')" class="cs-fchannel flex-1 py-1 rounded-lg bg-gray-100 text-gray-600" data-c="wa"><i class="fab fa-whatsapp"></i> WhatsApp</button>
+                    <button onclick="csSetChannel('app')" class="cs-fchannel flex-1 py-1 rounded-lg bg-gray-100 text-gray-600" data-c="app">📱 Aplikasi</button>
+                </div>
+                @endif
             </div>
             <div id="cs-conv-list" class="flex-1 overflow-y-auto divide-y divide-gray-50">
                 <p class="p-4 text-center text-sm text-gray-400">Memuat…</p>
@@ -96,13 +114,16 @@
                 {{-- Header percakapan --}}
                 <div class="p-3 border-b border-gray-100 flex items-center justify-between gap-2 flex-wrap">
                     <div class="min-w-0">
-                        <div id="cs-chat-name" class="font-semibold text-gray-800 truncate"></div>
+                        <div class="flex items-center gap-1.5 min-w-0">
+                            <span id="cs-chat-channel" class="hidden flex-shrink-0"></span>
+                            <span id="cs-chat-name" class="font-semibold text-gray-800 truncate"></span>
+                        </div>
                         <div id="cs-chat-number" class="text-xs text-gray-400"></div>
+                        <div id="cs-chat-customer" class="text-xs text-gray-500 hidden"></div>
                     </div>
-                    <div class="flex items-center gap-1.5">
+                    <div class="flex items-center gap-1.5 flex-wrap">
                         <span id="cs-chat-aibadge" class="hidden inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs"></span>
-                        <button id="cs-btn-toggle-ai" onclick="csToggleAi()" class="px-2.5 py-1 text-xs font-medium rounded-lg border border-gray-200 hover:bg-gray-50"></button>
-                        <button id="cs-btn-resolve" onclick="csResolve()" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-green-50 text-green-700 border border-green-200 hover:bg-green-100">Selesai</button>
+                        <button id="cs-btn-toggle-ai" onclick="csToggleAi()" class="px-2.5 py-1 text-xs font-medium rounded-lg border border-gray-200 hover:bg-gray-50"></button>                        <button id="cs-btn-resolve" onclick="csResolve()" class="px-2.5 py-1 text-xs font-medium rounded-lg bg-green-50 text-green-700 border border-green-200 hover:bg-green-100">Selesai</button>
                     </div>
                 </div>
                 {{-- Bubbles --}}
@@ -170,12 +191,45 @@
 <script>
 const CS_TOKEN = '{{ $csToken }}';
 let csStatus = 'open';
+const CS_APP_ENGINE = @json($appEngine ?? 'billing');
+let csChannel = 'all';          // filter kanal: all | wa | app
 let csActiveId = null;
+let csActiveChannel = 'wa';     // kanal percakapan yang sedang dibuka
+let csActiveAi = false;
+let csConvCache = {};           // id → data baris daftar (nama, nomor, kanal)
 let csLastMsgId = 0;
 let csConvTimer = null, csMsgTimer = null;
 
 function csHeaders() { return { 'X-CSRF-TOKEN': CS_TOKEN, 'Accept': 'application/json' }; }
 function esc(s){ const d=document.createElement('div'); d.textContent=String(s??''); return d.innerHTML; }
+
+function csChannelBadge(ch) {
+    return ch === 'app'
+        ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-indigo-100 text-indigo-700 whitespace-nowrap">📱 Aplikasi</span>'
+        : '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-green-100 text-green-700 whitespace-nowrap"><i class="fab fa-whatsapp"></i> WhatsApp</span>';
+}
+function csModeClass(mode) {
+    return mode === 'ai' ? 'bg-blue-100 text-blue-700' : (mode === 'agent' ? 'bg-amber-100 text-amber-700' : 'bg-red-100 text-red-700');
+}
+function csModeIcon(mode) {
+    return mode === 'ai' ? 'fa-robot' : (mode === 'agent' ? 'fa-user-tie' : 'fa-hourglass-half');
+}
+function csCustomerHtml(c) {
+    if (!c || !c.customer_name) return '';
+    const label = esc(c.customer_name) + (c.customer_code ? ' <span class="font-mono text-gray-400">(' + esc(c.customer_code) + ')</span>' : '')
+        + (c.customer_company ? ' <span class="text-gray-400">· ' + esc(c.customer_company) + '</span>' : '');
+    return c.customer_url
+        ? `<a href="${esc(c.customer_url)}" target="_blank" rel="noopener" class="text-blue-600 hover:underline" onclick="event.stopPropagation()"><i class="fas fa-user mr-0.5"></i>${label}</a>`
+        : `<span><i class="fas fa-user mr-0.5"></i>${label}</span>`;
+}
+function csSetChannel(ch) {
+    csChannel = ch;
+    document.querySelectorAll('.cs-fchannel').forEach(b => {
+        const on = b.dataset.c === ch;
+        b.className = 'cs-fchannel flex-1 py-1 rounded-lg ' + (on ? 'bg-gray-700 text-white' : 'bg-gray-100 text-gray-600');
+    });
+    csLoadConversations();
+}
 
 // ── Scan WhatsApp CS Online ───────────────────────────────────────────────
 let csWaTimer = null;
@@ -239,30 +293,54 @@ function csSetStatus(s, btn) {
 
 function csLoadConversations() {
     const q = document.getElementById('cs-search').value;
-    fetch(`{{ route('cs-online.conversations') }}?status=${csStatus}&q=${encodeURIComponent(q)}`, { headers: csHeaders() })
+    fetch(`{{ route('cs-online.conversations') }}?status=${csStatus}&channel=${csChannel}&q=${encodeURIComponent(q)}`, { headers: csHeaders() })
         .then(r => r.json()).then(({data}) => {
             const box = document.getElementById('cs-conv-list');
+            (data || []).forEach(c => { csConvCache[c.id] = c; });
             if (!data.length) { box.innerHTML = '<p class="p-4 text-center text-sm text-gray-400">Tidak ada percakapan.</p>'; return; }
             box.innerHTML = data.map(c => {
                 const active = c.id === csActiveId ? 'bg-blue-50' : '';
-                const aiBadge = c.ai_enabled
-                    ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700"><i class="fas fa-robot"></i> AI</span>'
-                    : '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700"><i class="fas fa-user-headset"></i> Agen</span>';
+                const aiBadge = c.channel === 'app' && c.mode
+                    ? `<span class="text-[10px] px-1.5 py-0.5 rounded-full ${csModeClass(c.mode)} whitespace-nowrap"><i class="fas ${csModeIcon(c.mode)}"></i> ${esc(c.mode_label)}</span>`
+                    : (c.ai_enabled
+                        ? '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-blue-100 text-blue-700"><i class="fas fa-robot"></i> AI</span>'
+                        : '<span class="text-[10px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-700"><i class="fas fa-user-headset"></i> Agen</span>');
                 const unread = c.unread_count > 0 ? `<span class="ml-1 text-[10px] px-1.5 py-0.5 rounded-full bg-red-500 text-white">${c.unread_count}</span>` : '';
-                return `<button onclick="csOpen(${c.id})" class="w-full text-left px-3 py-2.5 hover:bg-gray-50 ${active}">
+                const cust = csCustomerHtml(c);
+                return `<div role="button" tabindex="0" onclick="csOpen(${c.id})" class="w-full text-left px-3 py-2.5 hover:bg-gray-50 cursor-pointer ${active}">
                     <div class="flex items-center justify-between gap-2">
                         <span class="font-medium text-sm text-gray-800 truncate">${esc(c.name)}</span>
                         <span class="flex items-center gap-1 flex-shrink-0">${aiBadge}${unread}</span>
                     </div>
-                    <div class="text-[11px] text-gray-400 truncate">${esc(c.wa_number||'')}${c.customer_name ? ' · '+esc(c.customer_name) : ''}</div>
+                    <div class="flex items-center gap-1 text-[11px] text-gray-400 truncate mt-0.5">${csChannelBadge(c.channel)}<span class="truncate">${/^app-/.test(c.wa_number||'') ? '' : esc(c.wa_number||'')}</span></div>
+                    ${cust ? `<div class="text-[11px] truncate">${cust}</div>` : ''}
                     <div class="text-xs text-gray-500 truncate mt-0.5">${c.last_direction==='out'?'↩ ':''}${esc(c.last_message||'')}</div>
-                </button>`;
+                </div>`;
             }).join('');
         }).catch(()=>{});
 }
 
+function csRenderHeader(info) {
+    const cached = csConvCache[csActiveId] || {};
+    const ch = (info && info.channel) || cached.channel || 'wa';
+    csActiveChannel = ch;
+    document.getElementById('cs-chat-name').textContent = (info && info.name) || cached.name || '';
+    const num = (info && info.wa_number) || cached.wa_number || '';
+    // Kontak app tanpa nomor memakai penanda "app-a-123" → jangan ditampilkan sebagai nomor.
+    document.getElementById('cs-chat-number').textContent = /^app-/.test(num) ? '' : num;
+    const chEl = document.getElementById('cs-chat-channel');
+    chEl.innerHTML = csChannelBadge(ch); chEl.classList.remove('hidden');
+    const custEl = document.getElementById('cs-chat-customer');
+    const html = csCustomerHtml(info && info.customer_name !== undefined ? info : cached);
+    custEl.innerHTML = html; custEl.classList.toggle('hidden', !html);
+    document.getElementById('cs-reply-text').placeholder = ch === 'app'
+        ? 'Balas ke Aplikasi Pelanggan… (mengirim akan mengambil alih dari MyAssistant/AI)'
+        : 'Ketik balasan agen… (mengirim akan mengambil alih dari AI)';
+}
+
 function csOpen(id) {
     csActiveId = id; csLastMsgId = 0;
+    csRenderHeader(null);
     document.getElementById('cs-chat-empty').classList.add('hidden');
     document.getElementById('cs-chat-active').classList.remove('hidden');
     document.getElementById('cs-messages').innerHTML = '';
@@ -272,10 +350,24 @@ function csOpen(id) {
     csMsgTimer = setInterval(() => csLoadMessages(false), 4000);
 }
 
-function csRenderAiState(aiEnabled) {
+// res = respons JSON (messages/send/toggle-ai). Percakapan aplikasi memakai mode
+// ai/waiting/agent; WhatsApp tetap tampilan lama (AI / Agen).
+function csRenderAiState(aiEnabled, res) {
     const badge = document.getElementById('cs-chat-aibadge');
     const btn = document.getElementById('cs-btn-toggle-ai');
     badge.classList.remove('hidden');
+    csActiveAi = !!aiEnabled;
+    if (res && res.channel === 'app' && res.mode) {
+        badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs ' + csModeClass(res.mode);
+        badge.innerHTML = `<i class="fas ${csModeIcon(res.mode)}"></i> ${esc(res.mode_label)}`;
+        btn.textContent = aiEnabled ? 'Ambil alih' : (CS_APP_ENGINE === 'billing' ? 'Serahkan ke AI Billing' : (CS_APP_ENGINE === 'off' ? 'Serahkan ke AI' : 'Serahkan ke MyAssistant'));
+        btn.dataset.on = aiEnabled ? '1' : '0';
+        return;
+    }
+    if (res && res.channel === 'app') {
+        // respons tanpa mode (mis. kirim gagal) → pertahankan tampilan
+        return;
+    }
     if (aiEnabled) {
         badge.className = 'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-blue-100 text-blue-700';
         badge.innerHTML = '<i class="fas fa-robot"></i> Ditangani AI';
@@ -298,7 +390,8 @@ function csLoadMessages(initial) {
                 csLastMsgId = Math.max(csLastMsgId, m.id);
                 box.insertAdjacentHTML('beforeend', csBubble(m));
             });
-            csRenderAiState(res.ai_enabled);
+            csRenderHeader(res);
+            csRenderAiState(res.ai_enabled, res);
             const rb = document.getElementById('cs-btn-resolve');
             rb.textContent = res.status === 'closed' ? 'Buka Lagi' : 'Selesai';
             rb.dataset.status = res.status;
@@ -308,9 +401,17 @@ function csLoadMessages(initial) {
 
 function csBubble(m) {
     const out = m.direction === 'out';
+    const kind = m.sender_kind || (out ? (m.is_ai ? 'ai' : 'agent') : 'customer');
+    if (kind === 'system') {
+        return `<div class="flex justify-center"><div class="max-w-[85%] px-3 py-1 rounded-full bg-gray-200 text-gray-600 text-[11px] text-center"><i class="fas fa-circle-info mr-1"></i>${esc(m.content||'')}</div></div>`;
+    }
     const side = out ? 'items-end' : 'items-start';
-    const bubble = out ? (m.is_ai ? 'bg-blue-50 border border-blue-200 text-gray-800' : 'bg-blue-600 text-white') : 'bg-white border border-gray-200 text-gray-800';
-    const who = out ? (m.is_ai ? '<span class="text-[10px] text-blue-500"><i class="fas fa-robot"></i> AI</span>' : '<span class="text-[10px] text-gray-400">Agen</span>') : '';
+    const bubble = out ? (kind === 'ai' ? 'bg-blue-50 border border-blue-200 text-gray-800' : 'bg-blue-600 text-white') : 'bg-white border border-gray-200 text-gray-800';
+    const who = out
+        ? (kind === 'ai'
+            ? `<span class="text-[10px] text-blue-500"><i class="fas fa-robot"></i> ${esc(m.sender_name || 'AI')}</span>`
+            : `<span class="text-[10px] text-gray-400"><i class="fas fa-user-tie"></i> ${esc(m.sender_name || 'Agen')}</span>`)
+        : '';
     let media = '';
     if (m.media_url) media = `<img src="${esc(m.media_url)}" class="rounded-lg max-w-[200px] mb-1">`;
     const err = m.status === 'failed' ? '<span class="text-[10px] text-red-500 block">Gagal terkirim</span>' : '';
@@ -333,15 +434,25 @@ function csSend(e) {
             if (!res.success) { alert(res.message || 'Gagal mengirim.'); return; }
             ta.value = '';
             csLoadMessages(false);
-            csRenderAiState(false);
+            csRenderAiState(res.ai_enabled ?? false, res);
             csLoadConversations();
         }).catch(()=>alert('Gagal mengirim.'));
 }
 
+// Set AI eksplisit (on=true: serahkan ke AI/MyAssistant, false: ambil alih).
+function csSetAi(on) {
+    if (!csActiveId) return;
+    const fd = new FormData(); fd.append('on', on ? '1' : '0');
+    fetch(`{{ url('cs-online/conversation') }}/${csActiveId}/toggle-ai`, { method:'POST', headers: csHeaders(), body: fd })
+        .then(r => r.json()).then(res => {
+            if (res.success === false) { alert(res.message || 'Gagal mengubah mode.'); return; }
+            csRenderAiState(res.ai_enabled, res); csLoadConversations();
+        }).catch(()=>alert('Gagal mengubah mode.'));
+}
+
 function csToggleAi() {
     if (!csActiveId) return;
-    fetch(`{{ url('cs-online/conversation') }}/${csActiveId}/toggle-ai`, { method:'POST', headers: csHeaders() })
-        .then(r => r.json()).then(res => { csRenderAiState(res.ai_enabled); csLoadConversations(); });
+    csSetAi(!csActiveAi);
 }
 
 function csResolve() {
@@ -359,6 +470,11 @@ document.getElementById('cs-reply-text').addEventListener('keydown', e => {
 
 csLoadConversations();
 csConvTimer = setInterval(csLoadConversations, 5000);
+
+// Buka langsung percakapan dari link notifikasi (?conversation=ID).
+@php $csOpenId = request()->query('conversation'); $csOpenId = is_scalar($csOpenId) ? (int) $csOpenId : 0; @endphp
+const CS_OPEN_ID = {{ $csOpenId }};
+if (CS_OPEN_ID > 0) csOpen(CS_OPEN_ID);
 </script>
 @endpush
 @endsection

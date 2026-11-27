@@ -25,6 +25,7 @@ import id.pgt.pelanggan.PelangganApp
 import id.pgt.pelanggan.R
 import id.pgt.pelanggan.data.AppJson
 import id.pgt.pelanggan.data.FlexLong
+import id.pgt.pelanggan.ui.chat.ChatPresence
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.SerialName
@@ -195,11 +196,16 @@ class NotificationPoller(context: Context, params: WorkerParameters) : Coroutine
                 prefs.setLastId(account, res.latestId)
                 return
             }
-            val items = res.data.filter { it.id > last }.sortedBy { it.id }
-            prefs.setLastId(account, maxOf(last, res.latestId, items.maxOfOrNull { it.id } ?: 0))
+            val all = res.data.filter { it.id > last }.sortedBy { it.id }
+            prefs.setLastId(account, maxOf(last, res.latestId, all.maxOfOrNull { it.id } ?: 0))
+            // Layar Chat CS sedang terbuka → balasan chat sudah terlihat di layar, jangan munculkan notifikasi.
+            val items = if (ChatPresence.visible) all.filterNot { isChat(it) } else all
             if (!res.enabled || items.isEmpty() || !canPost(context)) return
             show(context, account, items)
         }
+
+        private fun isChat(item: FeedItem): Boolean =
+            item.target?.screen == "chat" || item.type.orEmpty().startsWith("chat")
 
         @SuppressLint("MissingPermission") // dicek di canPost()
         private fun show(context: Context, account: String, items: List<FeedItem>) {

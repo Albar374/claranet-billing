@@ -33,6 +33,8 @@ use Illuminate\Support\Str;
 final class Wallet
 {
     public const TOPUP_PREFIX = 'TOPUP-';
+    /** Awalan catatan mutasi yang dibayar oleh auto-bayar (dipakai ringkasan admin "Bayar Otomatis"). */
+    public const AUTO_NOTE_PREFIX = 'Bayar otomatis';
 
     private static ?array $saldoEnum = [];
 
@@ -263,6 +265,7 @@ final class Wallet
                     try {
                         $p = self::payInvoice($inv);
                         if ($p) {
+                            self::markAutoPaid($p, $inv);
                             $balance -= $need;
                             $stats['paid']++; $stats['amount'] += $need;
                             $row['result'] = 'dibayar ' . $p->payment_number;
@@ -282,6 +285,25 @@ final class Wallet
         }
         DB::setDefaultConnection($original);
         return $stats;
+    }
+
+    /** Tandai mutasi saldo hasil auto-bayar (catatan "Bayar otomatis tagihan …"). Tidak pernah melempar. */
+    private static function markAutoPaid(Payment $payment, Invoice $invoice): void
+    {
+        try {
+            $ref = (string) ($payment->gateway_transaction_id ?? '');
+            if (!str_starts_with($ref, 'WALLET-')) return;
+            $conn = $invoice->getConnectionName() ?: DB::getDefaultConnection();
+            WalletTransaction::on($conn)->whereKey((int) substr($ref, 7))
+                ->update(['note' => self::AUTO_NOTE_PREFIX . ' tagihan ' . $invoice->invoice_number]);
+        } catch (\Throwable) {
+        }
+    }
+
+    /** Ringkasan bayar otomatis pelanggan (lihat Autopay::summary). */
+    public static function autopaySummary(Customer $customer): array
+    {
+        return Autopay::summary($customer);
     }
 
     // ── Top up via payment gateway (DOKU Checkout) ───────────────────────────

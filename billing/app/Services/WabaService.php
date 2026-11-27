@@ -135,8 +135,11 @@ class WabaService
 
     public function findOrCreateConversation(WhatsappContact $contact): WhatsappConversation
     {
+        // Percakapan WA saja — percakapan chat aplikasi (channel 'app', AppChat) bisa berbagi kontak.
+        $key = ['contact_id' => $contact->id];
+        if (\App\Support\Features\AppChat::ready()) $key['channel'] = 'wa';
         return WhatsappConversation::firstOrCreate(
-            ['contact_id' => $contact->id],
+            $key,
             ['status' => 'open', 'unread_count' => 0]
         );
     }

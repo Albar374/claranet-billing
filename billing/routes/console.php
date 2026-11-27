@@ -556,3 +556,15 @@ Schedule::command('report:owner --send')
     ->name('owner-report')
     ->when(fn () => (string) setting('owner_report_enabled', '0') === '1')
     ->withoutOverlapping();
+/* BAYAR OTOMATIS: pengingat saldo kurang H-N sebelum jatuh tempo (wallet_autopay_reminder_days, default "3,1")
+   pada jam wallet_autopay_reminder_time (default 09:00). Master wallet_autopay_reminder_enabled (default 1). */
+Schedule::command('wallet:autopay-reminder')
+    ->dailyAt($schedTime('wallet_autopay_reminder_time', '09:00'))
+    ->timezone('Asia/Jakarta')
+    ->name('wallet-autopay-reminder')
+    ->when(fn () => (string) setting('wallet_autopay_reminder_enabled', '1') === '1' && (bool) setting('wallet_enabled', '1'))
+    ->withoutOverlapping();
+/* MODE AMAN BROADCAST WA: kirim antrian broadcast massal (jeda acak, gate balasan per batch, kuota harian) —
+   tiap menit, satu putaran < 50 detik. Didaftarkan PALING AKHIR agar jeda (sleep) di dalamnya tidak
+   menunda jadwal lain pada menit yang sama. */
+Schedule::command('wa:broadcast-run')->everyMinute()->name('wa-broadcast-run')->withoutOverlapping(5);

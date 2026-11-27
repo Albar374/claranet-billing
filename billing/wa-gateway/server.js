@@ -426,6 +426,39 @@ app.post('/api/send-media', auth, async (req, res) => {
     }
 });
 
+// POST /api/contacts — simpan nomor sebagai kontak di akun WA pengirim (Mode Aman Broadcast).
+// Body: { session_id?, contacts:[{phone,name}] }. Best-effort: hanya bila versi Baileys
+// menyediakan sock.addOrEditContact (app-state "contact action"); bila tidak →
+// { success:true, saved:0, supported:false } (admin pakai unduhan .vcf sebagai cadangan).
+app.post('/api/contacts', auth, async (req, res) => {
+    const sessionId = req.body.session_id || req.body.sender;
+    const list = Array.isArray(req.body.contacts) ? req.body.contacts.slice(0, 200) : [];
+    const activeSess = pickSession(sessionId);
+    if (!activeSess) return res.status(503).json({ success: false, error: 'WhatsApp not connected' });
+    const sock = activeSess.sock;
+    if (!sock || typeof sock.addOrEditContact !== 'function') {
+        return res.json({ success: true, saved: 0, failed: 0, supported: false, session_id: activeSess.id });
+    }
+    let saved = 0, failed = 0;
+    for (const c of list) {
+        const phone = String(c?.phone || '').replace(/\D/g, '');
+        const name  = String(c?.name || '').trim() || phone;
+        if (!/^\d{7,15}$/.test(phone)) { failed++; continue; }
+        try {
+            await sock.addOrEditContact(toJid(phone), {
+                fullName : name,
+                firstName: name.split(' ')[0],
+                saveOnPrimaryAddressbook: true,
+            });
+            saved++;
+        } catch (e) {
+            failed++;
+            console.error(`[Contacts] gagal simpan ${phone}:`, e.message);
+        }
+    }
+    res.json({ success: true, saved, failed, supported: true, session_id: activeSess.id });
+});
+
 // GET /api/groups — daftar grup yang diikuti nomor sesi. Query: session_id? (fallback:
 // sesi pertama yang connected). Return: { success, session_id, groups:[{id,name,participants}] }
 app.get('/api/groups', auth, async (req, res) => {

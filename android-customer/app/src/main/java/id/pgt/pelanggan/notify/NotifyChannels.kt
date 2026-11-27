@@ -10,6 +10,7 @@ object NotifyChannels {
     const val OUTAGE = "outage"
     const val TICKET = "ticket"
     const val INFO = "info"
+    const val CHAT = "chat"
 
     fun ensure(context: Context) {
         val nm = NotificationManagerCompat.from(context)
@@ -23,6 +24,8 @@ object NotifyChannels {
                     "Perkembangan tiket pengaduan & survei"),
                 channel(INFO, "Info & Promo", NotificationManagerCompat.IMPORTANCE_DEFAULT,
                     "Pengumuman, promo, kontrak & perubahan paket"),
+                channel(CHAT, "Chat CS", NotificationManagerCompat.IMPORTANCE_HIGH,
+                    "Balasan MyAssistant & Customer Service di Chat CS"),
             )
         )
     }
@@ -35,6 +38,7 @@ object NotifyChannels {
         "invoice", "wallet", "boost" -> BILLING
         "outage" -> OUTAGE
         "ticket" -> TICKET
+        "chat" -> CHAT
         else -> INFO
     }
 }

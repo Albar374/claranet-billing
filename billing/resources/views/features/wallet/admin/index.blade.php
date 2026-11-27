@@ -45,6 +45,74 @@
         @endforeach
     </div>
 
+    {{-- Bayar Otomatis (auto-debit saldo) --}}
+    @if(!empty($autopay))
+    <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
+        <div class="px-5 py-3 border-b border-gray-100 flex items-center justify-between flex-wrap gap-2">
+            <h3 class="text-sm font-semibold text-gray-700"><i class="fas fa-rotate text-purple-500 mr-1"></i> Bayar Otomatis</h3>
+            <a href="{{ route('saldo.laporan') }}#pengaturan" class="text-xs text-blue-600 hover:underline"><i class="fas fa-gear mr-1"></i>Pengaturan pengingat</a>
+        </div>
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 p-5">
+            <div class="rounded-xl bg-purple-50 px-4 py-3">
+                <p class="text-xs text-gray-500">Pelanggan auto-bayar aktif</p>
+                <p class="text-lg font-bold text-purple-700">{{ number_format($autopay['active']) }}</p>
+            </div>
+            <div class="rounded-xl bg-green-50 px-4 py-3">
+                <p class="text-xs text-gray-500">Terbayar otomatis bulan ini</p>
+                <p class="text-lg font-bold text-green-700">{{ number_format($autopay['paid_count']) }} tagihan</p>
+                <p class="text-xs text-gray-500">Rp {{ number_format($autopay['paid_amount'], 0, ',', '.') }}</p>
+            </div>
+            <div class="rounded-xl bg-red-50 px-4 py-3">
+                <p class="text-xs text-gray-500">Gagal (saldo kurang, lewat jatuh tempo)</p>
+                <p class="text-lg font-bold text-red-600">{{ number_format($autopay['failed_count']) }} tagihan</p>
+                <p class="text-xs text-gray-500">Rp {{ number_format($autopay['failed_amount'], 0, ',', '.') }}</p>
+            </div>
+            <div class="rounded-xl bg-orange-50 px-4 py-3">
+                <p class="text-xs text-gray-500">Pelanggan saldo kurang</p>
+                <p class="text-lg font-bold text-orange-600">{{ number_format($autopay['low_count']) }}</p>
+                <p class="text-xs text-gray-500">Saldo &lt; total tagihan belum lunas</p>
+            </div>
+        </div>
+        @if(!empty($autopay['low']))
+        <div class="overflow-x-auto border-t border-gray-100">
+            <table class="w-full text-sm">
+                <thead class="bg-gray-50 text-xs uppercase text-gray-500">
+                    <tr>
+                        <th class="px-5 py-2 text-left">Pelanggan saldo kurang</th>
+                        <th class="px-5 py-2 text-left">Jatuh tempo</th>
+                        <th class="px-5 py-2 text-right">Tagihan</th>
+                        <th class="px-5 py-2 text-right">Saldo</th>
+                        <th class="px-5 py-2 text-right">Kurang</th>
+                        <th class="px-5 py-2"></th>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100">
+                    @foreach($autopay['low'] as $row)
+                    <tr class="hover:bg-gray-50">
+                        <td class="px-5 py-2">
+                            <p class="font-medium text-gray-800">{{ $row['name'] }}</p>
+                            <p class="text-xs text-gray-400">{{ $row['code'] }}</p>
+                        </td>
+                        <td class="px-5 py-2 text-gray-600">{{ $row['next_due'] ?? '-' }}</td>
+                        <td class="px-5 py-2 text-right text-gray-700">Rp {{ number_format($row['due_total'], 0, ',', '.') }}</td>
+                        <td class="px-5 py-2 text-right text-gray-700">Rp {{ number_format($row['balance'], 0, ',', '.') }}</td>
+                        <td class="px-5 py-2 text-right font-bold text-red-600">Rp {{ number_format($row['shortfall'], 0, ',', '.') }}</td>
+                        <td class="px-5 py-2 text-right">
+                            <a href="{{ route('saldo.show', $row['customer_id']) }}" class="inline-flex items-center gap-1 px-3 py-1.5 bg-blue-50 text-blue-600 text-xs font-medium rounded-lg hover:bg-blue-100">
+                                <i class="fas fa-eye"></i> Detail
+                            </a>
+                        </td>
+                    </tr>
+                    @endforeach
+                </tbody>
+            </table>
+        </div>
+        @else
+        <p class="px-5 pb-4 text-xs text-gray-400">Semua pelanggan auto-bayar punya saldo cukup untuk tagihan belum lunas.</p>
+        @endif
+    </div>
+    @endif
+
     <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
         <form method="GET" class="flex flex-wrap gap-3">
             <div class="flex-1 min-w-[200px]">

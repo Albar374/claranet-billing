@@ -47,7 +47,7 @@ android {
             resValue("string", "app_name", "ClaraNET")
             buildConfigField("String", "APP_NAME", "\"ClaraNET\"")
             buildConfigField("String", "BRAND", "\"clara\"")
-            buildConfigField("String", "DEFAULT_SERVER", "\"https://billing.103-67-88-250.sslip.io\"")
+            buildConfigField("String", "DEFAULT_SERVER", "\"https://billing.103-67-88-125.sslip.io\"")
             buildConfigField("String", "APK_FILE", "\"ClaraNET.apk\"")
         }
     }

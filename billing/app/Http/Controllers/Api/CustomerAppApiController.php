@@ -659,6 +659,9 @@ class CustomerAppApiController extends Controller
             'online_payment' => $doku,
             // Feed notifikasi (GET /api/pelanggan/notifikasi/feed) — polling tiap notif_poll_minutes.
             'notifications'  => $this->flag(fn () => CustomerNotifier::enabled()) && $this->hasTable($conn, 'customer_notifications'),
+            // Chat CS di aplikasi (GET/POST /api/pelanggan/chat) & bayar otomatis dari saldo.
+            'chat'           => $this->flag(fn () => \App\Support\Features\AppChat::enabled()),
+            'autopay'        => $wallet && $this->flag(fn () => Wallet::enabled()),
         ];
 
         $gateways = $doku ? [[

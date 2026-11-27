@@ -15,14 +15,17 @@ import (
 const chatCols = `id, device_id, jid, name, is_group, ai_mode, takeover_until, takeover_by, unread, pinned, archived, last_preview, last_message_at, created_at,
 	(SELECT cl.name FROM customer_links cl WHERE cl.chat_jid = chats.jid OR (chats.jid LIKE '%@s.whatsapp.net' AND cl.phone = substr(chats.jid, 1, instr(chats.jid, '@') - 1)) LIMIT 1),
 	(SELECT cl.customer_id FROM customer_links cl WHERE cl.chat_jid = chats.jid OR (chats.jid LIKE '%@s.whatsapp.net' AND cl.phone = substr(chats.jid, 1, instr(chats.jid, '@') - 1)) LIMIT 1),
-	(SELECT cl.expires_at FROM customer_links cl WHERE cl.chat_jid = chats.jid OR (chats.jid LIKE '%@s.whatsapp.net' AND cl.phone = substr(chats.jid, 1, instr(chats.jid, '@') - 1)) LIMIT 1)`
+	(SELECT cl.expires_at FROM customer_links cl WHERE cl.chat_jid = chats.jid OR (chats.jid LIKE '%@s.whatsapp.net' AND cl.phone = substr(chats.jid, 1, instr(chats.jid, '@') - 1)) LIMIT 1),
+	(SELECT ac.name FROM app_chats ac WHERE ac.chat_id = chats.id),
+	(SELECT CASE WHEN ac.customer_code <> '' THEN ac.customer_code ELSE CAST(ac.customer_id AS TEXT) END FROM app_chats ac WHERE ac.chat_id = chats.id)`
 
 func scanChat(s interface{ Scan(...any) error }) (*Chat, error) {
 	var c Chat
-	var takeover, lastMsg, created, custName, custID, custExp sql.NullString
+	var takeover, lastMsg, created, custName, custID, custExp, appName, appCode sql.NullString
 	var isGroup, pinned, archived int
 	if err := s.Scan(&c.ID, &c.DeviceID, &c.JID, &c.Name, &isGroup, &c.AIMode, &takeover, &c.TakeoverBy,
-		&c.Unread, &pinned, &archived, &c.LastPreview, &lastMsg, &created, &custName, &custID, &custExp); err != nil {
+		&c.Unread, &pinned, &archived, &c.LastPreview, &lastMsg, &created, &custName, &custID, &custExp,
+		&appName, &appCode); err != nil {
 		return nil, err
 	}
 	// A verification that has run out no longer names the person; a link
@@ -30,6 +33,16 @@ func scanChat(s interface{ Scan(...any) error }) (*Chat, error) {
 	if exp := scanTime(custExp); exp == nil || exp.After(time.Now()) {
 		c.CustomerName = strings.TrimSpace(custName.String)
 		c.CustomerID = strings.TrimSpace(custID.String)
+	}
+	// An app-channel chat is a signed-in customer by definition: the identity
+	// billing sent with the message names them, no WhatsApp link needed.
+	c.Channel = ChannelWA
+	if IsAppDevice(c.DeviceID) {
+		c.Channel = ChannelApp
+		if c.CustomerName == "" {
+			c.CustomerName = strings.TrimSpace(appName.String)
+			c.CustomerID = strings.TrimSpace(appCode.String)
+		}
 	}
 	c.IsGroup = isGroup == 1
 	c.Pinned = pinned == 1

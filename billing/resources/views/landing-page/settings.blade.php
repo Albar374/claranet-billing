@@ -25,6 +25,13 @@
             </h2>
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div class="md:col-span-2">
+                    <label class="block text-xs font-medium text-gray-600 mb-1">Tema Warna (Landing Page &amp; Portal Pelanggan)</label>
+                    <select name="lp_theme_color" class="w-full px-3 py-2 text-sm border border-gray-200 rounded-lg focus:outline-none focus:ring-2 focus:ring-blue-500">
+                        <option value="ungu" @selected(setting('lp_theme_color', 'ungu') === 'ungu')>Ungu</option>
+                        <option value="biru" @selected(setting('lp_theme_color', 'ungu') === 'biru')>Biru</option>
+                    </select>
+                </div>
+                <div class="md:col-span-2">
                     <label class="block text-xs font-medium text-gray-600 mb-1">Badge / Label Kecil</label>
                     <input type="text" name="lp_hero_badge" value="{{ setting('lp_hero_badge') }}"
                            placeholder="Contoh: Layanan Internet Terpercaya"

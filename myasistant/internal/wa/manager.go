@@ -31,6 +31,11 @@ import (
 // ErrNotConnected is returned by every operation that needs a live socket.
 var ErrNotConnected = errors.New("perangkat belum terhubung")
 
+// ErrAppChannel is returned when a WhatsApp-only operation (pairing, media,
+// location, forwarding, editing, groups) is asked of the virtual "Aplikasi
+// Pelanggan" device, which has no WhatsApp socket at all.
+var ErrAppChannel = errors.New("fitur ini khusus WhatsApp dan tidak tersedia untuk kanal Aplikasi Pelanggan")
+
 // dbTimeout bounds the short database writes done from event handlers.
 const dbTimeout = 15 * time.Second
 
@@ -276,6 +281,9 @@ func (m *Manager) AddDevice(ctx context.Context, name string) (*store.Device, er
 func (m *Manager) Connect(ctx context.Context, deviceID string) error {
 	if m.stopped.Load() {
 		return errors.New("manager sedang berhenti")
+	}
+	if store.IsAppDevice(deviceID) {
+		return ErrAppChannel
 	}
 	dev, err := m.db.DeviceByID(ctx, deviceID)
 	if err != nil {
@@ -659,6 +667,9 @@ func (m *Manager) client(deviceID string) *whatsmeow.Client {
 
 // liveClient returns a connected, logged in client or ErrNotConnected.
 func (m *Manager) liveClient(deviceID string) (*whatsmeow.Client, error) {
+	if store.IsAppDevice(deviceID) {
+		return nil, ErrAppChannel
+	}
 	cli := m.client(deviceID)
 	if cli == nil || !cli.IsConnected() || !cli.IsLoggedIn() {
 		return nil, fmt.Errorf("%s: %w", deviceID, ErrNotConnected)

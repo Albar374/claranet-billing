@@ -33,6 +33,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -42,6 +48,9 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.navigation.NavController
 import id.pgt.pelanggan.data.CoreApi
+import id.pgt.pelanggan.ui.account.AppConfigRepo
+import id.pgt.pelanggan.ui.chat.ChatCsButton
+import id.pgt.pelanggan.ui.nav.Routes
 import id.pgt.pelanggan.ui.common.AppScaffold
 import id.pgt.pelanggan.ui.common.RefreshBox
 import id.pgt.pelanggan.ui.common.ResultView
@@ -58,6 +67,10 @@ private val WhatsAppGreen = Color(0xFF25D366)
 fun ContactScreen(nav: NavController) {
     val loader = rememberLoader { CoreApi.contact() }
     val context = LocalContext.current
+    var chatOn by remember { mutableStateOf(AppConfigRepo.peek()?.features?.chat == true) }
+    LaunchedEffect(Unit) {
+        chatOn = runCatching { AppConfigRepo.get() }.getOrNull()?.features?.chat == true
+    }
     AppScaffold("Hubungi Kami", nav) { pad ->
         ResultView(loader.result, retry = { loader.reload() }, modifier = Modifier.padding(pad).fillMaxSize()) { c ->
             RefreshBox(loader.refreshing, { loader.reload(silent = true) }, Modifier.padding(pad).fillMaxSize()) {
@@ -69,6 +82,13 @@ fun ContactScreen(nav: NavController) {
                         Text(it, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.SemiBold)
                         Text("Kami siap membantu Anda.", style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                    if (chatOn) SectionCard {
+                        Text("Chat langsung di aplikasi", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                        Text("Dijawab cepat oleh asisten otomatis, bisa diteruskan ke CS kapan saja.",
+                            style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Spacer(Modifier.height(12.dp))
+                        ChatCsButton(onClick = { nav.navigate(Routes.CHAT) }, modifier = Modifier.fillMaxWidth())
                     }
                     ContactCard(
                         icon = Icons.Outlined.SupportAgent, title = c.csName ?: "Customer Service",

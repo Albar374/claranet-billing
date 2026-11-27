@@ -129,6 +129,45 @@ data class TopupResponse(
 @Serializable
 data class WalletPayResponse(val success: Boolean = true, val message: String? = null, val paid: Boolean = false, val balance: Money = 0.0)
 
+// ── Bayar otomatis (GET/POST saldo/auto-bayar) ──────────────────────────────
+/** Tagihan berikut; [number]/[id] null bila masih estimasi (belum terbit). */
+@Serializable
+data class AutoPayNextInvoice(
+    val id: Long? = null,
+    val number: String? = null,
+    val amount: Money = 0.0,
+    @SerialName("due_date") val dueDate: String? = null,
+)
+
+@Serializable
+data class AutoPayHistory(
+    @SerialName("invoice_number") val invoiceNumber: String? = null,
+    val amount: Money = 0.0,
+    @SerialName("paid_at") val paidAt: String? = null,
+)
+
+/** GET saldo/auto-bayar. [enabled] = fitur aktif di server; [autoPay] = pilihan pelanggan. */
+@Serializable
+data class AutoPayInfo(
+    val success: Boolean = true,
+    val enabled: Boolean = false,
+    @SerialName("auto_pay") val autoPay: Boolean = false,
+    val balance: Money = 0.0,
+    @SerialName("next_invoice") val nextInvoice: AutoPayNextInvoice? = null,
+    /** Kekurangan saldo untuk tagihan berikut; 0 = cukup. */
+    val shortfall: Money = 0.0,
+    @SerialName("pay_day_info") val payDayInfo: String? = null,
+    val history: List<AutoPayHistory> = emptyList(),
+)
+
+/** POST saldo/auto-bayar. `summary` diabaikan — layar memuat ulang GET setelah berhasil. */
+@Serializable
+data class AutoPayToggleResponse(
+    val success: Boolean = true,
+    val message: String? = null,
+    @SerialName("auto_pay") val autoPay: Boolean = false,
+)
+
 // ── App config (bagian yang dipakai layar tagihan) ──────────────────────────
 @Serializable
 data class BillingFeatures(

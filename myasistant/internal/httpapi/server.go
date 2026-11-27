@@ -26,6 +26,7 @@ import (
 	"github.com/go-chi/chi/v5"
 
 	"github.com/ragil/myasistant/internal/ai"
+	"github.com/ragil/myasistant/internal/appchat"
 	"github.com/ragil/myasistant/internal/billing"
 	"github.com/ragil/myasistant/internal/bot"
 	"github.com/ragil/myasistant/internal/config"
@@ -82,6 +83,10 @@ type Deps struct {
 	Log       *slog.Logger
 	Web       fs.FS // the embedded web/ directory: templates/… and static/…
 
+	// App is the "Aplikasi Pelanggan" channel. Optional: without it
+	// /api/v1/inbound answers 503.
+	App *appchat.Channel
+
 	// Version is shown in the page footer. It is optional and defaults to "dev".
 	Version string
 }
@@ -100,6 +105,7 @@ type Server struct {
 	billingTools atomic.Int64
 	billingNames atomic.Value // []string
 	scheduler    *scheduler.Scheduler
+	app          *appchat.Channel
 	hub          *realtime.Hub
 	log          *slog.Logger
 	web          fs.FS
@@ -156,6 +162,7 @@ func New(d Deps) (*Server, error) {
 		ai:        d.AI,
 		billing:   d.Billing,
 		scheduler: d.Scheduler,
+		app:       d.App,
 		hub:       d.Hub,
 		log:       log,
 		web:       d.Web,

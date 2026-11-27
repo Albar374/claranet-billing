@@ -71,6 +71,15 @@ class AppServiceProvider extends ServiceProvider
                 : 'ip:' . $request->ip();
             return \Illuminate\Cache\RateLimiting\Limit::perMinute(30)->by('pelanggan-app-read|' . $who);
         });
+        // Chat CS aplikasi pelanggan: kirim (POST) 20/menit, polling (GET, tiap 4 dtk) 60/menit — per pelanggan.
+        \Illuminate\Support\Facades\RateLimiter::for('pelanggan-chat', function (\Illuminate\Http\Request $request) {
+            $u = $request->user();
+            $who = $u instanceof \Illuminate\Database\Eloquent\Model
+                ? ($u->getConnectionName() ?? 'default') . ':' . $u->getKey()
+                : 'ip:' . $request->ip();
+            $read = $request->isMethod('GET');
+            return \Illuminate\Cache\RateLimiting\Limit::perMinute($read ? 60 : 20)->by('pelanggan-chat|' . ($read ? 'r' : 'w') . '|' . $who);
+        });
 
         // Gerbang integrasi mesin (MyAsistant) — dipasang SEBELUM EnsureServiceKey.
         // Kunci valid → satu kuota untuk seluruh bot (per kunci, bukan per IP).

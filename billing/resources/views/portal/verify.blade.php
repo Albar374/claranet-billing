@@ -10,8 +10,9 @@
     <style>
         .otp-input { letter-spacing: .35em; font-size: 1.5rem; font-weight: 700; text-align: center; }
     </style>
+    @include('portal._theme')
 </head>
-<body class="min-h-screen bg-purple-600 flex items-center justify-center p-4 font-sans" style="background:linear-gradient(135deg,#7c3aed 0%,#6d28d9 50%,#5b21b6 100%);">
+<body class="min-h-screen bg-purple-600 flex items-center justify-center p-4 font-sans" style="background:linear-gradient(135deg,var(--pt-g2) 0%,var(--pt-g3) 50%,var(--pt-g4) 100%);">
 @php $company = setting('company_name', 'ISP Billing'); $logo = brand_logo_path(); @endphp
 
 <div class="w-full max-w-md">

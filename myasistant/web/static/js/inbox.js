@@ -598,6 +598,7 @@
 
     var tags = el("div.chat-item-tags");
     if (c.pinned) tags.appendChild(el("span.badge.badge-outline", { html: W.icon("pin") + "<span>Disematkan</span>" }));
+    if (c.channel === "app") tags.appendChild(el("span.badge.badge-outline", { text: "Aplikasi", title: "Chat dari aplikasi pelanggan (lewat billing)" }));
     if (c.ai_mode === "manual") tags.appendChild(el("span.badge.badge-warning", { text: "Manual" }));
     else if (c.ai_mode === "off") tags.appendChild(el("span.badge", { text: "AI mati" }));
     else tags.appendChild(el("span.badge.badge-violet", { html: W.icon("sparkles") + "<span>AI</span>" }));
@@ -873,7 +874,7 @@
       : (alias ? "WhatsApp: " + alias : (c.jid || ""));
     var kind = qs("[data-conv-kind]");
     kind.hidden = false;
-    kind.textContent = c.is_group ? "Grup" : "Pribadi";
+    kind.textContent = c.channel === "app" ? "Aplikasi" : (c.is_group ? "Grup" : "Pribadi");
     kind.className = "badge " + (c.is_group ? "badge-violet" : "badge-outline");
     // A chat handed to a supervisor is one the bot has stopped answering. The
     // reason already appears in the composer note and the info pane; the badge
@@ -911,7 +912,7 @@
       list.appendChild(row("Status", "Belum terdaftar sebagai pelanggan"));
     }
     list.appendChild(row("JID", c.jid || "—"));
-    list.appendChild(row("Jenis", c.is_group ? "Grup" : "Pribadi"));
+    list.appendChild(row("Jenis", c.channel === "app" ? "Aplikasi pelanggan" : (c.is_group ? "Grup" : "Pribadi")));
     list.appendChild(row("Perangkat", (S.device && S.device.name) || c.device_id || "—"));
     list.appendChild(row("Mode AI", MODE_LABEL[c.ai_mode] || "—"));
     list.appendChild(row("Belum dibaca", W.fmtNum(c.unread || 0)));

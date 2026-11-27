@@ -20,12 +20,12 @@
     <link href="https://fonts.googleapis.com/css2?family=Public+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
     @stack('head')
     <style>
-        :root { --brand:#8b3dff; --brand-dark:#7c3aed; --brand-light:#f3eeff; }
+        :root { --brand:var(--pt-brand); --brand-dark:var(--pt-brand-dark); --brand-light:var(--pt-brand-light); }
         *, body { font-family:'Public Sans', sans-serif; }
-        body { background:#f1f0f7; color:#475569; }
-        .hero-grad { background:linear-gradient(135deg,#2e1065 0%,#5b21b6 40%,#8b3dff 100%); }
+        body { background:var(--pt-page); color:#475569; }
+        .hero-grad { background:linear-gradient(135deg,var(--pt-deep) 0%,var(--pt-mid) 40%,var(--pt-brand) 100%); }
         .su-input { width:100%; padding:.65rem .9rem; border:1px solid #e2e8f0; border-radius:.75rem; font-size:.9rem; background:#fff; transition:border-color .15s, box-shadow .15s; }
-        .su-input:focus { outline:none; border-color:var(--brand); box-shadow:0 0 0 3px rgba(139,61,255,.15); }
+        .su-input:focus { outline:none; border-color:var(--brand); box-shadow:0 0 0 3px rgba(var(--pt-brand-rgb),.15); }
         .su-label { display:block; font-size:.78rem; font-weight:600; color:#475569; margin-bottom:.35rem; }
         .su-btn { display:inline-flex; align-items:center; justify-content:center; gap:.5rem; font-weight:600; padding:.75rem 1.25rem; border-radius:.75rem; font-size:.9rem; transition:all .15s; cursor:pointer; border:1px solid transparent; }
         .su-btn-primary { background:var(--brand); color:#fff; }
@@ -37,6 +37,7 @@
         .su-btn-ghost:hover { background:#e2e8f0; }
         [x-cloak] { display:none !important; }
     </style>
+    @include('portal._theme')
 </head>
 <body class="antialiased min-h-screen">
 @php

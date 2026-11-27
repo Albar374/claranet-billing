@@ -1523,6 +1523,12 @@ func NormalizePhone(s string) string {
 	if i := strings.IndexByte(s, '@'); i >= 0 && strings.EqualFold(s[i+1:], "lid") {
 		return ""
 	}
+	// An "@app" address is a customer-app chat (see store.AppJID): its digits
+	// are a company and a customer id, never a telephone number. The real
+	// number travels separately and is looked up by the app channel.
+	if i := strings.IndexByte(s, '@'); i >= 0 && strings.EqualFold(s[i+1:], "app") {
+		return ""
+	}
 	if i := strings.IndexAny(s, "@:"); i >= 0 {
 		s = s[:i]
 	}

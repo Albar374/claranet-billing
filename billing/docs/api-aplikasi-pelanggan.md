@@ -356,6 +356,8 @@ Panggil setelah login / saat aplikasi dibuka untuk menampilkan atau menyembunyik
 | `device_remote` | Perangkat (§5) | pelanggan punya `genieacs_device_id` |
 | `online_payment` | Tombol bayar online (§3) | DOKU aktif & terkonfigurasi |
 | `notifications` | Notifikasi HP via polling feed (§14) | `customer_notif_enabled` (default 1) |
+| `chat` | Chat CS di aplikasi (§15) | `cs_app_chat_enabled` (default 1) — baru 1.0.54 |
+| `autopay` | Kartu Bayar Otomatis di Saldo (§16) | `wallet_enabled` + tabel saldo — baru 1.0.54 |
 
 Kunci tambahan: `notif_poll_minutes` (int, ≥ 15) — interval polling feed notifikasi (§14).
 
@@ -400,6 +402,7 @@ Throttle: limiter `pelanggan-app-read` (30/menit per pelanggan).
 | `upgrade` | Ubah paket & cuti (§6) | id pengajuan ubah paket / cuti (info) |
 | `announcement` | Pengumuman / promo | null |
 | `notifications` | Daftar notifikasi (§2) | null |
+| `chat` | Chat CS (§15) | null — baru 1.0.54 |
 
 | `type` | Kapan | `target.screen` |
 |---|---|---|
@@ -416,6 +419,8 @@ Throttle: limiter `pelanggan-app-read` (30/menit per pelanggan).
 | `wallet_payment` | Tagihan dibayar dari saldo | `invoice` |
 | `wallet` | Mutasi saldo oleh admin (mis. top up kasir) | `wallet` |
 | `contract_sent` | Kontrak dikirim / dikirim ulang untuk ditandatangani | `contract` |
+| `chat_reply` | Balasan asisten/CS di Chat CS (§15) — baru 1.0.54 | `chat` |
+| `autopay_low_balance` | Pengingat: bayar otomatis aktif tetapi saldo kurang untuk tagihan berikut (§16) — baru 1.0.54 | `wallet` |
 | tipe lain (mis. `survey`) | — | diturunkan dari tipe, default `notifications` |
 
 Notifikasi lama (sebelum 1.0.53) tidak punya kolom target → diturunkan dari `type`/`url`.
@@ -428,3 +433,77 @@ Notifikasi lama (sebelum 1.0.53) tidak punya kolom target → diturunkan dari `t
 Pemetaan insiden → pelanggan memakai snapshot `incident_customers` (dihitung dari area zona/POP/OLT/ODC/ODP
 atau seluruh jaringan saat insiden dibuat/diubah/dibuka lagi). Pelanggan yang ditambahkan ke area setelah snapshot
 tidak mendapat notifikasi sampai snapshot dihitung ulang (insiden diedit / dibuka lagi), tetapi tetap melihat insiden di `GET /gangguan`.
+
+---
+
+## 15. Chat CS (token) — baru 1.0.54
+
+Chat pelanggan ↔ CS langsung dari aplikasi. Pesan disimpan di CS Online billing (tabel `whatsapp_conversations`
+dengan `channel = 'app'`, `whatsapp_messages`), jadi CS membalas dari menu **CS Online** yang sama dengan WhatsApp.
+Jawaban otomatis dibuat oleh **MyAssistant** (relay, lihat `docs/chat-aplikasi-myassistant.md`) atau AI billing,
+sesuai setting `cs_app_ai_engine`. Tampilkan menu hanya bila `GET /app-config` → `features.chat = true`.
+
+### GET /chat?after_id=N
+```json
+{ "success": true, "enabled": true, "poll_seconds": 4,
+  "conversation": { "id": 12, "status": "open", "mode": "ai", "assistant_name": "MyAssistant", "agent_name": null },
+  "unread": 0, "latest_id": 120,
+  "messages": [
+    { "id": 118, "from": "me", "sender_name": "Ahmad", "text": "Internet saya lambat", "created_at": "2026-11-24T09:00:00+07:00" },
+    { "id": 119, "from": "ai", "sender_name": "MyAssistant", "text": "Baik, saya cek dulu ya...", "created_at": "..." } ] }
+```
+- **Tanpa `after_id`** → 50 pesan terakhir (urut id naik). Dengan `after_id` → hanya pesan `id > after_id`.
+  Polling tiap `poll_seconds` selama layar chat terbuka; simpan `latest_id` sebagai `after_id` berikutnya.
+- Memanggil endpoint ini **menandai balasan sebagai terbaca** (`unread` = balasan yang belum dibaca sebelum panggilan).
+- `conversation` `null`/`id:null` bila pelanggan belum pernah chat — tampilkan sapaan (`cs_app_greeting`) dan kolom ketik.
+- `from`: `me` (pelanggan) · `ai` (asisten) · `agent` (CS manusia, nama di `sender_name`) · `system` (info, mis. "Permintaan diteruskan ke CS…").
+- `mode`: `ai` = dijawab asisten · `waiting` = sudah minta CS, menunggu balasan · `agent` = CS manusia sudah membalas
+  (`agent_name` terisi). `status`: `open | closed` — pesan baru pada percakapan `closed` membukanya lagi.
+- Fitur mati (`cs_app_chat_enabled = 0`) → `{ "success": true, "enabled": false }` (sembunyikan menu).
+
+### POST /chat
+Body `{ "text": "..." }` (1–2000 karakter). Limiter bernama `pelanggan-chat` (20/menit per pelanggan).
+```json
+{ "success": true, "message": { "id": 121, "from": "me", "sender_name": "Ahmad", "text": "...", "created_at": "..." } }
+```
+Balasan asisten/CS **tidak** ada di respons ini — datang lewat polling `GET /chat`. 403 bila fitur mati, 422 teks kosong/terlalu panjang, 429 terlalu cepat.
+
+### POST /chat/cs
+Minta bicara dengan CS manusia. AI dimatikan untuk percakapan itu, server menambah pesan `system`
+"Permintaan diteruskan ke CS…" dan memberi notifikasi ke CS. Respons `{ "success": true, "conversation": { ...seperti di atas, "mode": "waiting" } }`.
+CS juga bisa mengambil alih tanpa diminta; asisten sendiri dapat meneruskan ke CS (handoff) bila tidak bisa menjawab.
+
+### Notifikasi
+Balasan asisten/CS saat aplikasi tidak sedang di layar chat dikirim ke feed (§14) dengan `type: "chat_reply"`,
+`target: { "screen": "chat", "id": null }` → ketuk membuka layar Chat CS.
+
+---
+
+## 16. Bayar Otomatis (token) — baru 1.0.54
+
+Bayar otomatis = **potong saldo** (§8) untuk tagihan baru. Tidak ada auto-debit kartu/e-wallet (gateway tidak
+mendukung tokenisasi); kartu, e-wallet, QRIS dan VA dipakai untuk **isi saldo** lewat `POST /saldo/topup` (DOKU Checkout).
+Saldo dipotong saat tagihan terbit (bila `wallet_autopay_on_issue` aktif) dan oleh job harian `wallet:autopay` pukul 07.00.
+Tampilkan kartu bila `features.autopay = true` dan endpoint di bawah tidak 404 (server lama).
+
+### GET /saldo/auto-bayar
+```json
+{ "success": true, "enabled": true, "auto_pay": true, "balance": 50000,
+  "next_invoice": { "id": 4512, "number": "INV-2612-0001", "amount": 166500, "due_date": "2026-12-10" },
+  "shortfall": 116500,
+  "pay_day_info": "Saldo dipotong otomatis saat tagihan terbit dan setiap pagi pukul 07.00",
+  "history": [ { "invoice_number": "INV-2611-0001", "amount": 166500, "paid_at": "2026-11-01T07:00:12+07:00" } ] }
+```
+- `enabled` = fitur saldo aktif di server (`false` → sembunyikan kartu); `auto_pay` = pilihan pelanggan (kolom `customer_wallets.auto_pay`).
+- `next_invoice` = tagihan belum lunas tertua, atau **estimasi** tagihan periode berikut (`id`/`number` boleh `null`); `null` bila tidak ada.
+- `shortfall` = kekurangan saldo untuk `next_invoice` (0 = cukup). Aplikasi menawarkan "Isi Saldo" dengan nominal ini (dibulatkan & dibatasi `topup.min`–`max`).
+- `history` = 5 pembayaran tagihan terakhir dari saldo.
+
+### POST /saldo/auto-bayar
+Body `{ "enabled": true|false }` → `{ "success": true, "auto_pay": true, "summary": { ...bentuk sama dengan GET } }`.
+Limiter `pelanggan-app-write`. Fitur mati → 404 `{success:false, enabled:false}`. Setelah berhasil, aplikasi memuat ulang
+`GET /saldo` dan `GET /saldo/auto-bayar` (saldo/tagihan bisa berubah bila server langsung memproses tagihan menunggak).
+
+### Notifikasi
+- `autopay_low_balance` — pengingat saldo kurang untuk tagihan berikut saat bayar otomatis aktif; `target: { "screen": "wallet", "id": null }`.
+- Pembayaran otomatis yang berhasil tetap `wallet_payment` (target `invoice`).

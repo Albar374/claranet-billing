@@ -44,7 +44,7 @@ func TestUpgradeFromPreviousBuild(t *testing.T) {
 	// pesan yang sama dengan kegagalan sesungguhnya yang hendak dicegahnya,
 	// jadi kegagalannya tidak pernah membingungkan.
 	for _, q := range []string{
-		`ALTER TABLE followups DROP COLUMN needs_visit`,
+		`DROP TABLE app_chats`,
 		`DELETE FROM schema_version WHERE version = (SELECT MAX(version) FROM schema_version)`,
 	} {
 		if _, err := db.ExecContext(ctx, q); err != nil {

@@ -35,6 +35,9 @@ class LandingPageController extends Controller
         foreach ($fields as $key) {
             Setting::set($key, $r->input($key, ''));
         }
+        if (in_array($r->input('lp_theme_color'), ['ungu', 'biru'], true)) {
+            Setting::set('lp_theme_color', $r->input('lp_theme_color'));
+        }
         if ($r->hasFile('lp_hero_image')) {
             $path = $this->storeUpload($r->file('lp_hero_image'), 'landing');
             Setting::set('lp_hero_image', $path);

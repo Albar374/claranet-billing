@@ -8,7 +8,7 @@
 @endphp
 
 {{-- Header profil --}}
-<div class="bg-purple-600 rounded-2xl p-5 text-white flex items-center gap-4" style="background:linear-gradient(90deg,#8b5cf6 0%,#7c3aed 100%);">
+<div class="bg-purple-600 rounded-2xl p-5 text-white flex items-center gap-4" style="background:linear-gradient(90deg,var(--pt-g1) 0%,var(--pt-g2) 100%);">
     <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center shrink-0">
         <i class="fas fa-user text-white text-3xl"></i>
     </div>

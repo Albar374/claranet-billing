@@ -57,6 +57,9 @@ class WaInboundController extends Controller
             return response()->json(['ok' => true, 'dedupe' => true]);
         }
 
+        // Mode Aman Broadcast: balasan penerima broadcast membuka gate batch berikutnya (tak pernah melempar).
+        \App\Support\Features\WaSafe\WaSafeBroadcast::markReply($from);
+
         $contact = WhatsappContact::firstOrCreate(
             ['wa_number' => $from],
             ['name' => $request->input('push_name') ?: null]
@@ -75,8 +78,11 @@ class WaInboundController extends Controller
 
         $inboundSession = trim((string) $request->input('session_id', ''));
 
+        // Percakapan WA saja — percakapan chat aplikasi (channel 'app', AppChat) bisa berbagi kontak.
+        $convKey = ['contact_id' => $contact->id];
+        if (\App\Support\Features\AppChat::ready()) $convKey['channel'] = 'wa';
         $conv = WhatsappConversation::firstOrCreate(
-            ['contact_id' => $contact->id],
+            $convKey,
             ['status' => 'open', 'session_id' => $inboundSession ?: null]
         );
         // Tandai/segarkan sesi gateway asal (dipakai CS Online untuk filter sesi miliknya).

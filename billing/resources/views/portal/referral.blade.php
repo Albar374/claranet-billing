@@ -13,7 +13,7 @@
 @else
 
 {{-- Header --}}
-<div class="rounded-2xl p-6 text-white" style="background:linear-gradient(90deg,#8b5cf6 0%,#6366f1 100%);">
+<div class="rounded-2xl p-6 text-white" style="background:linear-gradient(90deg,var(--pt-g1) 0%,var(--pt-alt) 100%);">
     <div class="flex items-center gap-4">
         <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center shrink-0">
             <i class="fas fa-gift text-white text-3xl"></i>

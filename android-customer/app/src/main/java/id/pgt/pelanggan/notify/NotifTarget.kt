@@ -10,7 +10,7 @@ import kotlinx.coroutines.flow.asStateFlow
 
 /**
  * Tujuan saat notifikasi sistem diketuk. [screen] = `target.screen` dari server:
- * invoice, ticket, wallet, boost, contract, outage, upgrade, announcement, notifications.
+ * invoice, ticket, wallet, boost, contract, outage, upgrade, announcement, chat, notifications.
  */
 data class NotifTarget(val screen: String, val id: Long?, val account: String?) {
 
@@ -50,6 +50,7 @@ data class NotifTarget(val screen: String, val id: Long?, val account: String?) 
                 t == "package_change" || t.startsWith("upgrade") -> "upgrade"
                 t.startsWith("contract") -> "contract"
                 t.startsWith("announcement") -> "announcement"
+                t.startsWith("chat") -> "chat"
                 else -> "notifications"
             }
         }
@@ -88,6 +89,7 @@ fun NavController.openNotifTarget(t: NotifTarget) {
         "outage" -> navigate(Routes.OUTAGE) { launchSingleTop = true }
         "upgrade" -> navigate(Routes.UPGRADE) { launchSingleTop = true }
         "announcement" -> navigate(Routes.ANNOUNCEMENTS) { launchSingleTop = true }
+        "chat" -> navigate(Routes.CHAT) { launchSingleTop = true }
         else -> navigate(Routes.NOTIFICATIONS) { launchSingleTop = true }
     }
 }

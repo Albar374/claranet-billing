@@ -52,7 +52,7 @@ class SendIncidentBroadcastJob implements ShouldQueue
         $incident = $update->incident;
 
         // Notifikasi portal (sekali per update — gunakan wa_state sebagai penanda selesai).
-        if (in_array($update->wa_state, ['running', 'done'], true)) return;
+        if (in_array($update->wa_state, ['running', 'done', 'safe_queue'], true)) return;
 
         try {
             $svc->portalNotify($incident, $update);
@@ -69,6 +69,10 @@ class SendIncidentBroadcastJob implements ShouldQueue
         $delay = max(0, (int) setting('incident_wa_delay_ms', 1500));
 
         $ids = DB::table('incident_customers')->where('incident_id', $incident->id)->pluck('customer_id');
+
+        // Mode Aman Broadcast (gateway default tidak resmi): masuk antrian wa:broadcast-run.
+        if ($this->queueSafe($svc, $incident, $update, $ids, $max)) return;
+
         $update->update(['wa_state' => 'running', 'wa_total' => 0, 'wa_sent' => 0, 'wa_failed' => 0]);
 
         $wa    = app(WhatsappService::class);
@@ -103,6 +107,42 @@ class SendIncidentBroadcastJob implements ShouldQueue
         } catch (\Throwable $e) {
             $update->update(['wa_state' => 'failed', 'wa_total' => $total, 'wa_sent' => $sent, 'wa_failed' => $fail]);
             Log::error("Insiden #{$incident->id}: broadcast WA gagal — " . $e->getMessage());
+        }
+    }
+
+    /**
+     * Mode Aman Broadcast: bila aktif & gateway default tidak resmi (dan saluran incident_broadcast
+     * tidak dimatikan), penerima dimasukkan ke antrian wa:broadcast-run. true = sudah diantrekan.
+     */
+    private function queueSafe(IncidentService $svc, $incident, IncidentUpdate $update, $ids, int $max): bool
+    {
+        try {
+            if (!\App\Support\Features\WaSafe\WaSafe::appliesTo()) return false;
+            $channel = \App\Models\NotificationChannel::where('notification_type', 'incident_broadcast')->first();
+            if ($channel && !$channel->is_active) return false;
+
+            $recipients = [];
+            $seen = [];
+            foreach ($ids->chunk(200) as $chunk) {
+                $customers = Customer::whereIn('id', $chunk->all())->whereNotNull('whatsapp')->where('whatsapp', '!=', '')
+                    ->get(['id', 'customer_id', 'name', 'whatsapp']);
+                foreach ($customers as $c) {
+                    $phone = $c->whatsapp_number;
+                    if ($phone === '' || isset($seen[$phone])) continue;
+                    if (count($recipients) >= $max) break 2;
+                    $seen[$phone] = true;
+                    $recipients[] = ['customer_id' => $c->id, 'phone' => $phone, 'name' => $c->name,
+                        'message' => $svc->waMessage($incident, $update, $c)];
+                }
+            }
+            $title = 'Insiden — ' . ($incident->title ?? ('#' . $incident->id));
+            $b = \App\Support\Features\WaSafe\WaSafeBroadcast::queue('incident', $title, (string) ($update->message ?? ''),
+                $recipients, null, 'incident_broadcast');
+            $update->update(['wa_state' => 'safe_queue', 'wa_total' => $b->total, 'wa_sent' => 0, 'wa_failed' => 0]);
+            return true;
+        } catch (\Throwable $e) {
+            Log::warning("Insiden #{$incident->id}: antrian Mode Aman gagal, kirim langsung — " . $e->getMessage());
+            return false;
         }
     }
 }

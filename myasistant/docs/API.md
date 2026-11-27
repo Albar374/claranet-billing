@@ -364,6 +364,8 @@ against `api_keys`, no session needed. Every call touches `last_used_at`.
 | POST | `/api/v1/send-location` | `{"device_id":"","to":"628…","lat":-6.2,"lon":106.8,"name":"","address":""}` | `{"id":1,"wa_message_id":"…","chat_jid":"…","status":"sent"}` |
 | GET | `/api/v1/chats` | `?device_id=&kind=` | `[chat]` |
 | GET | `/api/v1/messages` | `?jid=&device_id=&limit=` | `[message]` |
+| POST | `/api/v1/inbound` | `{"channel":"app","company":"a","conversation_id":12,"customer_id":95,"customer_code":"…","phone":"62812…","name":"…","text":"…","message_id":118}` | `202 {"accepted":true,"chat_id":34}` — chat aplikasi pelanggan dari billing, lihat FITUR-KANAL-APLIKASI.md |
+| POST | `/api/v1/inbound/mode` | `{"channel":"app","company":"a","conversation_id":12,"customer_id":95,"mode":"manual|auto"}` | `{"ok":true,"mode":"manual","chat_id":34,"applied":true}` |
 
 `to` accepts `08xx`, `62xx`, `+62xx`, `…@s.whatsapp.net` and `…@g.us`;
 `wa.Manager.ResolveJID` normalises it. When `device_id` is empty the key's bound

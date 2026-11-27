@@ -40,6 +40,7 @@ import id.pgt.pelanggan.ui.billing.InvoiceDetailScreen
 import id.pgt.pelanggan.ui.billing.InvoicesScreen
 import id.pgt.pelanggan.ui.billing.WalletScreen
 import id.pgt.pelanggan.ui.boost.BoostScreen
+import id.pgt.pelanggan.ui.chat.ChatScreen
 import id.pgt.pelanggan.ui.device.DeviceScreen
 import id.pgt.pelanggan.ui.home.HomeScreen
 import id.pgt.pelanggan.ui.info.AnnouncementsScreen
@@ -119,6 +120,7 @@ fun AppNav(nav: NavHostController = rememberNavController()) {
             composable(Routes.ANNOUNCEMENTS) { AnnouncementsScreen(nav) }
             composable(Routes.CONTACT) { ContactScreen(nav) }
             composable(Routes.OUTAGE) { OutageScreen(nav) }
+            composable(Routes.CHAT) { ChatScreen(nav) }
 
             // Layanan
             composable(Routes.BOOST) { BoostScreen(nav) }

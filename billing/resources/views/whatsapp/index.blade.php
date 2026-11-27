@@ -25,6 +25,9 @@
         </div>
     </div>
 
+    {{-- ═══ MODE AMAN BROADCAST ══════════════════════════════════════════════ --}}
+    @include('whatsapp.partials.safe-mode-card')
+
     {{-- ═══ PERANGKAT WA LOKAL ═══════════════════════════════════════════════ --}}
     <div class="bg-white rounded-2xl border border-gray-200 shadow-sm overflow-hidden" id="wa-devices-panel">
         <div class="flex items-center justify-between px-6 py-4 border-b border-gray-100">
@@ -734,6 +737,9 @@
                         </select>
                         <textarea name="message" rows="4" placeholder="Isi pesan broadcast..." required
                                   class="w-full px-4 py-2.5 border border-gray-300 rounded-xl text-sm focus:outline-none focus:ring-2 focus:ring-orange-500 resize-none"></textarea>
+                        @if(\App\Support\Features\WaSafe\WaSafe::enabled())
+                        <p class="text-xs text-green-700"><i class="fas fa-shield-alt mr-1"></i> Mode Aman aktif — broadcast masuk antrian &amp; dikirim bertahap. Dukung <code>{nama}</code> dan teks acak <code>{Halo|Hai}</code>.</p>
+                        @endif
                         <button type="submit" class="w-full py-2.5 bg-orange-500 text-white text-sm font-medium rounded-xl hover:bg-orange-600 transition-colors">
                             <i class="fas fa-bullhorn mr-1.5"></i> Kirim Broadcast
                         </button>

@@ -111,6 +111,12 @@ Route::prefix('integrasi')
         Route::post('/pelanggan/verifikasi',   'verifikasi')->name('integrasi.pelanggan.verifikasi');
         Route::delete('/pelanggan/verifikasi', 'hapusVerifikasi')->name('integrasi.pelanggan.verifikasi.hapus');
     });
+// Balasan MyAssistant untuk chat aplikasi pelanggan (AppChat). Perusahaan dari X-Company.
+Route::prefix('integrasi')
+    ->middleware(['throttle:integrasi', 'service.key'])
+    ->group(function () {
+        Route::post('/chat/balas', [\App\Http\Controllers\Api\IntegrasiChatController::class, 'balas'])->name('integrasi.chat.balas');
+    });
 
 // ── Aplikasi Android staf (MySkynet): portal teknisi + absensi + HR ──────
 // Login akun billing → token Sanctum "staff-app". Fitur teknisi memakai endpoint
@@ -225,3 +231,5 @@ Route::prefix('staff')->group(function () {
 require __DIR__.'/features/upgrade_api.php';
 require __DIR__.'/features/boost_api.php'; // SPEED BOOST: API aplikasi pelanggan
 require __DIR__.'/features/customer_app_api.php'; // Saldo, kontrak, gangguan, promo, survei, app-config (aplikasi pelanggan)
+require __DIR__.'/features/chat_api.php'; // Chat CS aplikasi pelanggan (AppChat)
+require __DIR__.'/features/autopay_api.php'; // Bayar Otomatis (auto-debit saldo) aplikasi pelanggan

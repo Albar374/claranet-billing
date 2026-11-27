@@ -18,8 +18,9 @@
     <script src="https://challenges.cloudflare.com/turnstile/v0/api.js" async defer></script>
     @endif
     <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.0/css/all.min.css">
+    @include('portal._theme')
 </head>
-<body class="min-h-screen bg-purple-600 flex items-center justify-center p-4 font-sans" style="background:linear-gradient(135deg,#7c3aed 0%,#6d28d9 50%,#5b21b6 100%);">
+<body class="min-h-screen bg-purple-600 flex items-center justify-center p-4 font-sans" style="background:linear-gradient(135deg,var(--pt-g2) 0%,var(--pt-g3) 50%,var(--pt-g4) 100%);">
 @php $company = setting('company_name', 'ISP Billing'); $logo = brand_logo_path(); @endphp
 
 <div class="w-full max-w-md">

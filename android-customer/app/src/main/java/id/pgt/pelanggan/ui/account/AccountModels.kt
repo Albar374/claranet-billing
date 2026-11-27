@@ -22,6 +22,8 @@ data class AppFeatures(
     val incidents: Boolean = false,
     @SerialName("device_remote") val deviceRemote: Boolean = false,
     @SerialName("online_payment") val onlinePayment: Boolean = false,
+    /** Chat CS di aplikasi (sejak 1.2.0). */
+    val chat: Boolean = false,
 )
 
 @Serializable

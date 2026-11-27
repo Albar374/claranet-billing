@@ -11,7 +11,7 @@
 @endif
 
 {{-- Kartu saldo --}}
-<div class="rounded-2xl p-6 text-white" style="background:linear-gradient(90deg,#7c3aed 0%,#2563eb 100%);">
+<div class="rounded-2xl p-6 text-white" style="background:linear-gradient(90deg,var(--pt-g2) 0%,#2563eb 100%);">
     <div class="flex items-center gap-4">
         <div class="w-16 h-16 bg-white/20 rounded-2xl flex items-center justify-center shrink-0">
             <i class="fas fa-wallet text-white text-3xl"></i>
@@ -37,8 +37,67 @@
     </form>
 </div>
 
-{{-- Top up --}}
+{{-- Bayar Otomatis --}}
+@if(!empty($autopay))
+@php
+    $apNext  = $autopay['next_invoice'];
+    $apShort = (int) $autopay['shortfall'];
+    $apSuggest = $apShort > 0 ? min($max, max($min, (int) (ceil($apShort / 1000) * 1000))) : 0;
+@endphp
 <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
+    <div class="flex items-center justify-between gap-3 mb-3">
+        <h3 class="text-sm font-bold text-gray-700 flex items-center gap-2">
+            <i class="fas fa-rotate text-purple-500"></i> Bayar Otomatis
+        </h3>
+        @if($autopay['auto_pay'])
+        <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-green-100 text-green-700">Aktif</span>
+        @else
+        <span class="inline-flex px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-gray-100 text-gray-500">Nonaktif</span>
+        @endif
+    </div>
+
+    @if($apNext)
+    <div class="flex items-center gap-3 p-3 rounded-xl bg-gray-50">
+        <div class="w-10 h-10 rounded-xl bg-purple-100 flex items-center justify-center shrink-0">
+            <i class="fas fa-file-invoice text-purple-600 text-sm"></i>
+        </div>
+        <div class="flex-1 min-w-0">
+            <p class="text-[11px] text-gray-500">{{ $apNext['estimated'] ? 'Perkiraan tagihan berikutnya' : 'Tagihan berikutnya' }}</p>
+            <p class="text-sm font-semibold text-gray-800 truncate">
+                Rp {{ number_format((float) $apNext['amount'], 0, ',', '.') }}
+                @if(!$apNext['estimated'] && $apNext['number'])<span class="text-[11px] font-normal text-gray-400">· {{ $apNext['number'] }}</span>@endif
+            </p>
+            @if($apNext['due_date'])
+            <p class="text-[11px] text-gray-500">Jatuh tempo {{ \Carbon\Carbon::parse($apNext['due_date'])->format('d/m/Y') }}</p>
+            @endif
+        </div>
+    </div>
+
+    @if($apShort > 0)
+    <div class="mt-3 p-3 rounded-xl bg-red-50 text-red-700 text-xs flex items-center justify-between gap-3">
+        <span><i class="fas fa-triangle-exclamation mr-1"></i> Saldo kurang <b>Rp {{ number_format($apShort, 0, ',', '.') }}</b>{{ $autopay['auto_pay'] ? ' agar tagihan terbayar otomatis.' : '.' }}</span>
+        @if($gateway)
+        <a href="#topup" onclick="var el=document.getElementById('topupAmt'); if(el){el.value={{ $apSuggest }};}"
+           class="shrink-0 px-3 py-1.5 bg-purple-600 hover:bg-purple-700 text-white font-semibold rounded-lg">Isi Saldo</a>
+        @endif
+    </div>
+    @else
+    <div class="mt-3 p-3 rounded-xl bg-green-50 text-green-700 text-xs">
+        <i class="fas fa-circle-check mr-1"></i> Saldo cukup untuk tagihan ini.
+    </div>
+    @endif
+    @else
+    <p class="text-sm text-gray-500">Belum ada tagihan berikutnya.</p>
+    @endif
+
+    <p class="text-[11px] text-gray-400 mt-3">
+        {{ $autopay['auto_pay'] ? $autopay['pay_day_info'] . ' bila saldo cukup.' : 'Aktifkan auto-bayar (tombol di kartu saldo) agar tagihan dibayar otomatis dari saldo.' }}
+    </p>
+</div>
+@endif
+
+{{-- Top up --}}
+<div id="topup" class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
     <h3 class="text-sm font-bold text-gray-700 mb-3 flex items-center gap-2">
         <i class="fas fa-plus-circle text-purple-500"></i> Top Up Saldo
     </h3>

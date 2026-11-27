@@ -9,7 +9,7 @@
 @section('content')
 
 {{-- Paket saat ini --}}
-<div class="rounded-2xl p-6 text-white" style="background:linear-gradient(90deg,#7c3aed 0%,#4f46e5 100%);">
+<div class="rounded-2xl p-6 text-white" style="background:linear-gradient(90deg,var(--pt-g2) 0%,var(--pt-alt) 100%);">
     <div class="flex items-center gap-4">
         <div class="w-14 h-14 bg-white/20 rounded-2xl flex items-center justify-center shrink-0">
             <i class="fas fa-wifi text-white text-2xl"></i>
@@ -204,8 +204,8 @@
         if (!e.target.matches('input[name="package_id"]')) return;
         box.querySelectorAll('.pkg-opt').forEach(function (l) {
             const on = l.querySelector('input').checked;
-            l.style.borderColor = on ? '#7c3aed' : '';
-            l.style.backgroundColor = on ? '#f5f3ff' : '';
+            l.style.borderColor = on ? 'var(--pt-g2)' : '';
+            l.style.backgroundColor = on ? 'var(--pt-tint)' : '';
         });
         const c = document.getElementById('pkgConfirm');
         if (c) c.style.display = '';

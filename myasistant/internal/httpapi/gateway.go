@@ -28,6 +28,9 @@ func (s *Server) gatewayRouter() chi.Router {
 	r.Post("/schedule", s.gwSchedule)
 	r.Get("/chats", s.gwChats)
 	r.Get("/messages", s.gwMessages)
+	// The customer app chat, relayed by billing (see appchat.go).
+	r.Post("/inbound", s.gwInbound)
+	r.Post("/inbound/mode", s.gwInboundMode)
 	r.NotFound(func(w http.ResponseWriter, r *http.Request) {
 		writeErr(w, http.StatusNotFound, "endpoint gateway tidak ditemukan")
 	})
