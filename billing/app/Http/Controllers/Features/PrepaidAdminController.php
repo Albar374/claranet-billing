@@ -133,12 +133,19 @@ class PrepaidAdminController extends Controller
             // Masa aktif yang tersisa ditutup (tidak lagi dipakai untuk penagihan bulanan).
             PrepaidPeriod::where('customer_id', $c->id)->where('status', 'active')->update(['status' => 'cancelled']);
             $msg .= ' Pastikan tagihan bulanan pelanggan sudah sesuai.';
-        } elseif (!empty($data['initial_days'])) {
-            try {
-                $p = Prepaid::grant($c, (int) $data['initial_days'], auth()->id(), 'Masa aktif awal (ubah ke prabayar)');
-                $msg .= ' Masa aktif sampai ' . $p->expires_at?->format('d/m/Y H:i') . '.';
-            } catch (PrepaidException $e) {
-                $msg .= ' Masa aktif awal gagal: ' . $e->getMessage();
+        } else {
+            if (!empty($data['initial_days'])) {
+                try {
+                    $p = Prepaid::grant($c, (int) $data['initial_days'], auth()->id(), 'Masa aktif awal (ubah ke prabayar)');
+                    $msg .= ' Masa aktif sampai ' . $p->expires_at?->format('d/m/Y H:i') . '.';
+                } catch (PrepaidException $e) {
+                    $msg .= ' Masa aktif awal gagal: ' . $e->getMessage();
+                }
+            }
+            $out = Prepaid::outstandingInvoices($c);
+            if ($out['count'] > 0) {
+                $msg .= " Catatan: masih ada {$out['count']} invoice pascabayar belum lunas (" . Prepaid::rp($out['amount'])
+                    . '). Selama masa aktif berjalan pelanggan tidak diisolir karena invoice itu; tagih atau batalkan invoice tersebut dari menu Invoice.';
             }
         }
         return back()->with('success', $msg);

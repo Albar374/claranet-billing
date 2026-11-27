@@ -11,6 +11,7 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(fu
         Route::get('/',                'index')->name('index');
         Route::post('/pengaturan',     'updateSettings')->name('settings');
         Route::get('/efaktur.csv',     'exportEfaktur')->name('export-efaktur');
+        Route::get('/coretax.xml',     'exportCoretax')->name('export-coretax');
         Route::get('/bhp-uso',         'exportBhpUso')->name('export-bhp');
     });
     Route::post('customers/{customer}/npwp', [TaxReportController::class, 'updateCustomerTaxId'])

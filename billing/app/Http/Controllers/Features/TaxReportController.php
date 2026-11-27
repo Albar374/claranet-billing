@@ -71,6 +71,16 @@ class TaxReportController extends Controller
             'ppn_rate' => 'required|numeric|min:0|max:100',
             'bhp_rate' => 'required|numeric|min:0|max:100',
             'uso_rate' => 'required|numeric|min:0|max:100',
+            'seller_npwp' => ['nullable', 'string', 'max:30', function ($a, $v, $fail) {
+                if (trim((string) $v) !== '' && TaxReport::npwp16((string) $v) === '') $fail('NPWP perusahaan harus 15 atau 16 digit.');
+            }],
+            'seller_nitku' => ['nullable', 'string', 'max:30', function ($a, $v, $fail) {
+                $d = preg_replace('/\D/', '', (string) $v);
+                if ($d !== '' && strlen($d) !== 22) $fail('NITKU perusahaan harus 22 digit.');
+            }],
+            'trx_code'  => 'nullable|in:01,02,03,04',
+            'unit'      => ['nullable', 'regex:/^UM\.\d{4}$/'],
+            'item_code' => ['nullable', 'regex:/^\d{6}$/'],
         ]);
         $g = 'tax_reports';
         Setting::set(TaxReport::SETTING, $request->boolean('enabled') ? '1' : '0', 'Laporan Pajak & Regulasi aktif', 'boolean', $g);
@@ -78,6 +88,13 @@ class TaxReportController extends Controller
         Setting::set('tax_ppn_inclusive', $request->boolean('ppn_inclusive') ? '1' : '0', 'Harga termasuk PPN (invoice tanpa data pajak)', 'boolean', $g);
         Setting::set('tax_bhp_rate', (string) (float) $data['bhp_rate'], 'Tarif BHP Telekomunikasi (%)', 'number', $g);
         Setting::set('tax_uso_rate', (string) (float) $data['uso_rate'], 'Tarif kontribusi USO (%)', 'number', $g);
+        if ($request->has('seller_npwp')) {
+            Setting::set('tax_seller_npwp', TaxReport::npwp16((string) ($data['seller_npwp'] ?? '')), 'NPWP perusahaan (penjual) untuk faktur Coretax', 'text', $g);
+            Setting::set('tax_seller_nitku', preg_replace('/\D/', '', (string) ($data['seller_nitku'] ?? '')), 'NITKU perusahaan (22 digit, kosong = NPWP + 000000)', 'text', $g);
+            Setting::set('tax_coretax_trx_code', $data['trx_code'] ?? '04', 'Kode transaksi faktur Coretax', 'text', $g);
+            Setting::set('tax_coretax_unit', $data['unit'] ?? 'UM.0033', 'Kode satuan faktur Coretax', 'text', $g);
+            Setting::set('tax_coretax_item_code', $data['item_code'] ?? '000000', 'Kode jasa faktur Coretax', 'text', $g);
+        }
         return back()->with('success', 'Tarif pajak & regulasi disimpan.');
     }
 
@@ -89,6 +106,22 @@ class TaxReportController extends Controller
         $name = sprintf('efaktur-ppn-%04d-%02d-%s.csv', $year, $month, now()->format('His'));
         return response($csv, 200, [
             'Content-Type' => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="' . $name . '"',
+        ]);
+    }
+
+    public function exportCoretax(Request $request)
+    {
+        if (!TaxReport::enabled()) return back()->with('error', 'Laporan Pajak & Regulasi dinonaktifkan.');
+        [$year, $month] = $this->period($request);
+        try {
+            $xml = TaxReport::coretaxXml(TaxReport::ppnInvoices($year, $month));
+        } catch (\InvalidArgumentException $e) {
+            return back()->with('error', $e->getMessage());
+        }
+        $name = sprintf('coretax-faktur-%04d-%02d-%s.xml', $year, $month, now()->format('His'));
+        return response($xml, 200, [
+            'Content-Type' => 'application/xml; charset=UTF-8',
             'Content-Disposition' => 'attachment; filename="' . $name . '"',
         ]);
     }

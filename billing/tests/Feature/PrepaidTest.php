@@ -237,6 +237,31 @@ class PrepaidTest extends IntegrasiTestCase
         $this->assertSame(1, $svc->generateCurrentMonthFor($pre, false));
     }
 
+    public function test_tunggakan_lama_tidak_mengisolir_selama_masa_aktif(): void
+    {
+        $c = $this->customer();
+        $this->period($c, ['started_at' => now()->subDay(), 'expires_at' => now()->addDays(10)]);
+        $this->insertInvoice(self::CONN, $c->id, [
+            'invoice_number' => 'INV-PRE-' . random_int(100000, 999999), 'status' => 'overdue', 'is_new_customer' => false,
+            'period_start' => now()->subMonths(2)->startOfMonth()->toDateString(), 'period_end' => now()->subMonths(2)->endOfMonth()->toDateString(),
+            'invoice_date' => now()->subMonths(2)->startOfMonth()->toDateString(), 'due_date' => now()->subDays(40)->toDateString(),
+        ]);
+
+        $this->assertTrue(Prepaid::shieldsFromArrears($c));
+        app(InvoiceService::class)->markOverdue();
+        $this->assertSame('aktif', $this->serviceStatus($c));
+
+        // Pascabayar, prabayar tanpa masa aktif, atau fitur mati → tidak dilindungi.
+        $this->assertFalse(Prepaid::shieldsFromArrears($this->customer(['billing_type' => 'postpaid'])));
+        $this->assertFalse(Prepaid::shieldsFromArrears($this->customer()));
+        Setting::set('prepaid_enabled', '0');
+        $this->assertFalse(Prepaid::shieldsFromArrears(Customer::on(self::CONN)->find($c->id)));
+
+        $out = Prepaid::outstandingInvoices($c);
+        $this->assertSame(1, $out['count']);
+        $this->assertEquals(150000.0, $out['amount']);
+    }
+
     // ── API C3 ───────────────────────────────────────────────────────────────
 
     public function test_api_bentuk_respons_dan_beli(): void

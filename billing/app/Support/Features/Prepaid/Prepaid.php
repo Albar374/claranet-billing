@@ -122,6 +122,35 @@ final class Prepaid
         }
     }
 
+    /**
+     * true = jangan isolir otomatis karena tunggakan invoice (pascabayar lama): pelanggan prabayar yang
+     * masa aktifnya masih berjalan sudah membayar layanannya. Invoice lama tetap tercatat & bisa ditagih.
+     * Tidak pernah melempar; fitur mati → false (perilaku lama).
+     */
+    public static function shieldsFromArrears(Customer $c): bool
+    {
+        try {
+            if (!self::available(self::conn($c)) || !self::isPrepaid($c)) return false;
+            return self::active($c) !== null;
+        } catch (\Throwable) {
+            return false;
+        }
+    }
+
+    /** Jumlah & total invoice belum lunas pelanggan (untuk peringatan saat ubah ke prabayar). */
+    public static function outstandingInvoices(Customer $c): array
+    {
+        try {
+            $q = DB::connection(self::conn($c))->table('invoices')->where('customer_id', $c->id)
+                ->whereIn('status', ['unpaid', 'overdue']);
+            $count = (clone $q)->count();
+            $sum = (float) (clone $q)->selectRaw('COALESCE(SUM(total_amount - COALESCE(paid_amount, 0)), 0) as s')->value('s');
+            return ['count' => $count, 'amount' => max(0.0, $sum)];
+        } catch (\Throwable) {
+            return ['count' => 0, 'amount' => 0.0];
+        }
+    }
+
     // ── Baca ─────────────────────────────────────────────────────────────────
 
     /** Produk aktif yang ditawarkan ke pelanggan (umum + khusus paketnya). */

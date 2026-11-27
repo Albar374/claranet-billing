@@ -526,7 +526,8 @@ class InvoiceService
             if ($customer
                 && in_array($customer->status, ['active', 'off_sementara'])
                 && $customer->service_status !== 'isolir'
-                && $this->customerHasSuspendableArrears($customer)) {
+                && $this->customerHasSuspendableArrears($customer)
+                && !\App\Support\Features\Prepaid\Prepaid::shieldsFromArrears($customer)) { // PAKET PRABAYAR
                 $this->isolirCustomer($customer);
                 $reisolir = true;
             }
@@ -1110,6 +1111,8 @@ class InvoiceService
                     $customer = $invoice->customer;
                     if (!$customer || !in_array($customer->status, ['active', 'off_sementara'])) continue;
                     if ($customer->service_status === 'isolir') continue;
+                    // PAKET PRABAYAR: masa aktif masih berjalan -> tunggakan invoice lama tidak mengisolir.
+                    if (\App\Support\Features\Prepaid\Prepaid::shieldsFromArrears($customer)) continue;
 
                     // Fix double-send (poin 1): flip service_status secara ATOMIK dgn guard
                     // WHERE. Hanya proses yg benar-benar mengubah baris (affected=1) yang
@@ -1385,6 +1388,8 @@ class InvoiceService
                     $customer = $invoice->customer;
                     if (!$customer || !in_array($customer->status, ['active', 'off_sementara'])) continue;
                     if ($customer->service_status === 'isolir') continue;
+                    // PAKET PRABAYAR: masa aktif masih berjalan -> tunggakan invoice lama tidak mengisolir.
+                    if (\App\Support\Features\Prepaid\Prepaid::shieldsFromArrears($customer)) continue;
 
                     // Fix double-send (poin 1): flip atomik + guard, hanya proses pemenang
                     // (affected=1) yang enforce + kirim notifikasi.

@@ -33,6 +33,7 @@ SIGNAL_DIR="$SCRIPT_DIR/docker/update-signal"
 REQUEST_FILE="$SIGNAL_DIR/request.json"
 PROGRESS_FILE="$SIGNAL_DIR/progress.json"
 VERSION_FILE="$SIGNAL_DIR/current_version"   # dibaca container utk tampilkan versi terpasang
+BUILD_FAILED_FILE="$SIGNAL_DIR/build_failed"  # berisi tag yang build-nya gagal → boleh dicoba ulang
 LOG_FILE="$SIGNAL_DIR/update.log"
 LATEST_FILE="$SIGNAL_DIR/latest.json"         # rilis terbaru menurut git host (repo privat)
 CHECK_FILE="$SIGNAL_DIR/check.json"           # UI minta latest.json disegarkan
@@ -162,7 +163,13 @@ do_update() {
     # Cegah DOWNGRADE: bila kode terpasang (mis. branch fitur) sudah lebih baru dari rilis
     # terakhir, jangan checkout rilis lama — itu akan menghapus fitur & API yang sedang dipakai.
     local inst; inst="$(installed_ver)"
-    if [ -n "$inst" ] && ! ver_gt "${target#v}" "${inst#v}"; then
+    # Pengecualian: build rilis yang SAMA sebelumnya gagal (kode sudah ter-checkout, container masih
+    # versi lama) → coba ulang, jangan dianggap sudah terpasang.
+    local retry=""
+    if [ -s "$BUILD_FAILED_FILE" ] && [ "$(tr -d ' \r\n' < "$BUILD_FAILED_FILE")" = "$target" ] && [ "${target#v}" = "${inst#v}" ]; then
+      retry=1; log "build $target sebelumnya gagal — dicoba ulang"
+    fi
+    if [ -z "$retry" ] && [ -n "$inst" ] && ! ver_gt "${target#v}" "${inst#v}"; then
       log "rilis $target tidak lebih baru dari versi terpasang $inst — update dilewati (cegah downgrade)"
       printf '%s' "$inst" > "$VERSION_FILE"
       progress 100 "Sudah versi terbaru ($inst). Rilis GitHub $target tidak lebih baru, tidak ada yang diubah." done
@@ -200,6 +207,7 @@ do_update() {
   if ! docker compose up -d --build >>"$LOG_FILE" 2>&1; then
     progress 0 "docker compose build gagal. Cek docker/update-signal/update.log di server." error
     log "compose build gagal"
+    [ -n "$target" ] && printf '%s' "$target" > "$BUILD_FAILED_FILE"
     return 1
   fi
 
@@ -211,6 +219,7 @@ do_update() {
 
   local ver; ver="${UPDATE_VER:-dev-$(current_sha)}"
   printf '%s' "$ver" > "$VERSION_FILE"
+  rm -f "$BUILD_FAILED_FILE"
   progress 100 "Update selesai — versi $ver live (billing + myasistant). DB sudah dicadangkan & kolom disesuaikan; data tetap utuh." done
   log "update selesai: $ver"
 }

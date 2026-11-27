@@ -19,10 +19,13 @@ use Illuminate\Support\Facades\Schema;
  *    PPN = floor(DPP × tarif / 100) (pembulatan ke bawah seperti validasi e-Faktur).
  *    Invoice "kena PPN" = tax_percent > 0, tax_amount > 0, atau pelanggan ber-NPWP.
  *  - e-Faktur: CSV format impor e-Faktur DJP (baris FK / LT / OF) untuk invoice pelanggan ber-NPWP saja.
+ *  - Coretax: XML impor Faktur Pajak Keluaran (TaxInvoiceBulk, template DJP v1.6) untuk pelanggan ber-NPWP.
+ *    Kode transaksi 04 (default) = DPP Nilai Lain 11/12 x tarif 12 % (PMK 131/2024); kode lain: DPP = harga, tarif PPN.
  *  - BHP Telekomunikasi & USO: tarif tax_bhp_rate (0,5 %) & tax_uso_rate (1,25 %) dari pendapatan kotor
  *    (pembayaran diterima), plus tagihan diterbitkan sebagai pembanding.
  *
- * Setting: tax_reports_enabled (1), tax_ppn_rate (11), tax_ppn_inclusive (1), tax_bhp_rate (0.5), tax_uso_rate (1.25).
+ * Setting: tax_reports_enabled (1), tax_ppn_rate (11), tax_ppn_inclusive (1), tax_bhp_rate (0.5), tax_uso_rate (1.25),
+ *          tax_seller_npwp, tax_seller_nitku, tax_coretax_trx_code (04), tax_coretax_unit (UM.0033), tax_coretax_item_code (000000).
  */
 class TaxReport
 {
@@ -58,7 +61,28 @@ class TaxReport
     public static function settings(): array
     {
         return ['enabled' => self::enabled(), 'ppn_rate' => self::ppnRate(), 'ppn_inclusive' => self::ppnInclusive(),
-                'bhp_rate' => self::bhpRate(), 'uso_rate' => self::usoRate()];
+                'bhp_rate' => self::bhpRate(), 'uso_rate' => self::usoRate()] + self::coretaxSettings();
+    }
+
+    /** Pengaturan ekspor Coretax (NPWP/NITKU penjual, kode transaksi, satuan & kode jasa). */
+    public static function coretaxSettings(): array
+    {
+        $trx = preg_replace('/\D/', '', (string) setting('tax_coretax_trx_code', '04'));
+        return [
+            'seller_npwp'  => self::npwp16((string) setting('tax_seller_npwp', '')),
+            'seller_nitku' => preg_replace('/\D/', '', (string) setting('tax_seller_nitku', '')),
+            'trx_code'     => str_pad($trx !== '' ? substr($trx, 0, 2) : '04', 2, '0', STR_PAD_LEFT),
+            'unit'         => trim((string) setting('tax_coretax_unit', 'UM.0033')) ?: 'UM.0033',
+            'item_code'    => preg_replace('/\D/', '', (string) setting('tax_coretax_item_code', '000000')) ?: '000000',
+        ];
+    }
+
+    /** NPWP 15/16 digit -> 16 digit (NPWP lama 15 digit diawali 0). '' bila kosong/tidak valid. */
+    public static function npwp16(string $npwp): string
+    {
+        $d = preg_replace('/\D/', '', $npwp);
+        if (strlen($d) === 15) return '0' . $d;
+        return strlen($d) === 16 ? $d : '';
     }
 
     public static function hasNpwpColumn(?string $conn = null): bool
@@ -144,7 +168,7 @@ class TaxReport
                 'i.id', 'i.invoice_number', 'i.customer_id', 'i.invoice_date', 'i.period_start', 'i.period_end',
                 'i.subtotal', 'i.tax_percent', 'i.tax_amount', 'i.discount_amount', 'i.admin_fee', 'i.total_amount',
                 'i.paid_amount', 'i.status', 'c.name as customer_name', 'c.customer_id as customer_code',
-                'c.address', 'c.installation_address', 'c.whatsapp', 'p.name as package_name',
+                'c.address', 'c.installation_address', 'c.whatsapp', 'c.email', 'p.name as package_name',
             ]);
         if ($npwp) {
             $q->addSelect(['c.npwp', DB::raw(Schema::connection($conn)->hasColumn('customers', 'nitku') ? 'c.nitku' : 'NULL as nitku')]);
@@ -202,6 +226,111 @@ class TaxReport
                       (string) $r['ppn'], '0', '0'];
         }
         return $out;
+    }
+
+    /**
+     * Angka satu faktur Coretax. Kode 04: DPP Nilai Lain = DPP x 11/12 (2 desimal), tarif 12, PPN = 12 % x DPP Nilai Lain
+     * dibulatkan ke rupiah (~ 11 % DPP). Kode lain: DPP Nilai Lain = DPP, tarif = tarif invoice, PPN = PPN invoice.
+     *
+     * @return array{tax_base:int, other_tax_base:float, vat_rate:float, vat:int}
+     */
+    public static function coretaxAmounts(int $dpp, int $ppn, float $rate, string $trxCode): array
+    {
+        if ($trxCode === '04') {
+            $other = round($dpp * 11 / 12, 2);
+            return ['tax_base' => $dpp, 'other_tax_base' => $other, 'vat_rate' => 12.0, 'vat' => (int) round($other * 12 / 100)];
+        }
+        return ['tax_base' => $dpp, 'other_tax_base' => (float) $dpp, 'vat_rate' => $rate, 'vat' => $ppn];
+    }
+
+    /** Angka Coretax: titik desimal, tanpa pemisah ribuan, maks. 2 desimal, tanpa nol berlebih. */
+    public static function num2(float $v): string
+    {
+        $s = number_format($v, 2, '.', '');
+        return rtrim(rtrim($s, '0'), '.');
+    }
+
+    /**
+     * XML impor Faktur Pajak Keluaran Coretax (TaxInvoiceBulk) - satu TaxInvoice per invoice pelanggan ber-NPWP.
+     * Struktur & urutan elemen mengikuti template/converter DJP (termasuk ejaan resmi "BuyerAdress").
+     * Pembeli: BuyerDocument TIN, BuyerTin = NPWP 16 digit, BuyerIDTKU = NITKU pelanggan atau NPWP + 000000 (pusat).
+     *
+     * @throws \InvalidArgumentException bila NPWP penjual belum diisi
+     */
+    public static function coretaxXml(array $rows): string
+    {
+        $cfg = self::coretaxSettings();
+        if ($cfg['seller_npwp'] === '') {
+            throw new \InvalidArgumentException('NPWP perusahaan (penjual) belum diisi di Pengaturan Laporan Pajak.');
+        }
+        $sellerIdtku = strlen($cfg['seller_nitku']) === 22 ? $cfg['seller_nitku'] : $cfg['seller_npwp'] . '000000';
+
+        $x = new \XMLWriter();
+        $x->openMemory();
+        $x->setIndent(true);
+        $x->setIndentString('  ');
+        $x->startDocument('1.0', 'utf-8');
+        $x->startElement('TaxInvoiceBulk');
+        $x->writeAttribute('xmlns:xsi', 'http://www.w3.org/2001/XMLSchema-instance');
+        $x->writeAttribute('xsi:noNamespaceSchemaLocation', 'TaxInvoice.xsd');
+        $x->writeElement('TIN', $cfg['seller_npwp']);
+        $x->startElement('ListOfTaxInvoice');
+        $el = function (string $name, ?string $value) use ($x) {
+            if ($value === null || $value === '') { $x->startElement($name); $x->endElement(); }
+            else $x->writeElement($name, $value);
+        };
+        foreach ($rows as $r) {
+            if (empty($r['has_npwp'])) continue;
+            $buyerTin = self::npwp16((string) ($r['npwp_digits'] ?? ''));
+            if ($buyerTin === '') continue;
+            $nitku = preg_replace('/\D/', '', (string) ($r['nitku'] ?? ''));
+            $buyerIdtku = strlen($nitku) === 22 ? $nitku : $buyerTin . '000000';
+            $address = preg_replace('/\s+/', ' ', trim((string) ($r['installation_address'] ?: $r['address'] ?: '-')));
+            $period = !empty($r['period_start']) ? ' ' . Carbon::parse($r['period_start'])->locale('id')->isoFormat('MMMM YYYY') : '';
+            $item = 'Jasa Layanan Internet' . (!empty($r['package_name']) ? ' ' . $r['package_name'] : '') . $period;
+            $a = self::coretaxAmounts((int) $r['dpp'], (int) $r['ppn'], (float) $r['rate'], $cfg['trx_code']);
+
+            $x->startElement('TaxInvoice');
+            $el('TaxInvoiceDate', Carbon::parse($r['invoice_date'])->format('Y-m-d'));
+            $el('TaxInvoiceOpt', 'Normal');
+            $el('TrxCode', $cfg['trx_code']);
+            $el('AddInfo', null);
+            $el('CustomDoc', null);
+            $el('CustomDocMonthYear', null);
+            $el('RefDesc', (string) $r['invoice_number']);
+            $el('FacilityStamp', null);
+            $el('SellerIDTKU', $sellerIdtku);
+            $el('BuyerTin', $buyerTin);
+            $el('BuyerDocument', 'TIN');
+            $el('BuyerCountry', 'IDN');
+            $el('BuyerDocumentNumber', '-');
+            $el('BuyerName', trim((string) $r['customer_name']));
+            $el('BuyerAdress', $address);
+            $el('BuyerEmail', trim((string) ($r['email'] ?? '')));
+            $el('BuyerIDTKU', $buyerIdtku);
+            $x->startElement('ListOfGoodService');
+            $x->startElement('GoodService');
+            $el('Opt', 'B');
+            $el('Code', $cfg['item_code']);
+            $el('Name', mb_substr($item, 0, 255));
+            $el('Unit', $cfg['unit']);
+            $el('Price', (string) $a['tax_base']);
+            $el('Qty', '1');
+            $el('TotalDiscount', '0');
+            $el('TaxBase', (string) $a['tax_base']);
+            $el('OtherTaxBase', self::num2($a['other_tax_base']));
+            $el('VATRate', self::num2($a['vat_rate']));
+            $el('VAT', (string) $a['vat']);
+            $el('STLGRate', '0');
+            $el('STLG', '0');
+            $x->endElement(); // GoodService
+            $x->endElement(); // ListOfGoodService
+            $x->endElement(); // TaxInvoice
+        }
+        $x->endElement(); // ListOfTaxInvoice
+        $x->endElement(); // TaxInvoiceBulk
+        $x->endDocument();
+        return $x->outputMemory();
     }
 
     /** Teks CSV (semua nilai dikutip, pemisah koma, CRLF) — seperti template impor e-Faktur. */

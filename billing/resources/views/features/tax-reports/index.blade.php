@@ -61,9 +61,15 @@
         <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
             <h2 class="font-semibold text-gray-800"><i class="fas fa-receipt text-blue-500 mr-1"></i> PPN Keluaran — {{ $periodLabel }}</h2>
             @if($settings['enabled'])
-            <a href="{{ route('tax-reports.export-efaktur', $q) }}" class="inline-flex items-center gap-1 px-3 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700">
-                <i class="fas fa-file-csv"></i> Ekspor CSV e-Faktur ({{ count($npwpRows) }} faktur)
-            </a>
+            <div class="flex flex-wrap gap-2">
+                <a href="{{ route('tax-reports.export-coretax', $q) }}" class="inline-flex items-center gap-1 px-3 py-2 bg-blue-600 text-white text-sm rounded-lg hover:bg-blue-700"
+                   @if($settings['seller_npwp'] === '') title="Isi NPWP perusahaan di Pengaturan dulu" @endif>
+                    <i class="fas fa-file-code"></i> Ekspor XML Coretax ({{ count($npwpRows) }} faktur)
+                </a>
+                <a href="{{ route('tax-reports.export-efaktur', $q) }}" class="inline-flex items-center gap-1 px-3 py-2 bg-gray-100 text-gray-700 text-sm rounded-lg hover:bg-gray-200">
+                    <i class="fas fa-file-csv"></i> CSV e-Faktur Desktop (lama)
+                </a>
+            </div>
             @endif
         </div>
         <div class="grid grid-cols-2 md:grid-cols-4 gap-3">
@@ -125,7 +131,7 @@
                 <li><b>OF</b>: satu objek per invoice — NAMA "Jasa Layanan Internet &lt;paket&gt; &lt;periode&gt;", HARGA_SATUAN = HARGA_TOTAL = DPP, JUMLAH_BARANG=1, DISKON=0, DPP, PPN, TARIF_PPNBM=0, PPNBM=0.</li>
             </ul>
             <p><b>Perhitungan:</b> invoice dengan PPN tersimpan (tax_amount) dipakai apa adanya; invoice dengan tarif PPN (pelanggan "Aktifkan PPN") dianggap harga termasuk PPN → DPP = total × 100/(100+tarif); invoice tanpa data pajak memakai tarif setting ({{ $pct($settings['ppn_rate']) }}, {{ $settings['ppn_inclusive'] ? 'termasuk PPN' : 'belum termasuk PPN' }}). PPN dibulatkan ke bawah. Hanya pelanggan dengan NPWP terisi (form edit pelanggan) yang diekspor.</p>
-            <p>Format ini adalah format impor e-Faktur Desktop. Untuk Coretax (XML), DPP Nilai Lain, atau kode transaksi selain 01, sesuaikan manual. Konsultasikan dengan konsultan pajak Anda.</p>
+            <p><b>XML Coretax</b> mengikuti template impor Faktur Pajak Keluaran DJP (Coretax &rarr; e-Faktur &rarr; Pajak Keluaran &rarr; Impor). Kode transaksi {{ $settings['trx_code'] }}{{ $settings['trx_code'] === '04' ? ': DPP Nilai Lain = 11/12 × harga jual, tarif 12% (efektif 11%)' : '' }}. Faktur masuk sebagai draf di Coretax; periksa lalu tandatangani dari sana. <b>CSV e-Faktur Desktop</b> hanya untuk arsip/aplikasi lama. Pastikan kode transaksi &amp; satuan sesuai arahan konsultan pajak Anda.</p>
         </div>
     </div>
 
@@ -205,6 +211,33 @@
             <div>
                 <label class="block text-sm font-medium text-gray-700 mb-1">Tarif kontribusi USO (%)</label>
                 <input type="number" step="0.01" min="0" max="100" name="uso_rate" value="{{ old('uso_rate', $settings['uso_rate']) }}" class="{{ $inp }}">
+            </div>
+        </div>
+        <h3 class="font-semibold text-gray-700 text-sm pt-2 border-t border-gray-100"><i class="fas fa-file-code text-blue-500 mr-1"></i> Faktur Coretax</h3>
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">NPWP perusahaan (16 digit) <span class="text-red-500">*</span></label>
+                <input type="text" name="seller_npwp" value="{{ old('seller_npwp', $settings['seller_npwp']) }}" placeholder="0012345678901000" class="{{ $inp }}">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">NITKU perusahaan <span class="text-xs text-gray-400">22 digit, kosong = NPWP + 000000</span></label>
+                <input type="text" name="seller_nitku" value="{{ old('seller_nitku', $settings['seller_nitku']) }}" class="{{ $inp }}">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Kode transaksi</label>
+                <select name="trx_code" class="{{ $inp }}">
+                    @foreach(['04' => '04 - DPP Nilai Lain (umum, 12% x 11/12)', '01' => '01 - DPP = harga jual', '02' => '02 - Pemungut instansi pemerintah', '03' => '03 - Pemungut selain instansi pemerintah'] as $k => $lbl)
+                        <option value="{{ $k }}" @selected(old('trx_code', $settings['trx_code']) === $k)>{{ $lbl }}</option>
+                    @endforeach
+                </select>
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Kode satuan</label>
+                <input type="text" name="unit" value="{{ old('unit', $settings['unit']) }}" placeholder="UM.0033" class="{{ $inp }}">
+            </div>
+            <div>
+                <label class="block text-sm font-medium text-gray-700 mb-1">Kode jasa</label>
+                <input type="text" name="item_code" value="{{ old('item_code', $settings['item_code']) }}" placeholder="000000" class="{{ $inp }}">
             </div>
         </div>
         <div class="flex flex-col sm:flex-row gap-4 text-sm text-gray-700">

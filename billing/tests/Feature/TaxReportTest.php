@@ -139,6 +139,73 @@ class TaxReportTest extends IntegrasiTestCase
         $this->assertStringNotContainsString($no2, $body);
     }
 
+    public function test_xml_coretax(): void
+    {
+        $this->requireNpwp();
+        // Perhitungan kode 04: DPP 100.000 -> DPP Nilai Lain 91.666,67, PPN 12% = 11.000.
+        $this->assertSame(['tax_base' => 100000, 'other_tax_base' => 91666.67, 'vat_rate' => 12.0, 'vat' => 11000],
+            TaxReport::coretaxAmounts(100000, 11000, 11, '04'));
+        $this->assertSame(['tax_base' => 100000, 'other_tax_base' => 100000.0, 'vat_rate' => 11.0, 'vat' => 11000],
+            TaxReport::coretaxAmounts(100000, 11000, 11, '01'));
+        $this->assertSame('91666.67', TaxReport::num2(91666.67));
+        $this->assertSame('12', TaxReport::num2(12.0));
+        $this->assertSame('0012345678901000', TaxReport::npwp16('01.234.567.8-901.000'));
+
+        $pkp = $this->insertCustomer(self::CONN, ['name' => 'PT Coretax & Uji', 'npwp' => '01.234.567.8-901.000',
+            'installation_address' => 'Jl. Faktur <7>', 'email' => 'pajak@uji.local']);
+        $biasa = $this->insertCustomer(self::CONN, ['name' => 'Rumah Biasa']);
+        $base = ['invoice_date' => '2026-11-05', 'period_start' => '2026-11-01', 'period_end' => '2026-11-30', 'due_date' => '2026-11-15',
+                 'total_amount' => 111000, 'tax_percent' => 11, 'tax_amount' => 0];
+        $no1 = 'INV-CTX-' . random_int(100000, 999999);
+        $no2 = 'INV-CTX-' . random_int(100000, 999999);
+        $this->insertInvoice(self::CONN, $pkp, $base + ['invoice_number' => $no1]);
+        $this->insertInvoice(self::CONN, $biasa, $base + ['invoice_number' => $no2]);
+        $rows = array_values(array_filter(TaxReport::ppnInvoices(2026, 11, self::CONN),
+            fn ($r) => in_array($r['invoice_number'], [$no1, $no2], true)));
+
+        // NPWP penjual wajib.
+        Setting::set('tax_seller_npwp', '');
+        try { TaxReport::coretaxXml($rows); $this->fail('Harus menolak tanpa NPWP penjual'); }
+        catch (\InvalidArgumentException) { $this->assertTrue(true); }
+
+        Setting::set('tax_seller_npwp', '0987654321098000');
+        Setting::set('tax_seller_nitku', '');
+        Setting::set('tax_coretax_trx_code', '04');
+        $xml = TaxReport::coretaxXml($rows);
+        $doc = simplexml_load_string($xml);
+        $this->assertNotFalse($doc);
+        $this->assertSame('TaxInvoiceBulk', $doc->getName());
+        $this->assertSame('0987654321098000', (string) $doc->TIN);
+        $this->assertCount(1, $doc->ListOfTaxInvoice->TaxInvoice);
+        $ti = $doc->ListOfTaxInvoice->TaxInvoice[0];
+        $this->assertSame(['TaxInvoiceDate', 'TaxInvoiceOpt', 'TrxCode', 'AddInfo', 'CustomDoc', 'CustomDocMonthYear', 'RefDesc',
+            'FacilityStamp', 'SellerIDTKU', 'BuyerTin', 'BuyerDocument', 'BuyerCountry', 'BuyerDocumentNumber', 'BuyerName',
+            'BuyerAdress', 'BuyerEmail', 'BuyerIDTKU', 'ListOfGoodService'],
+            array_map(fn ($e) => $e->getName(), iterator_to_array($ti->children(), false)));
+        $this->assertSame('2026-11-05', (string) $ti->TaxInvoiceDate);
+        $this->assertSame('04', (string) $ti->TrxCode);
+        $this->assertSame($no1, (string) $ti->RefDesc);
+        $this->assertSame('0987654321098000000000', (string) $ti->SellerIDTKU);
+        $this->assertSame('0012345678901000', (string) $ti->BuyerTin);
+        $this->assertSame('0012345678901000000000', (string) $ti->BuyerIDTKU);
+        $this->assertSame('PT Coretax & Uji', (string) $ti->BuyerName);
+        $this->assertSame('Jl. Faktur <7>', (string) $ti->BuyerAdress);
+        $this->assertSame('pajak@uji.local', (string) $ti->BuyerEmail);
+        $g = $ti->ListOfGoodService->GoodService[0];
+        $this->assertSame(['B', '100000', '100000', '91666.67', '12', '11000', 'UM.0033', '000000'],
+            [(string) $g->Opt, (string) $g->Price, (string) $g->TaxBase, (string) $g->OtherTaxBase, (string) $g->VATRate,
+             (string) $g->VAT, (string) $g->Unit, (string) $g->Code]);
+        $this->assertStringNotContainsString($no2, $xml);
+
+        // Endpoint ekspor.
+        $this->actingAs($this->admin());
+        $res = $this->get(route('tax-reports.export-coretax', ['year' => 2026, 'month' => 11]));
+        $res->assertOk();
+        $this->assertStringContainsString('application/xml', (string) $res->headers->get('content-type'));
+        $this->assertStringContainsString('<RefDesc>' . $no1 . '</RefDesc>', $res->getContent());
+        $this->get(route('tax-reports.index', ['year' => 2026, 'month' => 11]))->assertOk()->assertSee('Ekspor XML Coretax');
+    }
+
     public function test_simpan_npwp_pelanggan(): void
     {
         $this->requireNpwp();
