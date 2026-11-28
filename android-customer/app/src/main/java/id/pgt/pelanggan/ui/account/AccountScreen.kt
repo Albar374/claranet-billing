@@ -23,12 +23,14 @@ import androidx.compose.material.icons.automirrored.outlined.Logout
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.CardGiftcard
+import androidx.compose.material.icons.outlined.DataUsage
 import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Headset
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.People
 import androidx.compose.material.icons.outlined.Speed
+import androidx.compose.material.icons.outlined.Stars
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.WarningAmber
 import androidx.compose.material3.AlertDialog
@@ -115,14 +117,16 @@ fun AccountScreen(nav: NavController) {
                         MenuGroup("Akun") {
                             if (f?.wallet != false) MenuRow(Icons.Outlined.AccountBalanceWallet, "Saldo") { nav.navigate(Routes.WALLET) }
                             if (f?.contract == true) MenuRow(Icons.Outlined.Description, "Kontrak Berlangganan") { nav.navigate(Routes.CONTRACT) }
+                            if (f?.loyalty == true) MenuRow(Icons.Outlined.Stars, "Poin Loyalitas") { nav.navigate(Routes.POIN) }
                             if (f?.promo == true) MenuRow(Icons.Outlined.CardGiftcard, "Ajak Teman") { showReferral = true }
                             if (linkedCount > 1) MenuRow(Icons.Outlined.People, "Ganti Akun", "$linkedCount akun terhubung") { nav.navigate(Routes.SWITCH_ACCOUNT) }
                             MenuRow(Icons.Outlined.Lock, "Ganti Password") { nav.navigate(Routes.CHANGE_PASSWORD) }
                         }
                     }
 
-                    if (f != null && (f.boost || f.upgrade || f.cuti)) item {
+                    if (f != null && (f.boost || f.upgrade || f.cuti || f.fup)) item {
                         MenuGroup("Layanan") {
+                            if (f.fup) MenuRow(Icons.Outlined.DataUsage, "Kuota & Night Boost") { nav.navigate(Routes.FUP) }
                             if (f.boost) MenuRow(Icons.Outlined.Speed, "Speed Boost") { nav.navigate(Routes.BOOST) }
                             if (f.upgrade || f.cuti) MenuRow(Icons.Outlined.SwapVert, if (f.upgrade) "Ubah Paket" else "Cuti Berlangganan") { nav.navigate(Routes.UPGRADE) }
                         }

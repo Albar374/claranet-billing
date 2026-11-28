@@ -362,6 +362,9 @@ Panggil setelah login / saat aplikasi dibuka untuk menampilkan atau menyembunyik
 | `autopay` | Kartu Bayar Otomatis di Saldo (§16) | `wallet_enabled` + tabel saldo — baru 1.0.54 |
 | `quality` | Kartu & layar Kualitas Koneksi (§17) | fitur kualitas koneksi aktif — baru 1.0.56 |
 | `prepaid` | Kartu & layar Paket Prabayar (§18) | fitur prabayar aktif **dan** pelanggan prabayar — baru 1.0.56 |
+| `fup` | Kartu & layar Kuota (FUP) & Night Boost (§21) | fitur FUP aktif **dan** paket pelanggan punya aturan kuota / malam — baru 1.0.58 |
+| `loyalty` | Kartu & layar Poin Loyalitas (§22) | fitur poin loyalitas aktif — baru 1.0.58 |
+| `bank_transfer` | Kartu Transfer Bank di detail tagihan (§23) | fitur mutasi bank aktif + minimal satu rekening — baru 1.0.58 |
 
 Kunci tambahan: `notif_poll_minutes` (int, ≥ 15) — interval polling feed notifikasi (§14).
 
@@ -606,3 +609,105 @@ Perluasan `GET /tickets/{id}` (§4) — dan item `GET /tickets` bila tersedia:
 ### Notifikasi
 `ticket_tech_otw` (teknisi berangkat, isi pesan memuat ETA) dan `ticket_tech_arrived` (teknisi tiba) —
 `target: { "screen": "ticket", "id": <id tiket> }`. Aplikasi memakai kanal notifikasi "Kedatangan Teknisi" (prioritas tinggi).
+
+---
+
+## 21. Kuota (FUP) & Night Boost (token) — baru 1.0.58
+
+Batas pemakaian bulanan per paket (lewat kuota → kecepatan diturunkan) dan jam malam dengan kecepatan lebih tinggi
+(opsional tidak dihitung kuota). Tampilkan kartu Beranda & layar **Kuota & Night Boost** hanya bila
+`app-config.features.fup = true` (fitur aktif **dan** paket pelanggan punya aturan FUP atau malam). Aplikasi 1.4.0.
+
+### GET /fup
+Limiter `pelanggan-app-read`.
+```json
+{ "success": true, "enabled": true, "has_fup": true,
+  "period": { "start": "2026-11-01T00:00:00+07:00", "end": "2026-11-30T23:59:59+07:00" },
+  "quota_gb": 300, "used_gb": 245.6, "extra_gb": 50,
+  "throttled": false, "normal_speed": "20 Mbps", "throttle_speed": "5 Mbps",
+  "night": { "start": "23:00", "end": "06:00", "speed": "40 Mbps", "uncounted": true, "active_now": false },
+  "topups": [ { "id": 2, "name": "Kuota +50 GB", "gb": 50, "price": 25000, "days": 30 } ] }
+```
+- `quota_gb` `null` = tanpa batas kuota (paket hanya punya aturan malam); kuota total = `quota_gb + extra_gb`
+  (`extra_gb` = kuota tambahan hasil top up periode ini). Aplikasi menampilkan bar `used_gb / (quota_gb + extra_gb)`
+  (kuning ≥ 80 %, merah saat `throttled`).
+- `throttled: true` → aplikasi menampilkan "Kecepatan diturunkan" dengan `throttle_speed`.
+- `night` `null` bila paket tanpa Night Boost. `active_now` = jam malam sedang berlaku (badge "Aktif").
+- `has_fup:false` dan `night:null` → layar menampilkan "Paket Anda tidak memakai batas kuota".
+- Fitur mati → `{ "success": true, "enabled": false }`; 404/403 (server lama) diperlakukan sama.
+
+### POST /fup/topup
+Body `{ "topup_id": 2 }` → potong saldo (§8), tambah kuota, kembalikan kecepatan normal bila sedang diturunkan.
+Limiter `pelanggan-app-write`.
+```json
+{ "success": true, "message": "Kuota +50 GB aktif", "fup": { "...": "sama dengan GET /fup" } }
+```
+Saldo kurang → **422** `{ "success": false, "message": "Saldo kurang Rp 10.000", "shortfall": 10000 }` → aplikasi
+menampilkan pesan + tombol **Isi Saldo**. Setelah berhasil aplikasi memuat ulang `GET /fup`.
+
+### Notifikasi
+`fup_warning` (pemakaian 80 %), `fup_throttled` (kuota habis, kecepatan diturunkan), `fup_topup` (kuota tambahan aktif) —
+`target: { "screen": "fup", "id": null }`. Kanal notifikasi aplikasi: Tagihan & Pembayaran.
+
+---
+
+## 22. Poin Loyalitas (token) — baru 1.0.58
+
+Poin dari bayar tepat waktu, bayar otomatis, referal berhasil, dan lama berlangganan; ditukar dengan saldo,
+voucher Speed Boost, atau potongan tagihan. Tampilkan kartu Beranda & menu Akun **Poin Loyalitas** hanya bila
+`app-config.features.loyalty = true`. Aplikasi 1.4.0.
+
+### GET /poin
+Limiter `pelanggan-app-read`.
+```json
+{ "success": true, "enabled": true, "balance": 1250,
+  "expiring": { "points": 200, "at": "2026-12-31T23:59:59+07:00" },
+  "history": [ { "date": "2026-11-05T10:12:00+07:00", "points": 10, "description": "Bayar tepat waktu (INV-2026-11-0012)" },
+               { "date": "2026-10-20T09:00:00+07:00", "points": -500, "description": "Tukar: Saldo Rp 25.000" } ],
+  "rewards": [ { "id": 1, "name": "Saldo Rp 25.000", "points": 500, "type": "saldo", "value": 25000,
+                 "description": "Saldo langsung masuk ke akun" } ],
+  "rules": [ "Bayar tepat waktu +10 poin", "Bayar otomatis +5 poin" ] }
+```
+- `expiring` `null` bila tidak ada poin yang akan kedaluwarsa; selain itu aplikasi menampilkan peringatan.
+- `history[].points` positif = masuk, negatif = ditukar / kedaluwarsa (urut terbaru dulu).
+- `rewards[].type`: `saldo` (nilai Rupiah ke saldo §8) · `boost` (voucher Speed Boost §7) · `invoice_discount`
+  (potongan tagihan berikutnya, nilai Rupiah). Tombol **Tukar** nonaktif bila `balance < points`.
+- Fitur mati → `{ "success": true, "enabled": false }`; 404/403 diperlakukan sama.
+
+### POST /poin/tukar
+Body `{ "reward_id": 1 }`. Limiter `pelanggan-app-write`.
+```json
+{ "success": true, "message": "Saldo Rp 25.000 masuk ke akun Anda", "balance": 750 }
+```
+Poin kurang → **422** `{ "success": false, "message": "Poin kurang 250" }` (aplikasi menampilkan pesan lalu memuat ulang).
+
+### Notifikasi
+`poin_earned` (poin bertambah) — `target: { "screen": "poin", "id": null }`. Kanal: Info & Promo.
+
+---
+
+## 23. Transfer bank dengan kode unik (token) — baru 1.0.58
+
+Pembayaran transfer manual ke rekening perusahaan dengan **nominal unik** (sisa tagihan + kode 1..999) yang
+dicocokkan otomatis dari mutasi bank. Aplikasi 1.4.0 menampilkan kartu **Transfer Bank** di detail tagihan
+(di bawah pilihan bayar, hanya untuk tagihan yang belum lunas) bila `app-config.features.bank_transfer = true`.
+
+### GET /invoices/{id}/transfer
+Jalur mengikuti endpoint tagihan aplikasi (`/invoices/{id}`, `/invoices/{id}/pay`, …). Aplikasi 1.4.0 juga menerima
+`GET /tagihan/{id}/transfer` bila jalur pertama 404. Limiter `pelanggan-app-read`; tagihan milik pelanggan lain → 404.
+```json
+{ "success": true, "enabled": true, "invoice_id": 812,
+  "amount": 150123, "unique_code": 123,
+  "accounts": [ { "bank": "BCA", "number": "1234567890", "name": "PT Contoh Net" } ],
+  "expires_at": "2026-12-05T23:59:59+07:00",
+  "note": "Pembayaran terverifikasi otomatis maks. 15 menit setelah transfer." }
+```
+- `amount` = nominal transfer **persis** (sudah termasuk `unique_code`). Aplikasi menyorot 3 digit terakhir, tombol
+  **Salin** nominal (angka saja, mis. `150123`) dan **Salin** nomor rekening (tanpa spasi/strip).
+- `expires_at` boleh `null` (kode unik tidak kedaluwarsa). `note` opsional, ditampilkan apa adanya.
+- `accounts` kosong / fitur mati → `{ "success": true, "enabled": false }` → kartu tidak tampil; 404/403 sama.
+- Tombol "Saya sudah transfer — cek status" memakai `GET /invoices/{id}/payment-status` (§3).
+
+### Notifikasi
+`payment_matched` — transfer dicocokkan otomatis dan tagihan lunas; `target: { "screen": "invoice", "id": <id tagihan> }`
+(layar detail tagihan, kanal Tagihan & Pembayaran).

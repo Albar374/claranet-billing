@@ -1997,6 +1997,13 @@ require __DIR__.'/features/prepaid.php';         // PAKET PRABAYAR: masa aktif d
 require __DIR__.'/features/device_portal.php';   // PERANGKAT: tombol Segarkan perangkat tersambung (portal)
 require __DIR__.'/features/dispatch.php';        // SMART DISPATCH: saran teknisi + status Berangkat/Tiba (portal teknisi)
 require __DIR__.'/features/low_stock.php';       // STOK MENIPIS: peringatan stok minimum + draft pembelian (Inventaris)
+require __DIR__.'/features/ipam.php';            // IPAM: pemakaian IP Pool, IP statis, konflik (baca-saja)
+require __DIR__.'/features/capacity.php';        // KAPASITAS JARINGAN: port ODP/ODC + permintaan belum tercover
+require __DIR__.'/features/integration_health.php'; // KESEHATAN INTEGRASI: cek harian payment/WA/RADIUS/MikroTik/OLT/GenieACS
+require __DIR__.'/features/bank_mutation.php';   // MUTASI BANK OTOMATIS: kode unik transfer + webhook mutasi + antrian tinjau
+require __DIR__.'/features/collector.php';       // KOLEKTOR LAPANGAN: tagih tunai + setoran kolektor (admin + kolektor)
+require __DIR__.'/features/loyalty.php';         // POIN LOYALITAS: aturan, hadiah, ledger (admin) + tukar poin (portal)
+require __DIR__.'/features/fup.php';             // FUP & NIGHT BOOST: kuota per paket, throttle, kecepatan malam, top-up kuota (admin + portal)
 Route::prefix('webhook')->group(function () {
     Route::post('midtrans', [\App\Http\Controllers\Webhook\MidtransController::class, 'handle'])->name('webhook.midtrans');
     Route::post('xendit', [\App\Http\Controllers\Webhook\XenditController::class, 'handle'])->name('webhook.xendit');

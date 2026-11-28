@@ -17,6 +17,8 @@ class WalletTransaction extends Model
         'withdraw'     => 'Penarikan',
         'boost'        => 'Speed Boost',
         'prepaid'      => 'Paket Prabayar',
+        'fup'          => 'Top-up Kuota',
+        'loyalty'      => 'Tukar Poin',
     ];
 
     protected $fillable = ['customer_id', 'type', 'amount', 'balance_after', 'invoice_id', 'reference', 'note', 'proof_path', 'created_by'];

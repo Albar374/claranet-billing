@@ -270,6 +270,8 @@
             </div>
             @endif
 
+            @include('features.bank-mutation.partials.public-invoice', ['invoice' => $invoice]) {{-- MUTASI BANK --}}
+
             <div class="pay-section" style="margin-top:20px">
                 <h3>&#128176; Pilih Metode Pembayaran</h3>
 

@@ -115,6 +115,8 @@
     <span class="text-xs font-semibold px-3 py-2 rounded-xl shrink-0" style="background:rgba(255,255,255,.2);">{{ $__boost ? 'Lihat' : 'Boost' }} <i class="fas fa-chevron-right text-[10px]"></i></span>
 </a>
 @endif
+@includeIf('features.loyalty._portal-banner', ['customer' => $customer]) {{-- POIN LOYALITAS: tukar poin --}}
+@includeIf('features.fup.portal._dashboard-card', ['customer' => $customer]) {{-- FUP & NIGHT BOOST --}}
 {{-- Poin Pelanggan — gradient inline style supaya pasti apply walau class belum ter-bundle --}}
 <div class="rounded-2xl p-5 text-white" style="background:linear-gradient(90deg,#facc15 0%,#fb923c 100%);">
     <div class="flex items-center justify-between">

@@ -592,6 +592,30 @@ Schedule::command('inventory:low-stock')
 Schedule::command('prepaid:expire')->everyFiveMinutes()->name('prepaid-expire')
     ->when(fn () => (string) setting('prepaid_enabled', '0') === '1')
     ->withoutOverlapping(10);
+/* KESEHATAN INTEGRASI: cek payment gateway/WA/RADIUS/MikroTik/OLT/GenieACS → riwayat + notifikasi staf saat
+   status berubah — harian jam health_daily_time (default 06:00). Master health_enabled (default 0). */
+Schedule::command('integration:health')
+    ->dailyAt($schedTime('health_daily_time', '06:00'))
+    ->timezone('Asia/Jakarta')
+    ->name('integration-health')
+    ->when(fn () => (string) setting('health_enabled', '0') === '1')
+    ->withoutOverlapping(30);
+/* KAPASITAS JARINGAN: notifikasi staf saat ODP/ODC naik level (hampir penuh/penuh) — harian 07:30.
+   Master capacity_enabled + capacity_notify_enabled (default 0). */
+Schedule::command('capacity:check')
+    ->dailyAt('07:30')
+    ->timezone('Asia/Jakarta')
+    ->name('capacity-check')
+    ->when(fn () => (string) setting('capacity_enabled', '0') === '1' && (string) setting('capacity_notify_enabled', '0') === '1')
+    ->withoutOverlapping();
+/* POIN LOYALITAS: poin hangus + poin masa berlangganan + poin referal berhasil (idempoten) — tiap jam menit 17.
+   Master loyalty_enabled (default 0; command juga berhenti sendiri bila mati). */
+Schedule::command('loyalty:process')->hourlyAt(17)->name('loyalty-process')
+    ->when(fn () => (string) setting('loyalty_enabled', '0') === '1')
+    ->withoutOverlapping(30);
+/* FUP & NIGHT BOOST: sampel pemakaian RADIUS + terapkan/lepas throttle & kecepatan malam — tiap 5 menit.
+   Tanpa gate saklar: saat fup_enabled (default 0) mati, command hanya mengembalikan kecepatan yang masih terpasang. */
+Schedule::command('fup:run')->everyFiveMinutes()->name('fup-run')->withoutOverlapping(15);
 /* MODE AMAN BROADCAST WA: kirim antrian broadcast massal (jeda acak, gate balasan per batch, kuota harian) —
    tiap menit, satu putaran < 50 detik. Didaftarkan PALING AKHIR agar jeda (sleep) di dalamnya tidak
    menunda jadwal lain pada menit yang sama. */

@@ -498,6 +498,7 @@
 
         <!-- Right Sidebar -->
         <div class="space-y-5">
+            @include('features.bank-mutation.partials.admin-invoice', ['invoice' => $invoice]) {{-- MUTASI BANK --}}
 
             <!-- Pay Now -->
             @if(in_array($invoice->status, ['unpaid', 'partial', 'overdue']))

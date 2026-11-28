@@ -28,6 +28,12 @@ data class AppFeatures(
     val quality: Boolean = false,
     /** Paket prabayar — true hanya bila fitur aktif DAN pelanggan prabayar (sejak 1.3.0). */
     val prepaid: Boolean = false,
+    /** Kuota (FUP) & Night Boost — true bila fitur aktif DAN paket punya aturan FUP/malam (sejak 1.4.0). */
+    val fup: Boolean = false,
+    /** Poin Loyalitas (sejak 1.4.0). */
+    val loyalty: Boolean = false,
+    /** Transfer bank dengan kode unik di detail tagihan (sejak 1.4.0). */
+    @SerialName("bank_transfer") val bankTransfer: Boolean = false,
 )
 
 @Serializable

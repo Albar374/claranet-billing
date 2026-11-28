@@ -45,7 +45,9 @@ import id.pgt.pelanggan.ui.device.DeviceScreen
 import id.pgt.pelanggan.ui.home.HomeScreen
 import id.pgt.pelanggan.ui.info.AnnouncementsScreen
 import id.pgt.pelanggan.ui.info.ContactScreen
+import id.pgt.pelanggan.ui.fup.FupScreen
 import id.pgt.pelanggan.ui.info.OutageScreen
+import id.pgt.pelanggan.ui.loyalty.PoinScreen
 import id.pgt.pelanggan.ui.notif.NotificationsScreen
 import id.pgt.pelanggan.ui.prepaid.PrepaidScreen
 import id.pgt.pelanggan.ui.quality.QualityScreen
@@ -129,6 +131,8 @@ fun AppNav(nav: NavHostController = rememberNavController()) {
             composable(Routes.UPGRADE) { UpgradeScreen(nav) }
             composable(Routes.QUALITY) { QualityScreen(nav) }
             composable(Routes.PREPAID) { PrepaidScreen(nav) }
+            composable(Routes.FUP) { FupScreen(nav) }
+            composable(Routes.POIN) { PoinScreen(nav) }
 
             // Akun
             composable(Routes.CONTRACT) { ContractScreen(nav) }

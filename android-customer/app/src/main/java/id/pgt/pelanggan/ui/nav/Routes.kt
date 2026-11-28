@@ -39,6 +39,10 @@ object Routes {
     const val QUALITY = "kualitas"
     /** Paket prabayar (beli dari saldo) — sejak 1.3.0. */
     const val PREPAID = "prabayar"
+    /** Kuota (FUP) & Night Boost, beli kuota tambahan dari saldo — sejak 1.4.0. */
+    const val FUP = "kuota"
+    /** Poin loyalitas (saldo poin, riwayat, tukar hadiah) — sejak 1.4.0. */
+    const val POIN = "poin"
 
     // ── Akun ────────────────────────────────────────────────────────────────
     const val CONTRACT = "kontrak"

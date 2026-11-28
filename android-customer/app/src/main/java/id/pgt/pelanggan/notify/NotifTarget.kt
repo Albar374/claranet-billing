@@ -11,7 +11,7 @@ import kotlinx.coroutines.flow.asStateFlow
 /**
  * Tujuan saat notifikasi sistem diketuk. [screen] = `target.screen` dari server:
  * invoice, ticket, wallet, boost, contract, outage, upgrade, announcement, chat, notifications,
- * quality & prepaid (sejak 1.3.0).
+ * quality & prepaid (sejak 1.3.0), fup & poin (sejak 1.4.0).
  */
 data class NotifTarget(val screen: String, val id: Long?, val account: String?) {
 
@@ -43,7 +43,7 @@ data class NotifTarget(val screen: String, val id: Long?, val account: String?) 
         fun screenFromType(type: String?): String {
             val t = type.orEmpty()
             return when {
-                t.startsWith("invoice") -> "invoice"
+                t.startsWith("invoice") || t == "payment_matched" -> "invoice"
                 t.startsWith("ticket") || t == "progress_added" || t == "survey" -> "ticket"
                 t == "wallet" -> "wallet"
                 t == "incident" || t.startsWith("outage") -> "outage"
@@ -54,6 +54,8 @@ data class NotifTarget(val screen: String, val id: Long?, val account: String?) 
                 t.startsWith("chat") -> "chat"
                 t.startsWith("quality") -> "quality"
                 t.startsWith("prepaid") -> "prepaid"
+                t.startsWith("fup") -> "fup"
+                t.startsWith("poin") || t.startsWith("loyalty") -> "poin"
                 else -> "notifications"
             }
         }
@@ -95,6 +97,8 @@ fun NavController.openNotifTarget(t: NotifTarget) {
         "chat" -> navigate(Routes.CHAT) { launchSingleTop = true }
         "quality" -> navigate(Routes.QUALITY) { launchSingleTop = true }
         "prepaid" -> navigate(Routes.PREPAID) { launchSingleTop = true }
+        "fup" -> navigate(Routes.FUP) { launchSingleTop = true }
+        "poin" -> navigate(Routes.POIN) { launchSingleTop = true }
         else -> navigate(Routes.NOTIFICATIONS) { launchSingleTop = true }
     }
 }

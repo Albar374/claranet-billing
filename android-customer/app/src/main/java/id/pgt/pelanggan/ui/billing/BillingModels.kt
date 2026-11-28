@@ -174,6 +174,8 @@ data class BillingFeatures(
     val wallet: Boolean = false,
     @SerialName("wallet_topup") val walletTopup: Boolean = false,
     @SerialName("online_payment") val onlinePayment: Boolean = true,
+    /** Transfer bank manual dengan kode unik di detail tagihan (sejak 1.4.0). */
+    @SerialName("bank_transfer") val bankTransfer: Boolean = false,
 )
 
 @Serializable
@@ -188,4 +190,25 @@ data class PaymentGateway(
 data class BillingAppConfig(
     val features: BillingFeatures = BillingFeatures(),
     @SerialName("payment_gateways") val paymentGateways: List<PaymentGateway> = emptyList(),
+)
+
+// ── Transfer bank dengan kode unik (sejak 1.4.0, docs §23) ─────────────────
+@Serializable
+data class BankAccount(
+    val bank: String? = null,
+    val number: FlexString? = null,
+    val name: String? = null,
+)
+
+@Serializable
+data class BankTransferInfo(
+    val success: Boolean = true,
+    val enabled: Boolean = false,
+    @SerialName("invoice_id") val invoiceId: FlexLong? = null,
+    /** Nominal transfer PERSIS (sisa tagihan + kode unik). */
+    val amount: Money = 0.0,
+    @SerialName("unique_code") val uniqueCode: FlexLong = 0,
+    val accounts: List<BankAccount> = emptyList(),
+    @SerialName("expires_at") val expiresAt: String? = null,
+    val note: String? = null,
 )

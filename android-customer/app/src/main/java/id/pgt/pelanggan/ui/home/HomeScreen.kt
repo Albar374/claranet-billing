@@ -27,7 +27,9 @@ import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.automirrored.outlined.Chat
 import androidx.compose.material.icons.outlined.Campaign
 import androidx.compose.material.icons.outlined.ConfirmationNumber
+import androidx.compose.material.icons.outlined.DataUsage
 import androidx.compose.material.icons.outlined.Description
+import androidx.compose.material.icons.outlined.Stars
 import androidx.compose.material.icons.outlined.Headset
 import androidx.compose.material.icons.outlined.NetworkCheck
 import androidx.compose.material.icons.outlined.Notifications
@@ -42,6 +44,7 @@ import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -72,6 +75,13 @@ import id.pgt.pelanggan.data.InvoiceSummary
 import id.pgt.pelanggan.data.Slide
 import id.pgt.pelanggan.ui.account.AppConfigRepo
 import id.pgt.pelanggan.ui.account.AppFeatures
+import id.pgt.pelanggan.ui.fup.FupResponse
+import id.pgt.pelanggan.ui.fup.fupProgress
+import id.pgt.pelanggan.ui.fup.fupSummary
+import id.pgt.pelanggan.ui.fup.loadFup
+import id.pgt.pelanggan.ui.loyalty.PoinResponse
+import id.pgt.pelanggan.ui.loyalty.formatPoin
+import id.pgt.pelanggan.ui.loyalty.loadPoin
 import id.pgt.pelanggan.ui.prepaid.PrepaidResponse
 import id.pgt.pelanggan.ui.prepaid.loadPrepaid
 import id.pgt.pelanggan.ui.prepaid.prepaidCountdown
@@ -140,6 +150,15 @@ fun HomeScreen(nav: NavController) {
     LaunchedEffect(features.prepaid, loader.result) {
         if (features.prepaid && loader.result != null) prepaid = runCatching { loadPrepaid() }.getOrNull() ?: prepaid
     }
+    // Sejak 1.4.0: kartu Kuota (FUP) & Poin Loyalitas — features.fup / features.loyalty.
+    var fup by remember { mutableStateOf<FupResponse?>(null) }
+    var poin by remember { mutableStateOf<PoinResponse?>(null) }
+    LaunchedEffect(features.fup, loader.result) {
+        if (features.fup && loader.result != null) fup = runCatching { loadFup() }.getOrNull() ?: fup
+    }
+    LaunchedEffect(features.loyalty, loader.result) {
+        if (features.loyalty && loader.result != null) poin = runCatching { loadPoin() }.getOrNull() ?: poin
+    }
     fun go(a: QuickAction) {
         if (a.tab) nav.navigateTab(a.route) else nav.navigate(a.route)
     }
@@ -160,7 +179,9 @@ fun HomeScreen(nav: NavController) {
                                 nav.navigateTab(Routes.TICKETS)
                             }
                             if (features.prepaid && prepaid?.enabled != false) PrepaidCard(prepaid) { nav.navigate(Routes.PREPAID) }
+                            if (features.fup && fup?.let { it.enabled && (it.hasFup || it.night != null) } != false) FupCard(fup) { nav.navigate(Routes.FUP) }
                             if (features.quality && quality?.enabled != false) QualityCard(quality) { nav.navigate(Routes.QUALITY) }
+                            if (features.loyalty && poin?.enabled != false) PoinCard(poin) { nav.navigate(Routes.POIN) }
                             if (chatOn) ChatCard { nav.navigate(Routes.CHAT) }
                             QuickGrid(::go)
                             if (data.slides.isNotEmpty()) Slides(data.slides)
@@ -308,6 +329,61 @@ private fun PrepaidCard(p: PrepaidResponse?, onClick: () -> Unit) {
                 val warn = p != null && (a == null || (a.daysLeft ?: 99) <= 1)
                 Text(sub, style = MaterialTheme.typography.bodySmall,
                     color = if (warn) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+            Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun FupCard(f: FupResponse?, onClick: () -> Unit) {
+    SectionCard(onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.DataUsage, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text("Kuota Internet", fontWeight = FontWeight.SemiBold)
+                Text(f?.let { fupSummary(it) } ?: "Pantau pemakaian kuota & Night Boost",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (f?.throttled == true) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant)
+                val p = f?.let { fupProgress(it) }
+                if (p != null) {
+                    Spacer(Modifier.height(6.dp))
+                    LinearProgressIndicator(
+                        progress = { p },
+                        modifier = Modifier.fillMaxWidth().height(6.dp).clip(RoundedCornerShape(3.dp)),
+                        color = if (f?.throttled == true || p >= 0.8f) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                        trackColor = MaterialTheme.colorScheme.surfaceVariant,
+                    )
+                }
+            }
+            Spacer(Modifier.width(8.dp))
+            Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
+    }
+}
+
+@Composable
+private fun PoinCard(p: PoinResponse?, onClick: () -> Unit) {
+    SectionCard(onClick = onClick) {
+        Row(verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(40.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape), contentAlignment = Alignment.Center) {
+                Icon(Icons.Outlined.Stars, null, tint = MaterialTheme.colorScheme.onPrimaryContainer)
+            }
+            Spacer(Modifier.width(12.dp))
+            Column(Modifier.weight(1f)) {
+                Text(if (p != null) "${formatPoin(p.balance)} poin" else "Poin Loyalitas", fontWeight = FontWeight.SemiBold)
+                val exp = p?.expiring?.takeIf { it.points > 0 }
+                Text(
+                    when {
+                        exp != null -> "${formatPoin(exp.points)} poin segera kedaluwarsa" + (exp.at?.let { " (${formatDate(it)})" } ?: "")
+                        else -> "Tukar poin dengan saldo, Speed Boost, atau potongan tagihan"
+                    },
+                    style = MaterialTheme.typography.bodySmall,
+                    color = if (exp != null) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
             Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }

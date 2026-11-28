@@ -123,6 +123,24 @@ Semua fitur baru tersembunyi / menampilkan pesan ramah bila server lama (404/403
 
 Rincian API: `billing/docs/api-aplikasi-pelanggan.md` §17–§20.
 
+## 1.4.0 (versionCode 5) — server billing 1.0.58
+
+Semua fitur baru tersembunyi bila server lama (404/403), saklar app-config mati, atau kunci tidak dikirim.
+
+- **Kuota (FUP) & Night Boost** — `ui/fup/` (rute `kuota`): `GET fup` → bar pemakaian (kuota + tambahan), status kecepatan
+  normal/diturunkan, kartu Night Boost (jam, kecepatan, tidak dihitung kuota, badge Aktif), daftar kuota tambahan;
+  `POST fup/topup {topup_id}` dari saldo dengan konfirmasi; 422 → "Saldo kurang Rp X" + Isi Saldo. Kartu Beranda + menu
+  Akun › Layanan bila `features.fup`.
+- **Poin Loyalitas** — `ui/loyalty/` (rute `poin`): `GET poin` → saldo poin, peringatan kedaluwarsa, hadiah (Tukar nonaktif bila
+  poin kurang), cara mendapat poin, riwayat; `POST poin/tukar {reward_id}`. Kartu Beranda + menu Akun bila `features.loyalty`.
+- **Transfer bank kode unik** — `ui/billing/BankTransferCard.kt` di detail tagihan belum lunas bila `features.bank_transfer`:
+  `GET invoices/{id}/transfer` (cadangan `tagihan/{id}/transfer`), nominal persis (3 digit kode unik disorot), Salin nominal &
+  nomor rekening, berlaku sampai, catatan, tombol cek status.
+- **Notifikasi** — `fup_*` → layar kuota (kanal Tagihan), `poin_*` → layar poin, `payment_matched` → detail tagihan.
+  `NotifTarget` mengenal screen `fup` & `poin`.
+
+Rincian API: `billing/docs/api-aplikasi-pelanggan.md` §21–§23.
+
 ## Aturan untuk agen / pengembang fitur
 
 1. **Satu paket per fitur** (`ui/billing`, `ui/tickets`, ...). Model + API fitur ada di paket itu:

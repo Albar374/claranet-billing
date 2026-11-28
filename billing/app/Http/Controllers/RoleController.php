@@ -66,10 +66,15 @@ class RoleController extends Controller
                 ['permission' => 'saldo.index',           'label' => 'Saldo Pelanggan', 'icon' => 'fa-wallet'],
                 ['permission' => 'boosts.index',          'label' => 'Speed Boost (Edit = produk, beri/hentikan, pengaturan)', 'icon' => 'fa-bolt'], // SPEED BOOST
                 ['permission' => 'prepaid.index',         'label' => 'Paket Prabayar (Edit = produk, tambah masa aktif, tipe tagihan, pengaturan)', 'icon' => 'fa-hourglass-half'], // PAKET PRABAYAR
+                ['permission' => 'fup.index',             'label' => 'FUP & Night Boost (Edit = aturan paket, produk kuota, beri/reset kuota, pengaturan)', 'icon' => 'fa-gauge-simple'], // FUP & NIGHT BOOST
+                ['permission' => 'loyalty.index',         'label' => 'Poin Loyalitas (Edit = aturan, hadiah, koreksi poin)', 'icon' => 'fa-star'], // POIN LOYALITAS
+                ['permission' => 'bank-mutations.index',  'label' => 'Mutasi Bank (Edit = cocokkan manual, impor, pengaturan)', 'icon' => 'fa-building-columns'], // MUTASI BANK OTOMATIS
             ]],
             ['section' => 'TRANSAKSI', 'items' => [
                 ['permission' => 'kemitraan.transaksi',   'label' => 'Transaksi',   'icon' => 'fa-money-bill-wave'],
                 ['permission' => 'invoices.titip-bayar', 'label' => 'Titip Bayar', 'icon' => 'fa-hand-holding-dollar'],
+                ['permission' => 'collector.index',      'label' => 'Kolektor Lapangan (Edit = penugasan, terima/tolak setoran, pengaturan)', 'icon' => 'fa-person-walking'], // KOLEKTOR LAPANGAN
+                ['permission' => 'collector.tasks',      'label' => 'Tagih Lapangan — kolektor (Edit = catat bayar tunai, kunjungan, setoran)', 'icon' => 'fa-hand-holding-dollar'], // KOLEKTOR LAPANGAN
             ]],
             ['section' => 'FINANCE', 'items' => [
                 ['permission' => 'finance.index',              'label' => 'Dashboard Finance', 'icon' => 'fa-chart-pie'],
@@ -166,6 +171,7 @@ class RoleController extends Controller
                 ['permission' => 'mikrotik.index',           'label' => 'Router Mikrotik',      'icon' => 'fa-server'],
                 ['permission' => 'pppoe-profiles.index',     'label' => 'Profile PPPoE',        'icon' => 'fa-sliders'],
                 ['permission' => 'ip-pools.index',           'label' => 'IP Pool',              'icon' => 'fa-network-wired'],
+                ['permission' => 'ipam.index',               'label' => 'IPAM (Edit = pengaturan)', 'icon' => 'fa-sitemap'], // IPAM
                 ['permission' => 'mikrotik.config',          'label' => 'Konfigurasi Mikrotik', 'icon' => 'fa-terminal'],
                 ['permission' => 'mikrotik.isolir-template', 'label' => 'Template Isolir',      'icon' => 'fa-paint-brush'],
                 ['permission' => 'vouchers.index',           'label' => 'Voucher Hotspot',      'icon' => 'fa-ticket'],
@@ -185,6 +191,7 @@ class RoleController extends Controller
                 ['permission' => 'network-routers.index', 'label' => 'Router',               'icon' => 'fa-route'],
                 ['permission' => 'odcs.index',            'label' => 'ODC',                  'icon' => 'fa-box-open'],
                 ['permission' => 'odps.index',            'label' => 'ODP',                  'icon' => 'fa-code-branch'],
+                ['permission' => 'capacity.index',        'label' => 'Kapasitas Jaringan (Edit = pengaturan)', 'icon' => 'fa-chart-pie'], // KAPASITAS JARINGAN
                 ['permission' => 'infra-requests.index',  'label' => 'Request Update Infra', 'icon' => 'fa-inbox'],
             ]],
             ['section' => 'MONITORING', 'items' => [
@@ -195,6 +202,7 @@ class RoleController extends Controller
                 ['permission' => 'genieacs.index',             'label' => 'GenieACS',          'icon' => 'fa-satellite-dish'],
                 ['permission' => 'onu.index',                  'label' => 'ONU Monitor',       'icon' => 'fa-circle-nodes'],
                 ['permission' => 'quality.index',              'label' => 'Kualitas Koneksi (Edit = buat tiket/abaikan/pengaturan)', 'icon' => 'fa-signal'], // KUALITAS KONEKSI
+                ['permission' => 'integration-health.index',   'label' => 'Kesehatan Integrasi (Edit = periksa sekarang/pengaturan)', 'icon' => 'fa-heart-pulse'], // KESEHATAN INTEGRASI
             ]],
             ['section' => 'CCTV', 'items' => [
                 ['permission' => 'cctv.dashboard',      'label' => 'Dashboard CCTV',   'icon' => 'fa-gauge-high'],

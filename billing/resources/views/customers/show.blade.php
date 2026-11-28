@@ -459,6 +459,7 @@
             @includeIf('features.quality._panel', ['customer' => $customer]) {{-- KUALITAS KONEKSI --}}
             @includeIf('features.churn._customer-badge', ['customer' => $customer]) {{-- RETENSI: risiko berhenti --}}
             @includeIf('features.customer-groups._customer-card', ['customer' => $customer]) {{-- AKUN INDUK --}}
+            @includeIf('features.fup._customer-panel', ['customer' => $customer]) {{-- FUP & NIGHT BOOST --}}
 
             <!-- Poin Loyalitas -->
             <div class="bg-gradient-to-br from-yellow-50 to-amber-50 rounded-xl border border-amber-200 shadow-sm p-5">
@@ -480,6 +481,7 @@
                     Tiap kelipatan Rp {{ number_format((int) setting('points_per_amount', 10000), 0, ',', '.') }} pembayaran lunas = 1 poin.
                 </p>
             </div>
+            @includeIf('features.loyalty._customer-panel', ['customer' => $customer]) {{-- POIN LOYALITAS --}}
 
         </div>
 

@@ -43,7 +43,7 @@ object NotifyChannels {
 
     /** Kanal dari layar tujuan (`target.screen`, atau hasil [NotifTarget.screenFromType]). */
     fun forScreen(screen: String): String = when (screen) {
-        "invoice", "wallet", "boost", "prepaid" -> BILLING
+        "invoice", "wallet", "boost", "prepaid", "fup" -> BILLING
         "outage" -> OUTAGE
         "ticket" -> TICKET
         "chat" -> CHAT

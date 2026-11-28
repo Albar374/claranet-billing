@@ -23,12 +23,14 @@ import androidx.compose.material.icons.automirrored.outlined.ReceiptLong
 import androidx.compose.material.icons.outlined.AccountBalanceWallet
 import androidx.compose.material.icons.outlined.Bolt
 import androidx.compose.material.icons.outlined.ConfirmationNumber
+import androidx.compose.material.icons.outlined.DataUsage
 import androidx.compose.material.icons.outlined.DoneAll
 import androidx.compose.material.icons.outlined.Engineering
 import androidx.compose.material.icons.outlined.NetworkCheck
 import androidx.compose.material.icons.outlined.Timer
 import androidx.compose.material.icons.outlined.Notifications
 import androidx.compose.material.icons.outlined.NotificationsNone
+import androidx.compose.material.icons.outlined.Stars
 import androidx.compose.material.icons.outlined.SwapVert
 import androidx.compose.material.icons.outlined.ThumbUp
 import androidx.compose.material.icons.outlined.WarningAmber
@@ -167,7 +169,7 @@ fun NotificationsScreen(nav: NavController) {
 
 private fun iconFor(type: String?): ImageVector = when {
     type == null -> Icons.Outlined.Notifications
-    type.startsWith("invoice") -> Icons.AutoMirrored.Outlined.ReceiptLong
+    type.startsWith("invoice") || type == "payment_matched" -> Icons.AutoMirrored.Outlined.ReceiptLong
     type.startsWith("ticket_tech") -> Icons.Outlined.Engineering
     type.startsWith("ticket") || type == "progress_added" -> Icons.Outlined.ConfirmationNumber
     type == "wallet" -> Icons.Outlined.AccountBalanceWallet
@@ -177,6 +179,8 @@ private fun iconFor(type: String?): ImageVector = when {
     type == "package_change" -> Icons.Outlined.SwapVert
     type.startsWith("quality") -> Icons.Outlined.NetworkCheck
     type.startsWith("prepaid") -> Icons.Outlined.Timer
+    type.startsWith("fup") -> Icons.Outlined.DataUsage
+    type.startsWith("poin") || type.startsWith("loyalty") -> Icons.Outlined.Stars
     else -> Icons.Outlined.Notifications
 }
 
@@ -192,7 +196,7 @@ private fun openNotification(nav: NavController, context: Context, n: AppNotific
             val id = TICKET_ID.find(url)?.groupValues?.get(1)?.toLongOrNull()
             if (id != null) nav.navigate(Routes.ticketDetail(id)) else nav.navigateTab(Routes.TICKETS)
         }
-        type.startsWith("invoice") -> {
+        type.startsWith("invoice") || type == "payment_matched" -> {
             val id = INVOICE_ID.find(url)?.groupValues?.get(1)?.toLongOrNull()
             if (id != null) nav.navigate(Routes.invoiceDetail(id)) else nav.navigateTab(Routes.INVOICES)
         }
@@ -204,6 +208,8 @@ private fun openNotification(nav: NavController, context: Context, n: AppNotific
         type == "package_change" -> nav.navigate(Routes.UPGRADE)
         type.startsWith("quality") -> nav.navigate(Routes.QUALITY)
         type.startsWith("prepaid") -> nav.navigate(Routes.PREPAID)
+        type.startsWith("fup") -> nav.navigate(Routes.FUP)
+        type.startsWith("poin") || type.startsWith("loyalty") -> nav.navigate(Routes.POIN)
         url.isNotBlank() -> openUrl(context, url)
     }
 }

@@ -214,6 +214,10 @@ fun InvoiceDetailScreen(nav: NavController, invoiceId: Long) {
                                     onVa = { pickBank = true },
                                     onCheckout = { startPay("checkout") },
                                 )
+                                // Sejak 1.4.0: transfer bank manual dengan kode unik (features.bank_transfer).
+                                if (config.result?.getOrNull()?.features?.bankTransfer == true) {
+                                    BankTransferCard(invoiceId, inv.remaining, checking, onCheck = { checkNow(silentIfUnpaid = false) })
+                                }
                             }
                         }
                         if (!inv.notes.isNullOrBlank()) {

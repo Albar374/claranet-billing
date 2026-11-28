@@ -664,6 +664,9 @@ class CustomerAppApiController extends Controller
             'autopay'        => $wallet && $this->flag(fn () => Wallet::enabled()),
             'quality'        => $this->flag(fn () => \App\Support\Features\Quality\ConnectionQuality::enabled()), // KUALITAS KONEKSI (GET kualitas)
             'prepaid'        => $this->flag(fn () => \App\Support\Features\Prepaid\Prepaid::available($conn) && \App\Support\Features\Prepaid\Prepaid::isPrepaid($c)), // PAKET PRABAYAR (C3)
+            'bank_transfer'  => $this->flag(fn () => \App\Support\Features\BankMutation\BankMutation::available($conn)), // MUTASI BANK: GET invoices/{id}/transfer (C3)
+            'loyalty'        => $this->flag(fn () => \App\Support\Features\Loyalty\Loyalty::available($conn) && \App\Support\Features\Loyalty\Loyalty::eligible($c)), // POIN LOYALITAS: GET poin, POST poin/tukar (C2)
+            'fup'            => $this->flag(fn () => \App\Support\Features\Fup\Fup::appliesTo($c)), // FUP & NIGHT BOOST: GET fup, POST fup/topup (C1)
         ];
 
         $gateways = $doku ? [[

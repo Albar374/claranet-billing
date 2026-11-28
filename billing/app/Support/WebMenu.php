@@ -117,6 +117,11 @@ class WebMenu
                 ['route' => 'saldo.index',            'icon' => 'fa-wallet',              'label' => 'Saldo Pelanggan'],
                 ['route' => 'boosts.index',           'match' => 'boosts.*', 'icon' => 'fa-bolt', 'label' => 'Speed Boost'], // SPEED BOOST
                 ['route' => 'prepaid.index',          'match' => 'prepaid.*', 'icon' => 'fa-hourglass-half', 'label' => 'Paket Prabayar'], // PAKET PRABAYAR
+                ['route' => 'fup.index',              'match' => 'fup.*', 'icon' => 'fa-gauge-simple', 'label' => 'FUP & Night Boost'], // FUP & NIGHT BOOST
+                ['route' => 'loyalty.index',          'match' => 'loyalty.*', 'icon' => 'fa-star', 'label' => 'Poin Loyalitas'], // POIN LOYALITAS
+                ['route' => 'bank-mutations.index',   'match' => 'bank-mutations.*', 'icon' => 'fa-building-columns', 'label' => 'Mutasi Bank'], // MUTASI BANK OTOMATIS
+                ['route' => 'collector.index',        'icon' => 'fa-person-walking', 'label' => 'Kolektor Lapangan'], // KOLEKTOR LAPANGAN (admin/kasir)
+                ...(\App\Support\Features\Collector\Collector::enabled() ? [['route' => 'collector.tasks', 'icon' => 'fa-hand-holding-dollar', 'label' => 'Tagih Lapangan']] : []), // KOLEKTOR LAPANGAN (kolektor)
             ]],
             ['section' => 'FINANCE', 'items' => [
                 ['route' => 'finance.index',              'icon' => 'fa-chart-pie',           'label' => 'Dashboard Finance'],
@@ -229,6 +234,7 @@ class WebMenu
                 ['route' => 'mikrotik.index',           'icon' => 'fa-server',              'label' => 'Router'],
                 ['route' => 'pppoe-profiles.index',     'icon' => 'fa-sliders',             'label' => 'Profile PPPoE'],
                 ['route' => 'ip-pools.index',           'icon' => 'fa-network-wired',       'label' => 'IP Pool'],
+                ['route' => 'ipam.index',               'match' => 'ipam.*', 'icon' => 'fa-sitemap', 'label' => 'IPAM'], // IPAM
                 ['route' => 'packages.index',           'icon' => 'fa-box',                 'label' => 'Paket Internet'],
                 ['route' => 'regionals.index',          'icon' => 'fa-map',                 'label' => 'Regional Paket'],
                 ['route' => 'mikrotik.config',          'icon' => 'fa-terminal',            'label' => 'Konfigurasi Mikrotik'],
@@ -250,6 +256,7 @@ class WebMenu
                 ['route' => 'network-routers.index','icon' => 'fa-route',               'label' => 'Router'],
                 ['route' => 'odcs.index',           'icon' => 'fa-box-open',            'label' => 'ODC'],
                 ['route' => 'odps.index',           'icon' => 'fa-code-branch',         'label' => 'ODP'],
+                ['route' => 'capacity.index',       'match' => 'capacity.*', 'icon' => 'fa-chart-pie', 'label' => 'Kapasitas Jaringan'], // KAPASITAS JARINGAN
                 ['route' => 'infra-requests.index', 'icon' => 'fa-inbox',               'label' => 'Request Update'],
             ]],
             ['section' => 'MONITORING', 'items' => [
@@ -258,6 +265,7 @@ class WebMenu
                 ['route' => 'monitoring.missing-invoice', 'icon' => 'fa-file-circle-question', 'label' => 'Invoice'],
                 ['route' => 'genieacs.index',             'icon' => 'fa-satellite-dish', 'label' => 'GenieACS'],
                 ['route' => 'quality.index',              'match' => 'quality.*', 'icon' => 'fa-signal', 'label' => 'Kualitas Koneksi'], // KUALITAS KONEKSI
+                ['route' => 'integration-health.index',   'match' => 'integration-health.*', 'icon' => 'fa-heart-pulse', 'label' => 'Kesehatan Integrasi'], // KESEHATAN INTEGRASI
             ]],
             ['section' => 'OLT', 'items' => [
                 ['route' => 'olt.index',                  'icon' => 'fa-network-wired',  'label' => 'Daftar OLT'],

@@ -77,6 +77,7 @@
                 @endif
             </div>
         </div>
+        @include('features.bank-mutation.partials.portal-invoice', ['inv' => $inv]) {{-- MUTASI BANK --}}
     </div>
     @empty
     <div class="text-center py-10">

@@ -235,3 +235,6 @@ require __DIR__.'/features/prepaid_api.php'; // PAKET PRABAYAR: GET prabayar, PO
 require __DIR__.'/features/quality_api.php'; // KUALITAS KONEKSI: GET /api/pelanggan/kualitas (C1)
 require __DIR__.'/features/chat_api.php'; // Chat CS aplikasi pelanggan (AppChat)
 require __DIR__.'/features/autopay_api.php'; // Bayar Otomatis (auto-debit saldo) aplikasi pelanggan
+require __DIR__.'/features/bank_mutation_api.php'; // MUTASI BANK: GET /api/pelanggan/invoices/{id}/transfer (C3)
+require __DIR__.'/features/loyalty_api.php'; // POIN LOYALITAS: GET poin, POST poin/tukar (C2)
+require __DIR__.'/features/fup_api.php'; // FUP & NIGHT BOOST: GET fup, POST fup/topup (C1)

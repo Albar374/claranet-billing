@@ -411,6 +411,7 @@ class InvoiceService
                     $customer->increment('total_points', $earned);
                 }
             }
+            try { \App\Support\Features\Loyalty\Loyalty::onInvoicePaid($invoice, $payment); } catch (\Throwable) {} // POIN LOYALITAS (setelah commit, idempoten)
 
             // Auto-pulihkan layanan HANYA bila sudah lunas sampai bulan berjalan (Cara 1):
             // tak ada tunggakan lewat tempo & tertagih sampai bulan ini. Membayar bulan lalu
@@ -502,6 +503,7 @@ class InvoiceService
             }
             \App\Models\CustomerPoint::where('invoice_id', $invoice->id)
                 ->where('source', 'payment')->delete();
+            try { $pointsReversed += \App\Support\Features\Loyalty\Loyalty::onPaymentCancelled($invoice); } catch (\Throwable) {} // POIN LOYALITAS
 
             // 2. Hapus semua pembayaran invoice.
             $invoice->payments()->delete();
