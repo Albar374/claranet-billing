@@ -106,7 +106,9 @@ run_migrate() {
     i=$((i + 1)); [ "$i" -ge 30 ] && { log "app belum siap untuk migrate, dilewati (entrypoint tetap migrate otomatis)"; return 0; }
     sleep 2
   done
-  if docker compose exec -T app php artisan migrate --force >>"$LOG_FILE" 2>&1; then
+  # Kunci yang sama dengan entrypoint & autoMigrate: tunggu migrate lain selesai dulu
+  # (container app yang baru start juga menjalankan migrate) supaya tidak balapan.
+  if docker compose exec -T app sh -c 'cd /var/www && L=storage/app/.migrate-running.lock; { mkdir -p storage/app && touch "$L" && chmod 666 "$L"; } 2>/dev/null; if command -v flock >/dev/null 2>&1; then exec flock -w 900 "$L" php artisan migrate --force; else exec php artisan migrate --force; fi' >>"$LOG_FILE" 2>&1; then
     log "migrate OK — kolom database disesuaikan"
   else
     log "PERINGATAN: migrate mengembalikan error (lihat update.log). Backup DB tersedia di docker/backups/."

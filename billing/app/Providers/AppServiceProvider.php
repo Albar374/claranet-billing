@@ -316,7 +316,8 @@ class AppServiceProvider extends ServiceProvider
             } finally {
                 flock($fp, LOCK_UN);
                 fclose($fp);
-                @unlink($guardPath);
+                // File kunci TIDAK dihapus: dipakai bersama `flock` di entrypoint/update.sh.
+                // Menghapusnya membuat proses berikutnya mengunci file (inode) lain -> balapan.
             }
         } catch (\Throwable $e) {
             \Log::warning('autoMigrate skipped: ' . $e->getMessage());

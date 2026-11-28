@@ -31,7 +31,15 @@ if [ "$ROLE" = "app" ]; then
   fi
   php artisan storage:link 2>/dev/null || true
   # Migrasi otomatis (AppServiceProvider::autoMigrate juga aktif).
-  php artisan migrate --force || echo "migrate gagal/di-skip."
+  # Satu kunci bersama (storage/app/.migrate-running.lock) dipakai entrypoint, update.sh
+  # dan autoMigrate supaya migrate tidak pernah berjalan dua kali bersamaan.
+  MIGRATE_LOCK=storage/app/.migrate-running.lock
+  { mkdir -p storage/app && touch "$MIGRATE_LOCK" && chmod 666 "$MIGRATE_LOCK"; } 2>/dev/null || true
+  if command -v flock >/dev/null 2>&1; then
+    flock -w 900 "$MIGRATE_LOCK" php artisan migrate --force || echo "migrate gagal/di-skip."
+  else
+    php artisan migrate --force || echo "migrate gagal/di-skip."
+  fi
   # Cache hanya bila APP_KEY ada (config:cache butuh env lengkap).
   # Di-guard `|| true`: kegagalan cache TIDAK boleh membuat entrypoint keluar
   # (set -e) dan menggagalkan start container app — itu membuat seluruh billing
