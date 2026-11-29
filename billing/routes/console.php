@@ -616,6 +616,22 @@ Schedule::command('loyalty:process')->hourlyAt(17)->name('loyalty-process')
 /* FUP & NIGHT BOOST: sampel pemakaian RADIUS + terapkan/lepas throttle & kecepatan malam — tiap 5 menit.
    Tanpa gate saklar: saat fup_enabled (default 0) mati, command hanya mengembalikan kecepatan yang masih terpasang. */
 Schedule::command('fup:run')->everyFiveMinutes()->name('fup-run')->withoutOverlapping(15);
+/* AUDIT & ANTI-KECURANGAN: pindai temuan (diskon, pembatalan, tunai, setoran, invoice hilang, paket, referensi ganda)
+   semua perusahaan, idempoten — tiap jam menit 23; ringkasan WA owner sekali sehari setelah audit_wa_digest_time.
+   Master audit_enabled (default 0; command juga berhenti sendiri bila mati). */
+Schedule::command('audit:scan')->hourlyAt(23)->name('audit-scan')
+    ->when(fn () => (string) setting('audit_enabled', '0') === '1')
+    ->withoutOverlapping(50);
+/* BAGI HASIL INVESTOR: laporan bagi hasil (draft) bulan lalu untuk semua kontrak aktif — tanggal 1 jam 06:30,
+   semua perusahaan, idempoten. Master investor_enabled (default 0; command juga berhenti sendiri bila mati). */
+Schedule::command('investor:statement')->monthlyOn(1, '06:30')->timezone('Asia/Jakarta')->name('investor-statement')
+    ->when(fn () => (string) setting('investor_enabled', '0') === '1')
+    ->withoutOverlapping(60);
+/* PERAWATAN BERKALA ASET: buat tugas H-N sebelum jatuh tempo, tandai terlambat + notifikasi teknisi/admin — harian 06:45,
+   semua perusahaan, idempoten. Master maintenance_enabled (default 0; command juga berhenti sendiri bila mati). */
+Schedule::command('maintenance:generate')->dailyAt('06:45')->timezone('Asia/Jakarta')->name('maintenance-generate')
+    ->when(fn () => (string) setting('maintenance_enabled', '0') === '1')
+    ->withoutOverlapping(30);
 /* MODE AMAN BROADCAST WA: kirim antrian broadcast massal (jeda acak, gate balasan per batch, kuota harian) —
    tiap menit, satu putaran < 50 detik. Didaftarkan PALING AKHIR agar jeda (sleep) di dalamnya tidak
    menunda jadwal lain pada menit yang sama. */

@@ -44,4 +44,9 @@ return [
     \App\AppModules\Operasional\AbsensiNotificationModule::class,
     \App\AppModules\Operasional\AbsensiAuditModule::class,
     \App\AppModules\Operasional\AbsensiSettingModule::class,
+    // PERAWATAN BERKALA ASET (tab Tugas + Checklist; admin = maintenance.index, teknisi = teknisi.maintenance.index)
+    \App\AppModules\Operasional\MaintenanceTaskModule::class,
+    \App\AppModules\Operasional\MaintenanceItemModule::class,
+    \App\AppModules\Operasional\TkMaintenanceTaskModule::class,
+    \App\AppModules\Operasional\TkMaintenanceItemModule::class,
 ];

@@ -133,6 +133,7 @@ class WebMenu
                 ['route' => 'finance.categories.index',   'icon' => 'fa-tags',                'label' => 'Kategori Keuangan'],
                 ['route' => 'finance.budgets.index',      'icon' => 'fa-money-check-dollar',  'label' => 'Anggaran'],
                 ['route' => 'finance.recurrings.index',   'icon' => 'fa-clock-rotate-left',   'label' => 'Biaya Rutin'],
+                ['route' => 'investor.index',             'match' => 'investor.*', 'icon' => 'fa-handshake-angle', 'label' => 'Bagi Hasil Investor'], // BAGI HASIL INVESTOR
                 ['type' => 'subgroup', 'key' => 'finance-akuntansi', 'icon' => 'fa-book', 'label' => 'Akuntansi', 'children' => [
                     ['route' => 'finance.accounting.accounts.index',    'icon' => 'fa-sitemap',         'label' => 'Bagan Akun (COA)'],
                     ['route' => 'finance.accounting.journals.index',    'icon' => 'fa-book-open',       'label' => 'Jurnal Umum'],
@@ -257,6 +258,7 @@ class WebMenu
                 ['route' => 'odcs.index',           'icon' => 'fa-box-open',            'label' => 'ODC'],
                 ['route' => 'odps.index',           'icon' => 'fa-code-branch',         'label' => 'ODP'],
                 ['route' => 'capacity.index',       'match' => 'capacity.*', 'icon' => 'fa-chart-pie', 'label' => 'Kapasitas Jaringan'], // KAPASITAS JARINGAN
+                ['route' => 'maintenance.index',    'match' => 'maintenance.*', 'icon' => 'fa-calendar-check', 'label' => 'Perawatan Berkala'], // PERAWATAN BERKALA ASET
                 ['route' => 'infra-requests.index', 'icon' => 'fa-inbox',               'label' => 'Request Update'],
             ]],
             ['section' => 'MONITORING', 'items' => [
@@ -296,6 +298,7 @@ class WebMenu
             ['section' => 'LAPORAN', 'items' => [
                 // ANALITIK BISNIS: prediksi churn & proyeksi pendapatan
                 ['route' => 'analytics.index',         'icon' => 'fa-chart-line',          'label' => 'Analitik Bisnis'],
+                ['route' => 'audit-findings.index',    'match' => 'audit-findings.*', 'icon' => 'fa-user-secret', 'label' => 'Audit & Anti-Kecurangan'], // AUDIT & ANTI-KECURANGAN
                 ['route' => 'reports.index',           'icon' => 'fa-coins',               'label' => 'Laporan Pendapatan'],
                 ['route' => 'reports.invoices',        'icon' => 'fa-receipt',             'label' => 'Laporan Invoice'],
                 ['route' => 'reports.titip-bayar',     'icon' => 'fa-hand-holding-dollar', 'label' => 'Laporan Titip Bayar'],
@@ -472,6 +475,7 @@ class WebMenu
                 ['type'  => 'group', 'key' => 'infra', 'icon' => 'fa-network-wired', 'label' => 'Infrastruktur', 'children' => [
                     ['route' => 'teknisi.infra.odp', 'icon' => 'fa-code-branch', 'label' => 'ODP'],
                     ['route' => 'teknisi.infra.odc', 'icon' => 'fa-box-open',    'label' => 'ODC'],
+                    ...(\App\Support\Features\Maintenance\Maintenance::enabled() ? [['route' => 'teknisi.maintenance.index', 'match' => 'teknisi.maintenance.*', 'icon' => 'fa-calendar-check', 'label' => 'Tugas Perawatan']] : []), // PERAWATAN BERKALA ASET
                 ]],
                 ['type'  => 'group', 'key' => 'akun', 'icon' => 'fa-user', 'label' => 'Akun', 'children' => [
                     ['route' => 'profile', 'icon' => 'fa-user-pen', 'label' => 'Profile'],

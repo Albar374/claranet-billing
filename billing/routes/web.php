@@ -2002,6 +2002,9 @@ require __DIR__.'/features/capacity.php';        // KAPASITAS JARINGAN: port ODP
 require __DIR__.'/features/integration_health.php'; // KESEHATAN INTEGRASI: cek harian payment/WA/RADIUS/MikroTik/OLT/GenieACS
 require __DIR__.'/features/bank_mutation.php';   // MUTASI BANK OTOMATIS: kode unik transfer + webhook mutasi + antrian tinjau
 require __DIR__.'/features/collector.php';       // KOLEKTOR LAPANGAN: tagih tunai + setoran kolektor (admin + kolektor)
+require __DIR__.'/features/maintenance.php';     // PERAWATAN BERKALA ASET: rencana, tugas, checklist foto (admin + portal teknisi)
+require __DIR__.'/features/audit.php';           // AUDIT & ANTI-KECURANGAN: temuan otomatis (diskon, pembatalan, tunai, setoran, invoice, paket, referensi ganda)
+require __DIR__.'/features/investor.php';        // BAGI HASIL INVESTOR: kontrak area, laporan bulanan draft→setujui→bayar + link investor tanpa login
 require __DIR__.'/features/loyalty.php';         // POIN LOYALITAS: aturan, hadiah, ledger (admin) + tukar poin (portal)
 require __DIR__.'/features/fup.php';             // FUP & NIGHT BOOST: kuota per paket, throttle, kecepatan malam, top-up kuota (admin + portal)
 Route::prefix('webhook')->group(function () {

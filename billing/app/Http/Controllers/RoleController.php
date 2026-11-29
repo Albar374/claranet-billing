@@ -86,6 +86,8 @@ class RoleController extends Controller
                 ['permission' => 'finance.categories.index',   'label' => 'Kategori Keuangan', 'icon' => 'fa-tags'],
                 ['permission' => 'finance.budgets.index',      'label' => 'Anggaran',          'icon' => 'fa-money-check-dollar'],
                 ['permission' => 'finance.recurrings.index',   'label' => 'Biaya Rutin',       'icon' => 'fa-clock-rotate-left'],
+                ['permission' => 'investor.index',             'label' => 'Bagi Hasil Investor (Edit = investor, kontrak, buat/hitung ulang laporan, link, kirim WA, pengaturan)', 'icon' => 'fa-handshake-angle'], // BAGI HASIL INVESTOR
+                ['permission' => 'investor.payout',            'label' => 'Bagi Hasil Investor — Setujui & Bayar', 'icon' => 'fa-money-check-dollar'], // BAGI HASIL INVESTOR
                 ['type' => 'subgroup', 'label' => 'Akuntansi', 'icon' => 'fa-book', 'children' => [
                     ['permission' => 'finance.accounting.accounts.index',   'label' => 'Bagan Akun (COA)',      'icon' => 'fa-sitemap'],
                     ['permission' => 'finance.accounting.journals.index',   'label' => 'Jurnal Umum (Edit = jurnal manual & batal)', 'icon' => 'fa-book-open'],
@@ -192,6 +194,7 @@ class RoleController extends Controller
                 ['permission' => 'odcs.index',            'label' => 'ODC',                  'icon' => 'fa-box-open'],
                 ['permission' => 'odps.index',            'label' => 'ODP',                  'icon' => 'fa-code-branch'],
                 ['permission' => 'capacity.index',        'label' => 'Kapasitas Jaringan (Edit = pengaturan)', 'icon' => 'fa-chart-pie'], // KAPASITAS JARINGAN
+                ['permission' => 'maintenance.index',     'label' => 'Perawatan Berkala Aset (Edit = rencana, tugas, isi checklist, pengaturan)', 'icon' => 'fa-calendar-check'], // PERAWATAN BERKALA ASET
                 ['permission' => 'infra-requests.index',  'label' => 'Request Update Infra', 'icon' => 'fa-inbox'],
             ]],
             ['section' => 'MONITORING', 'items' => [
@@ -228,6 +231,7 @@ class RoleController extends Controller
             ]],
             ['section' => 'LAPORAN', 'items' => [
                 ['permission' => 'analytics.index',         'label' => 'Analitik Bisnis (churn & proyeksi)', 'icon' => 'fa-chart-line'], // ANALITIK BISNIS
+                ['permission' => 'audit-findings.index',    'label' => 'Audit & Anti-Kecurangan (Edit = tinjau temuan, pindai, pengaturan)', 'icon' => 'fa-user-secret'], // AUDIT & ANTI-KECURANGAN
                 ['permission' => 'owner-report.index',      'label' => 'Laporan Owner Otomatis (Edit = pengaturan & buat/kirim)', 'icon' => 'fa-file-pdf'], // LAPORAN OWNER
                 ['permission' => 'reports.index',          'label' => 'Laporan Pendapatan',             'icon' => 'fa-coins'],
                 ['permission' => 'reports.invoices',        'label' => 'Laporan Invoice',                'icon' => 'fa-receipt'],
@@ -322,6 +326,7 @@ class RoleController extends Controller
         'finance.reports.pemasukan', 'finance.reports.pengeluaran',
         'finance.reports.piutang', 'finance.reports.posisi', 'finance.reports.gaji',
         'finance.reports.pph21', 'finance.reports.bpjs', 'absensi.payroll.a1',
+        'investor.payout', // BAGI HASIL INVESTOR: satu izin (setujui & bayar), tanpa Edit
         // Akuntansi (laporan read-only)
         'finance.accounting.ledger', 'finance.accounting.trial-balance',
         'finance.accounting.balance-sheet', 'finance.accounting.income-statement',
