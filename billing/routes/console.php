@@ -632,6 +632,19 @@ Schedule::command('investor:statement')->monthlyOn(1, '06:30')->timezone('Asia/J
 Schedule::command('maintenance:generate')->dailyAt('06:45')->timezone('Asia/Jakarta')->name('maintenance-generate')
     ->when(fn () => (string) setting('maintenance_enabled', '0') === '1')
     ->withoutOverlapping(30);
+/* BOOKING JADWAL PEMASANGAN: pengingat WA H-1 ke calon pelanggan (mulai jam booking_remind_hour, sekali per booking+slot) —
+   tiap jam menit 7. Master booking_enabled (default 0; command juga berhenti sendiri bila mati). */
+Schedule::command('booking:remind')->hourlyAt(7)->name('booking-remind')
+    ->when(fn () => (string) setting('booking_enabled', '0') === '1')
+    ->withoutOverlapping(30);
+/* PERSETUJUAN BERJENJANG: permintaan pending > approval_expire_hours (default 72) → kedaluwarsa + kabari pembuat —
+   tiap jam menit 41, semua perusahaan, idempoten. Tanpa gate saklar (permintaan lama tetap dibersihkan; tabel kosong = no-op). */
+Schedule::command('approval:expire')->hourlyAt(41)->name('approval-expire')->withoutOverlapping(30);
+/* SEWA TIANG & IZIN JARINGAN: pengingat sewa tiang jatuh tempo / izin habis (H-poles_remind_days + saat lewat) — notifikasi staf
+   + WA opsional poles_wa_numbers, harian 07:10, semua perusahaan, idempoten per tanggal. Master poles_enabled (default 0). */
+Schedule::command('poles:remind')->dailyAt('07:10')->timezone('Asia/Jakarta')->name('poles-remind')
+    ->when(fn () => (string) setting('poles_enabled', '0') === '1')
+    ->withoutOverlapping(30);
 /* MODE AMAN BROADCAST WA: kirim antrian broadcast massal (jeda acak, gate balasan per batch, kuota harian) —
    tiap menit, satu putaran < 50 detik. Didaftarkan PALING AKHIR agar jeda (sleep) di dalamnya tidak
    menunda jadwal lain pada menit yang sama. */

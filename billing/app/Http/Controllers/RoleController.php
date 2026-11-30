@@ -45,6 +45,7 @@ class RoleController extends Controller
             ]],
             ['section' => 'TIKET', 'items' => [
                 ['permission' => 'installation-requests.index',    'label' => 'Request Pemasangan',          'icon' => 'fa-file-signature'],
+                ['permission' => 'booking.index',                  'label' => 'Jadwal Pemasangan (Edit = slot, tanggal tutup, booking manual, ubah/batal jadwal, tugaskan teknisi, pengaturan)', 'icon' => 'fa-calendar-plus'], // BOOKING JADWAL PEMASANGAN
                 ['permission' => 'installation-tickets.index',     'label' => 'Tiket Pemasangan',            'icon' => 'fa-screwdriver-wrench'],
                 ['permission' => 'survey-tickets.index',           'label' => 'Tiket Survei',                'icon' => 'fa-clipboard-list'],
                 ['permission' => 'tickets.index',                  'label' => 'Tiket Gangguan',              'icon' => 'fa-ticket'],
@@ -88,6 +89,7 @@ class RoleController extends Controller
                 ['permission' => 'finance.recurrings.index',   'label' => 'Biaya Rutin',       'icon' => 'fa-clock-rotate-left'],
                 ['permission' => 'investor.index',             'label' => 'Bagi Hasil Investor (Edit = investor, kontrak, buat/hitung ulang laporan, link, kirim WA, pengaturan)', 'icon' => 'fa-handshake-angle'], // BAGI HASIL INVESTOR
                 ['permission' => 'investor.payout',            'label' => 'Bagi Hasil Investor — Setujui & Bayar', 'icon' => 'fa-money-check-dollar'], // BAGI HASIL INVESTOR
+                ['permission' => 'profit.index',               'label' => 'Laba per POP/Area (Edit = item biaya per POP/area, pengaturan)', 'icon' => 'fa-chart-column'], // LABA PER POP/AREA
                 ['type' => 'subgroup', 'label' => 'Akuntansi', 'icon' => 'fa-book', 'children' => [
                     ['permission' => 'finance.accounting.accounts.index',   'label' => 'Bagan Akun (COA)',      'icon' => 'fa-sitemap'],
                     ['permission' => 'finance.accounting.journals.index',   'label' => 'Jurnal Umum (Edit = jurnal manual & batal)', 'icon' => 'fa-book-open'],
@@ -195,6 +197,7 @@ class RoleController extends Controller
                 ['permission' => 'odps.index',            'label' => 'ODP',                  'icon' => 'fa-code-branch'],
                 ['permission' => 'capacity.index',        'label' => 'Kapasitas Jaringan (Edit = pengaturan)', 'icon' => 'fa-chart-pie'], // KAPASITAS JARINGAN
                 ['permission' => 'maintenance.index',     'label' => 'Perawatan Berkala Aset (Edit = rencana, tugas, isi checklist, pengaturan)', 'icon' => 'fa-calendar-check'], // PERAWATAN BERKALA ASET
+                ['permission' => 'poles.index',           'label' => 'Sewa Tiang & Izin Jaringan (Edit = tiang, impor CSV, kontrak sewa, pembayaran, izin, pengaturan)', 'icon' => 'fa-tower-broadcast'], // SEWA TIANG & IZIN JARINGAN
                 ['permission' => 'infra-requests.index',  'label' => 'Request Update Infra', 'icon' => 'fa-inbox'],
             ]],
             ['section' => 'MONITORING', 'items' => [
@@ -232,6 +235,7 @@ class RoleController extends Controller
             ['section' => 'LAPORAN', 'items' => [
                 ['permission' => 'analytics.index',         'label' => 'Analitik Bisnis (churn & proyeksi)', 'icon' => 'fa-chart-line'], // ANALITIK BISNIS
                 ['permission' => 'audit-findings.index',    'label' => 'Audit & Anti-Kecurangan (Edit = tinjau temuan, pindai, pengaturan)', 'icon' => 'fa-user-secret'], // AUDIT & ANTI-KECURANGAN
+                ['permission' => 'approvals.index',         'label' => 'Persetujuan Berjenjang (Edit = setujui/tolak permintaan, pengaturan)', 'icon' => 'fa-stamp'], // PERSETUJUAN BERJENJANG
                 ['permission' => 'owner-report.index',      'label' => 'Laporan Owner Otomatis (Edit = pengaturan & buat/kirim)', 'icon' => 'fa-file-pdf'], // LAPORAN OWNER
                 ['permission' => 'reports.index',          'label' => 'Laporan Pendapatan',             'icon' => 'fa-coins'],
                 ['permission' => 'reports.invoices',        'label' => 'Laporan Invoice',                'icon' => 'fa-receipt'],

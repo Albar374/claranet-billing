@@ -156,7 +156,7 @@ class OnlineSignupController extends Controller
             'track_url'      => SignupService::trackUrl($req),
             'coverage'       => $req->coverage_status ? SignupService::coverageInfo($req->coverage_status) : null,
             'captcha'        => $captcha,
-        ]);
+        ] + \App\Http\Controllers\Features\BookingPublicController::signupBooking($request, $req)); // BOOKING JADWAL PEMASANGAN (kosong bila mati)
     }
 
     /** GET /daftar/status/{token} — timeline status pendaftaran. */

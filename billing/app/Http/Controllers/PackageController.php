@@ -180,9 +180,26 @@ class PackageController extends Controller
         $data['show_on_landing'] = $request->boolean('show_on_landing');
         // Paket official → tidak terikat regional.
         if ($data['is_official']) $data['regional_id'] = null;
+
+        // Persetujuan Berjenjang (mati = tanpa efek): penurunan harga ditahan; field lain tetap disimpan.
+        $gHold = '';
+        $gOld = (float) $package->price;
+        $gNew = (float) $data['price'];
+        if ($gNew < $gOld && \App\Support\Features\Approval\ActionRegistry::needs('package_price_down', $gOld > 0 ? round(($gOld - $gNew) / $gOld * 100, 2) : null)) {
+            $data['price'] = $package->price;
+            $gHold = \App\Support\Features\Approval\ActionRegistry::submit('package_price_down', $package,
+                'Penurunan harga paket ' . $package->name . ' ' . \App\Support\Features\Approval\ActionRegistry::rp($gOld) . ' → ' . \App\Support\Features\Approval\ActionRegistry::rp($gNew),
+                ['package_id' => $package->id, 'old_price' => $gOld, 'new_price' => $gNew,
+                 'details' => ['Paket' => $package->name, 'Harga lama' => \App\Support\Features\Approval\ActionRegistry::rp($gOld),
+                     'Harga baru' => \App\Support\Features\Approval\ActionRegistry::rp($gNew),
+                     'Turun' => ($gOld > 0 ? round(($gOld - $gNew) / $gOld * 100, 2) : 100) . '%',
+                     'Pelanggan memakai paket' => $package->customers()->count()]],
+                $gOld - $gNew);
+        }
+
         $package->update($data);
 
-        $msg = 'Paket berhasil diperbarui.';
+        $msg = 'Paket berhasil diperbarui.' . $gHold;
         // Trigger sync kalau jadi official (baru), atau sudah official tapi profile/spec berubah
         if ($package->is_official) {
             $msg .= ' ' . $this->syncOfficialToAllResellers($package);

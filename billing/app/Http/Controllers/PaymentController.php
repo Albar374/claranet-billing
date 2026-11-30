@@ -111,6 +111,16 @@ class PaymentController extends Controller
         $action = $request->input('action');
         if (empty($ids)) return back()->with('error', 'Tidak ada data dipilih.');
         if ($action === 'delete') {
+            // Persetujuan Berjenjang (mati = tanpa efek): nilai ambang = total pembayaran terpilih.
+            if (\App\Support\Features\Approval\Approval::enabled()
+                && \App\Support\Features\Approval\ActionRegistry::needs('payment_delete', $gSum = (float) Payment::whereIn('id', (array) $ids)->sum('amount'))) {
+                return \App\Support\Features\Approval\ActionRegistry::hold('payment_delete', count((array) $ids) === 1 ? Payment::find(array_values((array) $ids)[0]) : null,
+                    'Hapus ' . count((array) $ids) . ' pembayaran (' . \App\Support\Features\Approval\ActionRegistry::rp($gSum) . ')',
+                    ['replay' => \App\Support\Features\Approval\Handlers\BaseHandler::replayPayload($request, self::class, 'bulkAction'),
+                     'details' => ['Jumlah pembayaran' => count((array) $ids), 'Total' => \App\Support\Features\Approval\ActionRegistry::rp($gSum),
+                         'Nomor' => Payment::whereIn('id', (array) $ids)->limit(20)->pluck('payment_number')->implode(', ')]],
+                    $gSum);
+            }
             Payment::whereIn('id', $ids)->delete();
             return back()->with('success', count($ids) . ' pembayaran dihapus.');
         }
@@ -220,6 +230,17 @@ class PaymentController extends Controller
 
     public function destroy(Payment $payment)
     {
+        // Persetujuan Berjenjang (mati = tanpa efek).
+        if (\App\Support\Features\Approval\ActionRegistry::needs('payment_delete', (float) $payment->amount)) {
+            return \App\Support\Features\Approval\ActionRegistry::hold('payment_delete', $payment,
+                'Hapus pembayaran ' . ($payment->payment_number ?: '#' . $payment->id) . ' (' . \App\Support\Features\Approval\ActionRegistry::rp((float) $payment->amount) . ')',
+                ['replay' => \App\Support\Features\Approval\Handlers\BaseHandler::replayPayload(request(), self::class, 'destroy',
+                    [\App\Support\Features\Approval\Handlers\BaseHandler::modelArg($payment)]),
+                 'details' => ['Pembayaran' => $payment->payment_number, 'Invoice' => $payment->invoice?->invoice_number,
+                     'Pelanggan' => $payment->customer?->name, 'Nominal' => \App\Support\Features\Approval\ActionRegistry::rp((float) $payment->amount),
+                     'Metode' => $payment->method, 'Tanggal bayar' => $payment->paid_at ? (string) $payment->paid_at : null]],
+                (float) $payment->amount);
+        }
         $invoice = $payment->invoice;
         $payment->delete();
 

@@ -170,6 +170,8 @@
 
             <dl id="su-review" class="rounded-xl border border-gray-100 divide-y divide-gray-100 text-sm mb-4"></dl>
 
+            @include('features.booking.public._signup-picker'){{-- BOOKING JADWAL PEMASANGAN (hanya bila booking_enabled) --}}
+
             <div>
                 <label class="su-label" for="su_captcha">
                     <i class="fas fa-shield-halved mr-1 text-purple-500"></i>
@@ -467,6 +469,7 @@
                 } else {
                     $('su-done-link').classList.add('hidden'); $('su-done-copy').classList.add('hidden');
                 }
+                if (window.suBookingResult) window.suBookingResult(d); // BOOKING JADWAL PEMASANGAN
                 $('su-done').classList.remove('hidden');
                 window.scrollTo({ top: 0, behavior: 'smooth' });
             })

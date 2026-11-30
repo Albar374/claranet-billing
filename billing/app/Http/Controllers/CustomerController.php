@@ -1668,6 +1668,24 @@ class CustomerController extends Controller
             $data['regional_id'] = null;
         }
 
+        // Persetujuan Berjenjang (mati = tanpa efek): pindah ke paket LEBIH MURAH lewat edit langsung ditahan;
+        // paket tetap yang lama, isian lain tetap disimpan.
+        $gHold = [];   // permintaan persetujuan, dikirim tepat sebelum simpan (setelah semua validasi lolos)
+        if (\App\Support\Features\Approval\Approval::enabled() && !empty($data['package_id']) && $customer->package_id
+            && (int) $data['package_id'] !== (int) $customer->package_id
+            && ($gFrom = Package::find($customer->package_id)) && ($gTo = Package::find($data['package_id']))
+            && (float) $gTo->price < (float) $gFrom->price
+            && \App\Support\Features\Approval\ActionRegistry::needs('package_downgrade', (float) $gFrom->price > 0 ? round(((float) $gFrom->price - (float) $gTo->price) / (float) $gFrom->price * 100, 2) : null)) {
+            $data['package_id'] = $customer->package_id;
+            $gHold[] = ['package_downgrade', "Pindah paket {$gFrom->name} → {$gTo->name}",
+                ['mode' => 'single', 'customer_id' => $customer->id, 'from_package_id' => $gFrom->id, 'to_package_id' => $gTo->id,
+                 'sync' => $request->boolean('sync_mikrotik'),
+                 'details' => ['Pelanggan' => "{$customer->name} ({$customer->customer_id})",
+                     'Paket lama' => $gFrom->name . ' — ' . \App\Support\Features\Approval\ActionRegistry::rp((float) $gFrom->price),
+                     'Paket baru' => $gTo->name . ' — ' . \App\Support\Features\Approval\ActionRegistry::rp((float) $gTo->price)]],
+                (float) $gFrom->price - (float) $gTo->price];
+        }
+
         // Pastikan regional pelanggan ISP konsisten dengan regional paket.
         if (array_key_exists('package_id', $data)) {
             if ($err = $this->reconcilePackageRegional($data, $isReseller)) {
@@ -1722,6 +1740,32 @@ class CustomerController extends Controller
             if ($data['discount_period_from'] && $data['discount_period_to']
                 && $data['discount_period_from'] > $data['discount_period_to']) {
                 return back()->withErrors(['discount_period_to' => 'Bulan akhir harus sama atau setelah bulan mulai.'])->withInput();
+            }
+        }
+
+        // Persetujuan Berjenjang (mati = tanpa efek): set / naikkan diskon (persen efektif ≥ ambang) ditahan;
+        // diskon lama dipertahankan, isian lain tetap disimpan. Menghapus / menurunkan diskon tidak ditahan.
+        if (\App\Support\Features\Approval\Approval::enabled()) {
+            $gDH    = \App\Support\Features\Approval\Handlers\CustomerDiscountHandler::class;
+            $gOldD  = $gDH::snapshot($customer);
+            $gNewD  = ['discount_type' => $data['discount_type'] ?: null, 'discount_value' => $data['discount_value'] !== null ? round((float) $data['discount_value'], 2) : null,
+                'discount_period_from' => $data['discount_period_from'], 'discount_period_to' => $data['discount_period_to'], 'discount_note' => $data['discount_note'] ?? null];
+            $gPrice = (float) (Package::find($data['package_id'] ?? $customer->package_id)?->price ?? 0);
+            $gOldE  = $gDH::effectivePercent($gOldD['discount_type'], $gOldD['discount_value'], $gPrice);
+            $gNewE  = $gDH::effectivePercent($gNewD['discount_type'], $gNewD['discount_value'], $gPrice);
+            $gSame  = fn (array $keys) => collect($keys)->every(fn ($k) => (string) ($gOldD[$k] ?? '') === (string) ($gNewD[$k] ?? ''));
+            if ($gNewE > 0 && !$gSame(['discount_type', 'discount_value', 'discount_period_from', 'discount_period_to'])
+                && !($gNewE <= $gOldE && $gSame(['discount_period_from', 'discount_period_to']))
+                && \App\Support\Features\Approval\ActionRegistry::needs('customer_discount', $gNewE)) {
+                $gLabel = fn (array $d) => $d['discount_type'] ? ($d['discount_type'] === 'percentage' ? $d['discount_value'] . '%' : \App\Support\Features\Approval\ActionRegistry::rp((float) $d['discount_value']))
+                    . ' (' . ($d['discount_period_from'] ?: '∞') . ' – ' . ($d['discount_period_to'] ?: '∞') . ')' : 'tanpa diskon';
+                $gHold[] = ['customer_discount', 'Diskon pelanggan ' . $gLabel($gNewD),
+                    ['customer_id' => $customer->id, 'fields' => $gNewD, 'old' => $gOldD,
+                     'details' => ['Pelanggan' => "{$customer->name} ({$customer->customer_id})", 'Diskon lama' => $gLabel($gOldD),
+                         'Diskon baru' => $gLabel($gNewD), 'Persen efektif' => $gNewE . '%', 'Harga paket' => \App\Support\Features\Approval\ActionRegistry::rp($gPrice),
+                         'Catatan' => $gNewD['discount_note']]],
+                    $gPrice > 0 ? round($gPrice * $gNewE / 100, 2) : null];
+                foreach ($gOldD as $k => $v) $data[$k] = $v;
             }
         }
 
@@ -1780,6 +1824,10 @@ class CustomerController extends Controller
         $oldPassword  = $customer->pppoe_password;
         $oldDeviceId  = $customer->mikrotik_device_id;
         $oldPackageId = $customer->package_id;
+        $gHoldMsg = '';
+        foreach ($gHold as [$gK, $gS, $gP, $gA]) {
+            $gHoldMsg .= \App\Support\Features\Approval\ActionRegistry::submit($gK, $customer, $gS, $gP, $gA);
+        }
         $customer->update($data);
 
         // Sinkron ke MikroTik HANYA bila admin menekan tombol "Simpan & Sinkron ke MikroTik"
@@ -1805,7 +1853,7 @@ class CustomerController extends Controller
         // membaca DB yang benar (tidak balik ke DB A).
         $params = app(\App\Services\CompanyContext::class)->isCompanyB() ? [$customer, 'c' => 'b'] : [$customer];
         return redirect()->route($this->showRouteFor($customer), $params)
-            ->with('success', 'Data pelanggan berhasil diperbarui.' . $syncMsg);
+            ->with('success', 'Data pelanggan berhasil diperbarui.' . $syncMsg . $gHoldMsg);
     }
 
     public function destroy(Customer $customer)
@@ -2206,6 +2254,27 @@ class CustomerController extends Controller
             return back()->with('error', 'Tidak ada field yang dipilih untuk diubah.');
         }
 
+        // Persetujuan Berjenjang (mati = tanpa efek): bila ada pelanggan yang turun ke paket lebih murah,
+        // ganti paket massal ditahan (field lain tetap diterapkan).
+        $gHoldMsg = '';
+        if (!empty($payload['package_id']) && \App\Support\Features\Approval\Approval::enabled()
+            && ($gTo = Package::find($payload['package_id']))) {
+            $gMax = (float) Customer::whereIn('customers.id', $ids)->join('packages', 'packages.id', '=', 'customers.package_id')
+                ->where('customers.package_id', '!=', $gTo->id)->max('packages.price');
+            if ($gMax > (float) $gTo->price
+                && \App\Support\Features\Approval\ActionRegistry::needs('package_downgrade', round(($gMax - (float) $gTo->price) / $gMax * 100, 2))) {
+                unset($payload['package_id']);
+                $gHoldMsg = \App\Support\Features\Approval\ActionRegistry::submit('package_downgrade', null,
+                    'Ganti paket ' . count($ids) . " pelanggan ke {$gTo->name}",
+                    ['mode' => 'bulk', 'customer_ids' => array_values(array_map('intval', $ids)), 'to_package_id' => $gTo->id,
+                     'details' => ['Jumlah pelanggan' => count($ids), 'Paket baru' => $gTo->name . ' — ' . \App\Support\Features\Approval\ActionRegistry::rp((float) $gTo->price),
+                         'Harga paket lama tertinggi' => \App\Support\Features\Approval\ActionRegistry::rp($gMax),
+                         'Pelanggan' => Customer::whereIn('id', $ids)->limit(20)->pluck('name')->implode(', ')]],
+                    $gMax - (float) $gTo->price);
+                $fields = array_values(array_diff($fields, ['package_id']));
+            }
+        }
+
         // Field sederhana → mass update satu query.
         if (!empty($payload)) {
             Customer::whereIn('id', $ids)->update($payload);
@@ -2240,7 +2309,7 @@ class CustomerController extends Controller
                 . ' (secret router lama tidak dihapus).';
         }
 
-        return back()->with('success', "{$count} pelanggan diperbarui ({$changed})." . $extra);
+        return back()->with('success', "{$count} pelanggan diperbarui ({$changed})." . $extra . $gHoldMsg);
     }
 
     public function map()

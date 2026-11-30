@@ -290,6 +290,13 @@ class ManualInvoiceController extends Controller
         $ids = $request->validate(['ids' => 'required|array|min:1', 'ids.*' => 'numeric'])['ids'];
         $ids = array_map('intval', $ids);
 
+        // Persetujuan Berjenjang (mati = tanpa efek): hapus massal ditahan, diputar ulang saat disetujui.
+        if (\App\Support\Features\Approval\ActionRegistry::needs('invoice_delete')) {
+            return \App\Support\Features\Approval\ActionRegistry::hold('invoice_delete', null, 'Hapus ' . count($ids) . ' invoice manual',
+                ['replay' => \App\Support\Features\Approval\Handlers\BaseHandler::replayPayload($request, self::class, 'bulkDestroy'),
+                 'details' => ['Jumlah invoice' => count($ids), 'Invoice' => Invoice::whereIn('id', $ids)->limit(20)->pluck('invoice_number')->implode(', ')]]);
+        }
+
         // Cari invoice manual yang match di KEDUA DB (multi-company aware).
         // Tidak tergantung middleware default connection — robust di semua context.
         $allMatched = collect();
@@ -489,6 +496,15 @@ class ManualInvoiceController extends Controller
                 ->with('error', "Invoice {$invoice->invoice_number} tidak dapat dihapus karena sudah ada pembayaran (Rp " . number_format($invoice->paid_amount, 0, ',', '.') . ").");
         }
 
+        // Persetujuan Berjenjang (mati = tanpa efek).
+        if (\App\Support\Features\Approval\ActionRegistry::needs('invoice_delete')) {
+            return \App\Support\Features\Approval\ActionRegistry::hold('invoice_delete', $invoice, 'Hapus invoice manual ' . $invoice->invoice_number,
+                ['replay' => \App\Support\Features\Approval\Handlers\BaseHandler::replayPayload($request, self::class, 'destroy', ['request', (int) $invoice->id]),
+                 'details' => ['Invoice' => $invoice->invoice_number, 'Pelanggan' => $invoice->customer?->name, 'Status' => $invoice->status,
+                     'Total' => \App\Support\Features\Approval\ActionRegistry::rp((float) $invoice->total_amount)]],
+                (float) $invoice->total_amount);
+        }
+
         try {
             $number = $invoice->invoice_number;
             // FK CASCADE sebenarnya sudah handle items + payments, tapi explicit
@@ -528,6 +544,16 @@ class ManualInvoiceController extends Controller
             // dipecah Laravel sebagai pemisah rule → regex rusak.
             'billing_month'     => ['nullable', 'regex:/^\d{4}-(0[1-9]|1[0-2])$/'],
         ]);
+
+        // Persetujuan Berjenjang (mati = tanpa efek): ubah status → dibatalkan ditahan (isian edit diputar ulang).
+        if ($data['status'] === 'cancelled' && $invoice->status !== 'cancelled' && \App\Support\Features\Approval\ActionRegistry::needs('invoice_cancel')) {
+            return \App\Support\Features\Approval\ActionRegistry::hold('invoice_cancel', $invoice, 'Batalkan invoice manual ' . $invoice->invoice_number,
+                ['replay' => \App\Support\Features\Approval\Handlers\BaseHandler::replayPayload($request, self::class, 'update',
+                    ['request', \App\Support\Features\Approval\Handlers\BaseHandler::modelArg($invoice)]),
+                 'details' => ['Invoice' => $invoice->invoice_number, 'Pelanggan' => $invoice->customer?->name, 'Status' => $invoice->status . ' → cancelled',
+                     'Total' => \App\Support\Features\Approval\ActionRegistry::rp((float) $invoice->total_amount), 'Catatan' => $data['notes'] ?? null]],
+                (float) $invoice->total_amount);
+        }
 
         $adminFee = !empty($data['admin_fee_enabled'])
             ? (float) setting('admin_fee', 5000)

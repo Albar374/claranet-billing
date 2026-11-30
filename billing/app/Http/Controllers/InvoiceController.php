@@ -387,6 +387,14 @@ class InvoiceController extends Controller
         $ids    = $request->input('ids', []);
         $action = $request->input('action');
         if (empty($ids)) return back()->with('error', 'Tidak ada data dipilih.');
+        // Persetujuan Berjenjang (mati = tanpa efek): hapus / batal massal ditahan, diputar ulang saat disetujui.
+        if (in_array($action, ['delete', 'cancel'], true) && \App\Support\Features\Approval\ActionRegistry::needs($gk = $action === 'delete' ? 'invoice_delete' : 'invoice_cancel')) {
+            $nums = Invoice::whereIn('id', (array) $ids)->limit(20)->pluck('invoice_number')->implode(', ');
+            return \App\Support\Features\Approval\ActionRegistry::hold($gk, count((array) $ids) === 1 ? Invoice::find(array_values((array) $ids)[0]) : null,
+                ($action === 'delete' ? 'Hapus ' : 'Batalkan ') . count((array) $ids) . ' invoice',
+                ['replay' => \App\Support\Features\Approval\Handlers\BaseHandler::replayPayload($request, self::class, 'bulkAction'),
+                 'details' => ['Jumlah invoice' => count((array) $ids), 'Invoice' => $nums]]);
+        }
         switch ($action) {
             case 'delete':
                 Invoice::whereIn('id', $ids)->delete();
@@ -485,6 +493,16 @@ class InvoiceController extends Controller
             ]);
         }
 
+        // Persetujuan Berjenjang (mati = tanpa efek): invoice berdiskon ≥ ambang dibuat setelah disetujui.
+        if (($disc = (float) ($data['discount_amount'] ?? 0)) > 0 && \App\Support\Features\Approval\ActionRegistry::needs('invoice_discount', $disc)) {
+            return \App\Support\Features\Approval\ActionRegistry::hold('invoice_discount', $cust,
+                'Invoice baru berdiskon ' . \App\Support\Features\Approval\ActionRegistry::rp($disc) . ' — ' . ($cust?->name ?? ''),
+                ['replay' => \App\Support\Features\Approval\Handlers\BaseHandler::replayPayload($request, self::class, 'store'),
+                 'details' => ['Pelanggan' => $cust ? "{$cust->name} ({$cust->customer_id})" : '-', 'Periode' => "{$newStart} s/d {$newEnd}",
+                     'Diskon' => \App\Support\Features\Approval\ActionRegistry::rp($disc), 'Catatan' => $data['notes'] ?? null]],
+                $disc);
+        }
+
         $invoice = $this->invoiceService->create(
             $data['customer_id'],
             $data['period_start'],
@@ -551,6 +569,23 @@ class InvoiceController extends Controller
         if ($newNumber !== $invoice->invoice_number && Invoice::existsAcrossCompanies($newNumber)) {
             return back()->withInput()
                 ->withErrors(['invoice_number' => 'Nomor invoice sudah dipakai di Perusahaan A atau B. Pilih nomor lain.']);
+        }
+
+        // Persetujuan Berjenjang (mati = tanpa efek): ubah status → dibatalkan, atau diskon dinaikkan, ditahan
+        // (seluruh isian edit diputar ulang saat disetujui).
+        $gDisc = (float) ($data['discount_amount'] ?? 0);
+        $gKey  = $data['status'] === 'cancelled' && $invoice->status !== 'cancelled' && \App\Support\Features\Approval\ActionRegistry::needs('invoice_cancel') ? 'invoice_cancel'
+            : ($gDisc > (float) $invoice->discount_amount && \App\Support\Features\Approval\ActionRegistry::needs('invoice_discount', $gDisc) ? 'invoice_discount' : null);
+        if ($gKey) {
+            return \App\Support\Features\Approval\ActionRegistry::hold($gKey, $invoice,
+                ($gKey === 'invoice_cancel' ? 'Batalkan invoice ' : 'Diskon ' . \App\Support\Features\Approval\ActionRegistry::rp($gDisc) . ' untuk invoice ') . $invoice->invoice_number,
+                ['replay' => \App\Support\Features\Approval\Handlers\BaseHandler::replayPayload($request, self::class, 'update',
+                    ['request', \App\Support\Features\Approval\Handlers\BaseHandler::modelArg($invoice)]),
+                 'details' => ['Invoice' => $invoice->invoice_number, 'Pelanggan' => $invoice->customer?->name,
+                     'Status' => $invoice->status . ' → ' . $data['status'],
+                     'Diskon' => \App\Support\Features\Approval\ActionRegistry::rp((float) $invoice->discount_amount) . ' → ' . \App\Support\Features\Approval\ActionRegistry::rp($gDisc),
+                     'Total sekarang' => \App\Support\Features\Approval\ActionRegistry::rp((float) $invoice->total_amount)]],
+                $gKey === 'invoice_discount' ? $gDisc : (float) $invoice->total_amount);
         }
 
         $useAdminFee    = !empty($data['use_admin_fee']);
@@ -830,6 +865,15 @@ class InvoiceController extends Controller
         if ($invoice->status === 'paid') {
             return back()->with('error', 'Invoice lunas tidak bisa dihapus.');
         }
+        // Persetujuan Berjenjang (mati = tanpa efek).
+        if (\App\Support\Features\Approval\ActionRegistry::needs('invoice_delete')) {
+            return \App\Support\Features\Approval\ActionRegistry::hold('invoice_delete', $invoice, 'Hapus invoice ' . $invoice->invoice_number,
+                ['replay' => \App\Support\Features\Approval\Handlers\BaseHandler::replayPayload(request(), self::class, 'destroy',
+                    [\App\Support\Features\Approval\Handlers\BaseHandler::modelArg($invoice)]),
+                 'details' => ['Invoice' => $invoice->invoice_number, 'Pelanggan' => $invoice->customer?->name, 'Status' => $invoice->status,
+                     'Total' => \App\Support\Features\Approval\ActionRegistry::rp((float) $invoice->total_amount)]],
+                (float) $invoice->total_amount);
+        }
         $invoice->delete();
         return redirect()->route('invoices.index')->with('success', 'Invoice berhasil dihapus.');
     }
@@ -973,6 +1017,18 @@ class InvoiceController extends Controller
         $data = $request->validate([
             'reason' => 'nullable|string|max:500',
         ]);
+
+        // Persetujuan Berjenjang (mati = tanpa efek): nilai ambang = total yang sudah dibayar.
+        $gPaid = (float) $invoice->paid_amount;
+        if (\App\Support\Features\Approval\ActionRegistry::needs('payment_cancel', $gPaid)) {
+            return \App\Support\Features\Approval\ActionRegistry::hold('payment_cancel', $invoice,
+                'Batalkan pembayaran ' . \App\Support\Features\Approval\ActionRegistry::rp($gPaid) . ' invoice ' . $invoice->invoice_number,
+                ['replay' => \App\Support\Features\Approval\Handlers\BaseHandler::replayPayload($request, self::class, 'cancelPayment',
+                    ['request', \App\Support\Features\Approval\Handlers\BaseHandler::modelArg($invoice)]),
+                 'details' => ['Invoice' => $invoice->invoice_number, 'Pelanggan' => $customer->name, 'Status' => $invoice->status,
+                     'Total dibayar' => \App\Support\Features\Approval\ActionRegistry::rp($gPaid), 'Alasan' => $data['reason'] ?? null]],
+                $gPaid, $data['reason'] ?? null);
+        }
 
         $result = $this->invoiceService->cancelPayment($invoice, trim((string) ($data['reason'] ?? '')));
 

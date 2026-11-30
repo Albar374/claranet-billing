@@ -91,6 +91,7 @@ class WebMenu
                 ['route' => 'leads.index',                 'icon' => 'fa-user-tag',       'label' => 'Lead Management'],
                 ['route' => 'sales.index',                 'icon' => 'fa-user-tie',       'label' => 'Sales'],
                 ['route' => 'installation-requests.index', 'icon' => 'fa-file-signature', 'label' => 'Request Pemasangan'],
+                ['route' => 'booking.index',               'match' => 'booking.*', 'icon' => 'fa-calendar-plus', 'label' => 'Jadwal Pemasangan'], // BOOKING JADWAL PEMASANGAN
             ]],
             ['section' => 'TIKET', 'items' => [
                 ['route' => 'installation-tickets.index',  'icon' => 'fa-screwdriver-wrench', 'label' => 'Tiket Pemasangan'],
@@ -134,6 +135,7 @@ class WebMenu
                 ['route' => 'finance.budgets.index',      'icon' => 'fa-money-check-dollar',  'label' => 'Anggaran'],
                 ['route' => 'finance.recurrings.index',   'icon' => 'fa-clock-rotate-left',   'label' => 'Biaya Rutin'],
                 ['route' => 'investor.index',             'match' => 'investor.*', 'icon' => 'fa-handshake-angle', 'label' => 'Bagi Hasil Investor'], // BAGI HASIL INVESTOR
+                ['route' => 'profit.index',               'match' => 'profit.*', 'icon' => 'fa-chart-column', 'label' => 'Laba per POP/Area'], // LABA PER POP/AREA
                 ['type' => 'subgroup', 'key' => 'finance-akuntansi', 'icon' => 'fa-book', 'label' => 'Akuntansi', 'children' => [
                     ['route' => 'finance.accounting.accounts.index',    'icon' => 'fa-sitemap',         'label' => 'Bagan Akun (COA)'],
                     ['route' => 'finance.accounting.journals.index',    'icon' => 'fa-book-open',       'label' => 'Jurnal Umum'],
@@ -259,6 +261,7 @@ class WebMenu
                 ['route' => 'odps.index',           'icon' => 'fa-code-branch',         'label' => 'ODP'],
                 ['route' => 'capacity.index',       'match' => 'capacity.*', 'icon' => 'fa-chart-pie', 'label' => 'Kapasitas Jaringan'], // KAPASITAS JARINGAN
                 ['route' => 'maintenance.index',    'match' => 'maintenance.*', 'icon' => 'fa-calendar-check', 'label' => 'Perawatan Berkala'], // PERAWATAN BERKALA ASET
+                ['route' => 'poles.index',          'match' => 'poles.*', 'icon' => 'fa-tower-broadcast', 'label' => 'Sewa Tiang & Izin'], // SEWA TIANG & IZIN JARINGAN
                 ['route' => 'infra-requests.index', 'icon' => 'fa-inbox',               'label' => 'Request Update'],
             ]],
             ['section' => 'MONITORING', 'items' => [
@@ -299,6 +302,7 @@ class WebMenu
                 // ANALITIK BISNIS: prediksi churn & proyeksi pendapatan
                 ['route' => 'analytics.index',         'icon' => 'fa-chart-line',          'label' => 'Analitik Bisnis'],
                 ['route' => 'audit-findings.index',    'match' => 'audit-findings.*', 'icon' => 'fa-user-secret', 'label' => 'Audit & Anti-Kecurangan'], // AUDIT & ANTI-KECURANGAN
+                ['route' => 'approvals.index',         'match' => 'approvals.*', 'icon' => 'fa-stamp', 'label' => 'Persetujuan Berjenjang'], // PERSETUJUAN BERJENJANG
                 ['route' => 'reports.index',           'icon' => 'fa-coins',               'label' => 'Laporan Pendapatan'],
                 ['route' => 'reports.invoices',        'icon' => 'fa-receipt',             'label' => 'Laporan Invoice'],
                 ['route' => 'reports.titip-bayar',     'icon' => 'fa-hand-holding-dollar', 'label' => 'Laporan Titip Bayar'],
@@ -358,6 +362,9 @@ class WebMenu
                 ['type' => 'subgroup', 'key' => 'akun', 'icon' => 'fa-user', 'label' => 'Akun', 'children' => [
                     ['route' => 'profile',              'icon' => 'fa-user',      'label' => 'Profile', 'always_visible' => true],
                     ['route' => 'sales.requests.index', 'icon' => 'fa-handshake', 'label' => 'Sales'],
+                    // PERSETUJUAN BERJENJANG: permintaan milik user sendiri (semua staf; hanya saat fitur aktif)
+                    ...(\Illuminate\Support\Facades\Route::has('approval-mine.index') && (string) setting('approval_enabled', '0') === '1'
+                        ? [['route' => 'approval-mine.index', 'icon' => 'fa-stamp', 'label' => 'Permintaan Persetujuan Saya', 'always_visible' => true]] : []),
                 ]],
             ]],
         ];
@@ -452,6 +459,7 @@ class WebMenu
                 ['route' => 'teknisi.kanban',          'match' => 'teknisi.kanban*', 'icon' => 'fa-table-columns', 'label' => 'Papan Tugas'],
                 ['type'  => 'group', 'key' => 'tiket', 'icon' => 'fa-ticket', 'label' => 'Tiket', 'children' => [
                     ['route' => 'teknisi.tickets.installation', 'icon' => 'fa-screwdriver-wrench',   'label' => 'Tiket Pemasangan'],
+                    ...(\App\Support\Features\Booking\InstallBooking::enabled() ? [['route' => 'teknisi.booking.index', 'match' => 'teknisi.booking.*', 'icon' => 'fa-calendar-plus', 'label' => 'Jadwal Pasang']] : []), // BOOKING JADWAL PEMASANGAN
                     ['route' => 'teknisi.tickets.survey',       'icon' => 'fa-clipboard-list',       'label' => 'Tiket Survei'],
                     ['route' => 'teknisi.tickets.complaint',    'icon' => 'fa-triangle-exclamation', 'label' => 'Tiket Gangguan'],
                     ['route' => 'teknisi.tickets.dismantle',    'icon' => 'fa-truck-ramp-box',        'label' => 'Tiket Dismantle'],
@@ -476,6 +484,7 @@ class WebMenu
                     ['route' => 'teknisi.infra.odp', 'icon' => 'fa-code-branch', 'label' => 'ODP'],
                     ['route' => 'teknisi.infra.odc', 'icon' => 'fa-box-open',    'label' => 'ODC'],
                     ...(\App\Support\Features\Maintenance\Maintenance::enabled() ? [['route' => 'teknisi.maintenance.index', 'match' => 'teknisi.maintenance.*', 'icon' => 'fa-calendar-check', 'label' => 'Tugas Perawatan']] : []), // PERAWATAN BERKALA ASET
+                    ...(\App\Support\Features\Poles\Poles::enabled() && !$user->isTeknisiMitra() ? [['route' => 'teknisi.poles.index', 'match' => 'teknisi.poles.*', 'icon' => 'fa-tower-broadcast', 'label' => 'Data Tiang']] : []), // SEWA TIANG & IZIN JARINGAN
                 ]],
                 ['type'  => 'group', 'key' => 'akun', 'icon' => 'fa-user', 'label' => 'Akun', 'children' => [
                     ['route' => 'profile', 'icon' => 'fa-user-pen', 'label' => 'Profile'],

@@ -68,6 +68,8 @@
         </dl>
     </div>
 
+    @include('features.booking.public._status-card'){{-- BOOKING JADWAL PEMASANGAN (hanya bila booking_enabled) --}}
+
     {{-- Timeline --}}
     <div class="bg-white rounded-2xl shadow-sm border border-gray-100 p-5">
         <h2 class="text-sm font-bold text-gray-800 mb-4"><i class="fas fa-route mr-1 text-purple-500"></i> Perjalanan pendaftaran</h2>

@@ -100,6 +100,17 @@ class WalletAdminController extends Controller
         $note  = trim((string) ($data['note'] ?? ''));
         $amt   = (float) $data['amount'];
 
+        // Persetujuan Berjenjang (mati = tanpa efek): pengurangan/penarikan saldo manual ditahan.
+        if (in_array($data['kind'], ['adjustment_minus', 'withdraw'], true) && \App\Support\Features\Approval\ActionRegistry::needs('wallet_debit', $amt)) {
+            $dt = $data['kind'] === 'withdraw' ? 'withdraw' : 'adjustment';
+            return \App\Support\Features\Approval\ActionRegistry::hold('wallet_debit', $customer,
+                ($dt === 'withdraw' ? 'Penarikan saldo ' : 'Pengurangan saldo ') . Wallet::rp($amt) . ' — ' . $customer->name,
+                ['customer_id' => $customer->id, 'amount' => $amt, 'type' => $dt, 'note' => $note ?: null, 'proof' => $proof,
+                 'details' => ['Pelanggan' => "{$customer->name} ({$customer->customer_id})", 'Jenis' => WalletTransaction::TYPES[$dt] ?? $dt,
+                     'Nominal' => Wallet::rp($amt), 'Saldo saat ini' => Wallet::rp(Wallet::balance($customer)), 'Catatan' => $note]],
+                $amt, $note ?: null);
+        }
+
         try {
             switch ($data['kind']) {
                 case 'topup':

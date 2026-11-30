@@ -2005,8 +2005,13 @@ require __DIR__.'/features/collector.php';       // KOLEKTOR LAPANGAN: tagih tun
 require __DIR__.'/features/maintenance.php';     // PERAWATAN BERKALA ASET: rencana, tugas, checklist foto (admin + portal teknisi)
 require __DIR__.'/features/audit.php';           // AUDIT & ANTI-KECURANGAN: temuan otomatis (diskon, pembatalan, tunai, setoran, invoice, paket, referensi ganda)
 require __DIR__.'/features/investor.php';        // BAGI HASIL INVESTOR: kontrak area, laporan bulanan draft→setujui→bayar + link investor tanpa login
+require __DIR__.'/features/profit.php';          // LABA PER POP/AREA: laba-rugi bulanan per POP/ODC/Area/Regional + item biaya + ekspor CSV
 require __DIR__.'/features/loyalty.php';         // POIN LOYALITAS: aturan, hadiah, ledger (admin) + tukar poin (portal)
 require __DIR__.'/features/fup.php';             // FUP & NIGHT BOOST: kuota per paket, throttle, kecepatan malam, top-up kuota (admin + portal)
+require __DIR__.'/features/approval.php';        // PERSETUJUAN BERJENJANG: kotak masuk setujui/tolak, riwayat, pengaturan + Permintaan Saya
+require __DIR__.'/features/booking_public.php';  // BOOKING JADWAL PEMASANGAN (pelanggan): slot di /daftar, /jadwal-pasang/{token} lihat/ubah/batal + template WA
+require __DIR__.'/features/booking.php';         // BOOKING JADWAL PEMASANGAN (admin): kalender, slot mingguan, tanggal tutup + portal teknisi
+require __DIR__.'/features/poles.php';           // SEWA TIANG & IZIN JARINGAN: registri tiang + peta + impor CSV, kontrak sewa + pembayaran, izin (admin + portal teknisi)
 Route::prefix('webhook')->group(function () {
     Route::post('midtrans', [\App\Http\Controllers\Webhook\MidtransController::class, 'handle'])->name('webhook.midtrans');
     Route::post('xendit', [\App\Http\Controllers\Webhook\XenditController::class, 'handle'])->name('webhook.xendit');
