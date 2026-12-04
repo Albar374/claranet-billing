@@ -101,6 +101,8 @@
         </div>
     </div>
 
+    @includeIf('features.sla._ticket-badge', ['ticket' => $ticket]) {{-- SLA TIKET --}}
+
     @if($c) @includeIf('features.quality._panel', ['customer' => $c]) @endif {{-- KUALITAS KONEKSI --}}
 
     @includeIf('features.dispatch.suggest-box', ['ticket' => $ticket]) {{-- SMART DISPATCH --}}

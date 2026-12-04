@@ -2012,6 +2012,12 @@ require __DIR__.'/features/approval.php';        // PERSETUJUAN BERJENJANG: kota
 require __DIR__.'/features/booking_public.php';  // BOOKING JADWAL PEMASANGAN (pelanggan): slot di /daftar, /jadwal-pasang/{token} lihat/ubah/batal + template WA
 require __DIR__.'/features/booking.php';         // BOOKING JADWAL PEMASANGAN (admin): kalender, slot mingguan, tanggal tutup + portal teknisi
 require __DIR__.'/features/poles.php';           // SEWA TIANG & IZIN JARINGAN: registri tiang + peta + impor CSV, kontrak sewa + pembayaran, izin (admin + portal teknisi)
+require __DIR__.'/features/traffic_dashboard.php'; // MONITORING TRAFIK UPLINK (dashboard): ringkasan uplink, grafik, per POP, saran upgrade, ekspor
+require __DIR__.'/features/traffic.php';           // MONITORING TRAFIK UPLINK (setup): pengaturan + daftar interface uplink (baca interface via API MikroTik)
+require __DIR__.'/features/geo_insight.php';     // PETA SEBARAN & HEATMAP: sel grid teragregasi + per area + ekspor (baca-saja)
+require __DIR__.'/features/sla.php';             // SLA TIKET & ESKALASI: papan SLA, kebijakan, laporan kepatuhan + ekspor, pengaturan
+require __DIR__.'/features/backup_auto.php';     // BACKUP OTOMATIS & OFFSITE: jadwal, retensi, enkripsi, S3/SFTP, riwayat, unduh, uji restore
+require __DIR__.'/features/security.php';        // KEAMANAN LOGIN: verifikasi 2FA saat login, Profil → Keamanan Akun, admin Keamanan Login + Riwayat Login
 Route::prefix('webhook')->group(function () {
     Route::post('midtrans', [\App\Http\Controllers\Webhook\MidtransController::class, 'handle'])->name('webhook.midtrans');
     Route::post('xendit', [\App\Http\Controllers\Webhook\XenditController::class, 'handle'])->name('webhook.xendit');

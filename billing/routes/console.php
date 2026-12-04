@@ -645,6 +645,31 @@ Schedule::command('approval:expire')->hourlyAt(41)->name('approval-expire')->wit
 Schedule::command('poles:remind')->dailyAt('07:10')->timezone('Asia/Jakarta')->name('poles-remind')
     ->when(fn () => (string) setting('poles_enabled', '0') === '1')
     ->withoutOverlapping(30);
+/* MONITORING TRAFIK UPLINK: baca counter interface uplink (RouterOS API, hanya baca) → sampel bps + peringatan ambang —
+   tiap menit; tiap router ≤ traffic_router_timeout (5 dtk), satu putaran ≤ traffic_run_budget (45 dtk). Master traffic_enabled
+   (default 0). Rollup per jam + retensi (sampel traffic_raw_days, rollup traffic_hourly_days) tiap jam menit 3, tanpa gate (tabel kosong = no-op). */
+Schedule::command('traffic:collect')->everyMinute()->name('traffic-collect')
+    ->when(fn () => (string) setting('traffic_enabled', '0') === '1')
+    ->withoutOverlapping(5);
+Schedule::command('traffic:rollup')->hourlyAt(3)->name('traffic-rollup')->withoutOverlapping(50);
+/* SLA TIKET & ESKALASI: hitung SLA tiket aktif yang belum punya baris, perbarui pelanggaran, eskalasi L1/L2/L3 (sekali per level) —
+   tiap 5 menit, semua perusahaan, idempoten. Master sla_enabled (default 0; command juga berhenti sendiri bila mati). */
+Schedule::command('sla:check')->everyFiveMinutes()->name('sla-check')
+    ->when(fn () => (string) setting('sla_enabled', '0') === '1')
+    ->withoutOverlapping(10);
+/* BACKUP OTOMATIS & OFFSITE: tiap 5 menit cek apakah slot jadwal (backup_auto_frequency/time/weekday) jatuh tempo → dump DB
+   semua perusahaan (gzip/enkripsi) + offsite S3/SFTP + retensi + notifikasi gagal. Berjalan di latar belakang (dump bisa
+   lama, jangan tahan schedule:run). Retensi harian 03:40. Master backup_auto_enabled (default 0). */
+Schedule::command('backup:run')->everyFiveMinutes()->name('backup-auto-run')
+    ->when(fn () => (string) setting('backup_auto_enabled', '0') === '1')
+    ->withoutOverlapping(360)->runInBackground();
+Schedule::command('backup:prune')->dailyAt('03:40')->timezone('Asia/Jakarta')->name('backup-auto-prune')
+    ->when(fn () => (string) setting('backup_auto_enabled', '0') === '1')
+    ->withoutOverlapping(60);
+/* KEAMANAN LOGIN: hapus riwayat login > security_login_retention_days (default 180) + perangkat tepercaya 2FA kedaluwarsa —
+   harian 03:25 (tabel di koneksi mysql). Tanpa gate saklar: tabel kosong / belum ada = no-op. */
+Schedule::command('security:prune-logins')->dailyAt('03:25')->timezone('Asia/Jakarta')->name('security-prune-logins')
+    ->withoutOverlapping(30);
 /* MODE AMAN BROADCAST WA: kirim antrian broadcast massal (jeda acak, gate balasan per batch, kuota harian) —
    tiap menit, satu putaran < 50 detik. Didaftarkan PALING AKHIR agar jeda (sleep) di dalamnya tidak
    menunda jadwal lain pada menit yang sama. */

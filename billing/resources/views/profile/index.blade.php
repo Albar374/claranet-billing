@@ -200,6 +200,8 @@
 
     </div>
 
+    @includeWhen(view()->exists('features.security.profile-section') && \Illuminate\Support\Facades\Route::has('profile.security.totp.start'), 'features.security.profile-section')
+
 </div>
 @endsection
 

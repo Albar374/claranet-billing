@@ -27,7 +27,8 @@ class Setting extends Model {
     public const SECRET_PREFIX = 'enc:';
 
     /** Daftar key yang wajib terenkripsi & disensor di audit log. */
-    public const SECRET_KEYS = ['update_github_token', 'integrasi_service_key', 'myassistant_api_key', 'bank_mutation_webhook_secret'];
+    public const SECRET_KEYS = ['update_github_token', 'integrasi_service_key', 'myassistant_api_key', 'bank_mutation_webhook_secret',
+        'backup_encrypt_passphrase', 'backup_s3_secret', 'backup_sftp_password', 'backup_sftp_private_key']; // BACKUP OTOMATIS
 
     public static function isSecretKey(?string $key): bool {
         return in_array($key, self::SECRET_KEYS, true);

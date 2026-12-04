@@ -125,6 +125,10 @@ class AppServiceProvider extends ServiceProvider
             return $user && $user->canEditMenu($route);
         });
 
+        // KEAMANAN LOGIN: listener event auth (Login/Failed/Logout/Lockout) → riwayat login, kunci akun,
+        // peringatan perangkat baru. Semua no-op bila fitur mati; dibungkus try/catch di dalamnya.
+        \App\Support\Features\Security\LoginAudit::registerListeners();
+
         // Auto-migrate: runs pending migrations automatically after upload to hosting.
         // Uses a hash of migration filenames as a lock — only triggers when new
         // migration files are present, not on every request.
@@ -137,6 +141,8 @@ class AppServiceProvider extends ServiceProvider
 
         // Observer: sesuaikan comment /ppp/secret saat customer_id/nama/zona berubah.
         \App\Models\Customer::observe(\App\Observers\CustomerObserver::class);
+
+        \App\Models\Ticket::observe(\App\Support\Features\Sla\SlaTicketObserver::class); // SLA TIKET (no-op bila sla_enabled = 0)
 
         // Observer: sinkronisasi shared staff ke DB B saat dibuat / diperbarui / dihapus.
         // (Dilewati pada mode satu perusahaan — tidak ada DB B.)

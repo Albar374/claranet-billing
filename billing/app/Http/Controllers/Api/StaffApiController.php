@@ -56,9 +56,14 @@ class StaffApiController extends Controller
         if (!$user || !$user->is_active || !Hash::check($data['password'], $user->password)) {
             RateLimiter::hit($key, 120);
             ActivityLogger::logLoginFailed($data['login'], 'Aplikasi staf: kredensial salah');
+            \App\Support\Features\Security\LoginAudit::recordStaffApp($user, false, $request, $data['login']); // KEAMANAN LOGIN: riwayat (no-op bila mati)
             throw ValidationException::withMessages(['login' => 'Username/email atau password salah.']);
         }
         RateLimiter::clear($key);
+        // KEAMANAN LOGIN: akun yang sedang terkunci (gagal login berulang) juga ditolak di aplikasi staf (no-op bila fitur kunci mati).
+        if ($lock = \App\Support\Features\Security\Lockout::activeLock($user)) {
+            return response()->json(['message' => 'Akun terkunci sementara karena terlalu banyak percobaan login. Coba lagi dalam ' . \App\Support\Features\Security\Lockout::minutesLeft($lock) . ' menit.'], 423);
+        }
 
         $features = self::features($user);
         if (!in_array(true, $features, true)) {
@@ -71,6 +76,7 @@ class StaffApiController extends Controller
 
         $user->update(['last_login' => now(), 'last_login_ip' => $request->ip()]);
         ActivityLogger::logLogin($user, 'Login aplikasi staf' . (!empty($data['device']) ? " ({$data['device']})" : ''));
+        \App\Support\Features\Security\LoginAudit::recordStaffApp($user, true, $request, $data['login']); // KEAMANAN LOGIN: riwayat + peringatan perangkat baru (no-op bila mati)
 
         return response()->json(['token' => $token] + $this->mePayload($user));
     }

@@ -102,6 +102,7 @@ class WebMenu
                 ['route' => 'project-tickets.index',      'icon' => 'fa-diagram-project',    'label' => 'Tiket Project'],
                 ['route' => 'csat.index',                 'icon' => 'fa-face-smile',          'label' => 'Survei Kepuasan'],
                 ['route' => 'incidents.index',            'icon' => 'fa-tower-broadcast',    'label' => 'Insiden Gangguan'],
+                ['route' => 'sla.index',                  'match' => 'sla.*', 'icon' => 'fa-stopwatch', 'label' => 'SLA Tiket'], // SLA TIKET & ESKALASI
                 ['type' => 'subgroup', 'key' => 'tiket-selesai', 'icon' => 'fa-circle-check', 'label' => 'Tiket Selesai', 'children' => [
                     ['route' => 'reports.installation',       'icon' => 'fa-screwdriver-wrench',  'label' => 'Pemasangan Selesai'],
                     ['route' => 'reports.trouble',            'icon' => 'fa-triangle-exclamation','label' => 'Gangguan Selesai'],
@@ -260,6 +261,7 @@ class WebMenu
                 ['route' => 'odcs.index',           'icon' => 'fa-box-open',            'label' => 'ODC'],
                 ['route' => 'odps.index',           'icon' => 'fa-code-branch',         'label' => 'ODP'],
                 ['route' => 'capacity.index',       'match' => 'capacity.*', 'icon' => 'fa-chart-pie', 'label' => 'Kapasitas Jaringan'], // KAPASITAS JARINGAN
+                ['route' => 'geo-insight.index',    'match' => 'geo-insight.*', 'icon' => 'fa-map-location', 'label' => 'Peta Sebaran'], // PETA SEBARAN & HEATMAP
                 ['route' => 'maintenance.index',    'match' => 'maintenance.*', 'icon' => 'fa-calendar-check', 'label' => 'Perawatan Berkala'], // PERAWATAN BERKALA ASET
                 ['route' => 'poles.index',          'match' => 'poles.*', 'icon' => 'fa-tower-broadcast', 'label' => 'Sewa Tiang & Izin'], // SEWA TIANG & IZIN JARINGAN
                 ['route' => 'infra-requests.index', 'icon' => 'fa-inbox',               'label' => 'Request Update'],
@@ -271,6 +273,8 @@ class WebMenu
                 ['route' => 'genieacs.index',             'icon' => 'fa-satellite-dish', 'label' => 'GenieACS'],
                 ['route' => 'quality.index',              'match' => 'quality.*', 'icon' => 'fa-signal', 'label' => 'Kualitas Koneksi'], // KUALITAS KONEKSI
                 ['route' => 'integration-health.index',   'match' => 'integration-health.*', 'icon' => 'fa-heart-pulse', 'label' => 'Kesehatan Integrasi'], // KESEHATAN INTEGRASI
+                ['route' => 'traffic.index',              'match' => 'traffic.*', 'icon' => 'fa-gauge-high', 'label' => 'Trafik Uplink'], // MONITORING TRAFIK UPLINK (dashboard)
+                ['route' => 'traffic-setup.index',        'match' => 'traffic-setup.*', 'icon' => 'fa-ethernet', 'label' => 'Setup Trafik Uplink'], // MONITORING TRAFIK UPLINK (setup)
             ]],
             ['section' => 'OLT', 'items' => [
                 ['route' => 'olt.index',                  'icon' => 'fa-network-wired',  'label' => 'Daftar OLT'],
@@ -352,7 +356,10 @@ class WebMenu
                     ['route' => 'settings.index',  'icon' => 'fa-gear',             'label' => 'Pengaturan Umum'],
                     ['route' => 'users.index',     'icon' => 'fa-user-gear',        'label' => 'Manajemen User'],
                     ['route' => 'roles.index',     'icon' => 'fa-shield-halved',    'label' => 'Manajemen Role'],
-                    ['route' => 'backup.index',    'icon' => 'fa-database',         'label' => 'Backup Database'],
+                    ['route' => 'security.index',  'match' => 'security.index', 'icon' => 'fa-user-shield', 'label' => 'Keamanan Login'], // KEAMANAN LOGIN
+                    ['route' => 'security.logins', 'match' => 'security.logins*', 'icon' => 'fa-clock-rotate-left', 'label' => 'Riwayat Login'], // KEAMANAN LOGIN
+                    ['route' => 'backup.index',   'icon' => 'fa-database',         'label' => 'Backup Database'],
+                    ['route' => 'backup-auto.index', 'match' => 'backup-auto.*', 'icon' => 'fa-cloud-arrow-up', 'label' => 'Backup Otomatis'], // BACKUP OTOMATIS
                     ['route' => 'update.index',    'icon' => 'fa-cloud-arrow-down', 'label' => 'Info Aplikasi'],
                     ['route' => 'logs.index',      'icon' => 'fa-clipboard-list',   'label' => 'Log Sistem'],
                     ['route' => 'tracking.index',  'icon' => 'fa-location-crosshairs', 'label' => 'Log Tracking'],

@@ -75,6 +75,13 @@ class LoginController extends Controller
         $field     = str_contains($login, '@') ? 'email' : 'username';
         $loginData = [$field => $login, 'password' => $request->input('password'), 'is_active' => true];
 
+        // KEAMANAN LOGIN (opsional; null = alur lama): akun terkunci → tolak, 2FA → verifikasi dulu
+        // sebelum sesi login dibuat. Lihat App\Support\Features\Security\LoginFlow.
+        if ($securityStep = \App\Support\Features\Security\LoginFlow::beforeAttempt($request, $field, (string) $login, $loginData)) {
+            if (!$turnstileEnabled) $this->generateCaptcha();
+            return $securityStep;
+        }
+
         if (Auth::attempt($loginData, $request->boolean('remember'))) {
             RateLimiter::clear($rateLimitKey);
             $request->session()->regenerate();
@@ -138,7 +145,7 @@ class LoginController extends Controller
      * yang ter-set oleh fetch JS (notif bell, pppoe-traffic polling, dll.) saat
      * session expire.
      */
-    private function isNonNavigableUrl(string $url): bool
+    public static function isNonNavigableUrl(string $url): bool
     {
         $path = parse_url($url, PHP_URL_PATH) ?: $url;
         $patterns = [

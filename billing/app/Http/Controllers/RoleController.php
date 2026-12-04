@@ -56,6 +56,7 @@ class RoleController extends Controller
                 ['permission' => 'kemitraan.complaint-tickets',    'label' => 'Tiket Gangguan Reseller',     'icon' => 'fa-ticket'],
                 ['permission' => 'csat.index',                     'label' => 'Survei Kepuasan (Edit = pengaturan & tiket tindak lanjut)', 'icon' => 'fa-face-smile'],
                 ['permission' => 'incidents.index',                'label' => 'Insiden Gangguan & Status Page (Edit = buat/update/kompensasi)', 'icon' => 'fa-tower-broadcast'],
+                ['permission' => 'sla.index',                      'label' => 'SLA Tiket & Eskalasi (Edit = kebijakan, hitung ulang, pengaturan)', 'icon' => 'fa-stopwatch'], // SLA TIKET & ESKALASI
                 ['permission' => 'reports.installation',           'label' => 'Pemasangan Selesai',          'icon' => 'fa-screwdriver-wrench'],
                 ['permission' => 'reports.trouble',                'label' => 'Gangguan Selesai',            'icon' => 'fa-triangle-exclamation'],
                 ['permission' => 'customer-dismantles.report',     'label' => 'Dismantle Selesai',           'icon' => 'fa-truck-ramp-box'],
@@ -196,6 +197,7 @@ class RoleController extends Controller
                 ['permission' => 'odcs.index',            'label' => 'ODC',                  'icon' => 'fa-box-open'],
                 ['permission' => 'odps.index',            'label' => 'ODP',                  'icon' => 'fa-code-branch'],
                 ['permission' => 'capacity.index',        'label' => 'Kapasitas Jaringan (Edit = pengaturan)', 'icon' => 'fa-chart-pie'], // KAPASITAS JARINGAN
+                ['permission' => 'geo-insight.index',     'label' => 'Peta Sebaran & Heatmap (baca-saja; titik pelanggan butuh akses Pelanggan)', 'icon' => 'fa-map-location'], // PETA SEBARAN & HEATMAP
                 ['permission' => 'maintenance.index',     'label' => 'Perawatan Berkala Aset (Edit = rencana, tugas, isi checklist, pengaturan)', 'icon' => 'fa-calendar-check'], // PERAWATAN BERKALA ASET
                 ['permission' => 'poles.index',           'label' => 'Sewa Tiang & Izin Jaringan (Edit = tiang, impor CSV, kontrak sewa, pembayaran, izin, pengaturan)', 'icon' => 'fa-tower-broadcast'], // SEWA TIANG & IZIN JARINGAN
                 ['permission' => 'infra-requests.index',  'label' => 'Request Update Infra', 'icon' => 'fa-inbox'],
@@ -209,6 +211,8 @@ class RoleController extends Controller
                 ['permission' => 'onu.index',                  'label' => 'ONU Monitor',       'icon' => 'fa-circle-nodes'],
                 ['permission' => 'quality.index',              'label' => 'Kualitas Koneksi (Edit = buat tiket/abaikan/pengaturan)', 'icon' => 'fa-signal'], // KUALITAS KONEKSI
                 ['permission' => 'integration-health.index',   'label' => 'Kesehatan Integrasi (Edit = periksa sekarang/pengaturan)', 'icon' => 'fa-heart-pulse'], // KESEHATAN INTEGRASI
+                ['permission' => 'traffic.index',              'label' => 'Trafik Uplink (dashboard, baca-saja)', 'icon' => 'fa-gauge-high'], // MONITORING TRAFIK UPLINK (dashboard)
+                ['permission' => 'traffic-setup.index',        'label' => 'Setup Trafik Uplink (Edit = daftar/ubah interface, uji, pengaturan)', 'icon' => 'fa-ethernet'], // MONITORING TRAFIK UPLINK (setup)
             ]],
             ['section' => 'CCTV', 'items' => [
                 ['permission' => 'cctv.dashboard',      'label' => 'Dashboard CCTV',   'icon' => 'fa-gauge-high'],
@@ -293,7 +297,11 @@ class RoleController extends Controller
                 ['permission' => 'notifications.index','label' => 'Riwayat Notifikasi', 'icon' => 'fa-bell'],
                 ['permission' => 'users.index',       'label' => 'Manajemen User',      'icon' => 'fa-user-gear'],
                 ['permission' => 'roles.index',       'label' => 'Manajemen Role',      'icon' => 'fa-shield-halved'],
+                ['permission' => 'security.index',    'label' => 'Keamanan Login (Edit = pengaturan 2FA/kunci akun, buka kunci, reset 2FA, paksa logout)', 'icon' => 'fa-user-shield'], // KEAMANAN LOGIN
+                ['permission' => 'security.logins',   'label' => 'Riwayat Login',       'icon' => 'fa-clock-rotate-left'], // KEAMANAN LOGIN
                 ['permission' => 'backup.index',      'label' => 'Backup Database',     'icon' => 'fa-database'],
+                ['permission' => 'backup-auto.index', 'label' => 'Backup Otomatis (Edit = pengaturan, backup sekarang, tes koneksi, uji restore, hapus)', 'icon' => 'fa-cloud-arrow-up'], // BACKUP OTOMATIS
+                ['permission' => 'backup-auto.download', 'label' => 'Unduh Backup Otomatis (file berisi seluruh data)', 'icon' => 'fa-download'], // BACKUP OTOMATIS
                 ['permission' => 'update.index',      'label' => 'Info Aplikasi',       'icon' => 'fa-cloud-arrow-down'],
                 ['permission' => 'logs.index',        'label' => 'Log Sistem',          'icon' => 'fa-clipboard-list'],
                 ['permission' => 'tracking.index',    'label' => 'Log Tracking',        'icon' => 'fa-location-crosshairs'],
@@ -331,6 +339,10 @@ class RoleController extends Controller
         'finance.reports.piutang', 'finance.reports.posisi', 'finance.reports.gaji',
         'finance.reports.pph21', 'finance.reports.bpjs', 'absensi.payroll.a1',
         'investor.payout', // BAGI HASIL INVESTOR: satu izin (setujui & bayar), tanpa Edit
+        'backup-auto.download', // BACKUP OTOMATIS: satu izin unduh, tanpa Edit
+        'traffic.index', // MONITORING TRAFIK UPLINK: dashboard baca-saja, tanpa Edit
+        'geo-insight.index', // PETA SEBARAN & HEATMAP: baca-saja, tanpa Edit
+        'security.logins', // KEAMANAN LOGIN: Riwayat Login baca-saja (+ ekspor), tanpa Edit
         // Akuntansi (laporan read-only)
         'finance.accounting.ledger', 'finance.accounting.trial-balance',
         'finance.accounting.balance-sheet', 'finance.accounting.income-statement',
