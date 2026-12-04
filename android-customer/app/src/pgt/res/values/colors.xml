@@ -1,0 +1,8 @@
+<resources>
+    <!-- PGT: navy + aksen amber. Latar ikon navy, huruf putih (drawable-nodpi/ic_launcher_fg_skynet.xml). -->
+    <color name="brand">#1E3A8A</color>
+    <color name="brand_dark">#172554</color>
+    <color name="brand_light">#DBEAFE</color>
+    <color name="splash_bg">#1E3A8A</color>
+    <color name="launcher_bg">#1E3A8A</color>
+</resources>

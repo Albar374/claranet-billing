@@ -80,6 +80,7 @@ class WebMenu
                 ['route' => 'prospects.pending',    'icon' => 'fa-user-clock',          'label' => 'Pelanggan Pending'],
                 ['route' => 'customer-queue.index',    'icon' => 'fa-clock',      'label' => 'Antrian Pelanggan Baru'],
                 ['route' => 'customer-dismantles.index', 'icon' => 'fa-user-slash', 'label' => 'Pelanggan Dismantle'],
+                ['route' => 'device-retrieval.index',    'match' => 'device-retrieval.*', 'icon' => 'fa-truck-ramp-box', 'label' => 'Penarikan Perangkat'], // PENARIKAN PERANGKAT
                 ['route' => 'churn.index',               'icon' => 'fa-heart-crack', 'label' => 'Pelanggan Berisiko'],        // RETENSI
                 ['route' => 'termination-credits.index', 'icon' => 'fa-money-bill-transfer', 'label' => 'Kredit Berhenti Langganan'], // RETENSI
                 ['route' => 'promo.index',          'match' => 'promo.*', 'icon' => 'fa-tags',          'label' => 'Kode Promo & Referral'],
@@ -90,6 +91,7 @@ class WebMenu
             ['section' => 'LEAD', 'items' => [
                 ['route' => 'leads.index',                 'icon' => 'fa-user-tag',       'label' => 'Lead Management'],
                 ['route' => 'sales.index',                 'icon' => 'fa-user-tie',       'label' => 'Sales'],
+                ['route' => 'sales-targets.index',         'match' => 'sales-targets.*', 'icon' => 'fa-bullseye', 'label' => 'Target Sales'], // TARGET SALES & PAPAN PERINGKAT
                 ['route' => 'installation-requests.index', 'icon' => 'fa-file-signature', 'label' => 'Request Pemasangan'],
                 ['route' => 'booking.index',               'match' => 'booking.*', 'icon' => 'fa-calendar-plus', 'label' => 'Jadwal Pemasangan'], // BOOKING JADWAL PEMASANGAN
             ]],
@@ -137,6 +139,7 @@ class WebMenu
                 ['route' => 'finance.recurrings.index',   'icon' => 'fa-clock-rotate-left',   'label' => 'Biaya Rutin'],
                 ['route' => 'investor.index',             'match' => 'investor.*', 'icon' => 'fa-handshake-angle', 'label' => 'Bagi Hasil Investor'], // BAGI HASIL INVESTOR
                 ['route' => 'profit.index',               'match' => 'profit.*', 'icon' => 'fa-chart-column', 'label' => 'Laba per POP/Area'], // LABA PER POP/AREA
+                ['route' => 'fixed-assets.index',         'match' => 'fixed-assets.*', 'icon' => 'fa-boxes-stacked', 'label' => 'Aset Tetap & Penyusutan'], // ASET TETAP & PENYUSUTAN
                 ['type' => 'subgroup', 'key' => 'finance-akuntansi', 'icon' => 'fa-book', 'label' => 'Akuntansi', 'children' => [
                     ['route' => 'finance.accounting.accounts.index',    'icon' => 'fa-sitemap',         'label' => 'Bagan Akun (COA)'],
                     ['route' => 'finance.accounting.journals.index',    'icon' => 'fa-book-open',       'label' => 'Jurnal Umum'],
@@ -351,6 +354,7 @@ class WebMenu
                     ['route' => 'payment-gateway.index', 'icon' => 'fa-credit-card',        'label' => 'Payment Gateway'],
                     ['route' => 'qiscus.index',          'icon' => 'fa-comments',           'label' => 'Qiscus Omnichannel'],
                     ['route' => 'integrasi-myasistant.index', 'icon' => 'fa-robot',          'label' => 'MyAsistant'],
+                    ['route' => 'partner-api.index', 'match' => 'partner-api.*', 'icon' => 'fa-key', 'label' => 'API & Webhook Mitra'], // WEBHOOK & API KEY MITRA
                 ]],
                 ['type' => 'subgroup', 'key' => 'sistem', 'icon' => 'fa-gear', 'label' => 'Sistem', 'children' => [
                     ['route' => 'settings.index',  'icon' => 'fa-gear',             'label' => 'Pengaturan Umum'],
@@ -424,6 +428,7 @@ class WebMenu
                 ['type'  => 'group', 'key' => 'laporan', 'icon' => 'fa-chart-line', 'label' => 'Laporan', 'children' => [
                     ['route' => 'salesportal.report',         'icon' => 'fa-circle-check',      'label' => 'Pelanggan Terpasang'],
                     ['route' => 'salesportal.requests.index', 'icon' => 'fa-clock-rotate-left', 'label' => 'Riwayat Request'],
+                    ...(\Illuminate\Support\Facades\Route::has('salesportal.targets') && \App\Support\Features\SalesTarget\SalesPerformance::enabled() ? [['route' => 'salesportal.targets', 'icon' => 'fa-bullseye', 'label' => 'Target Saya']] : []), // TARGET SALES
                 ]],
                 ['type'  => 'group', 'key' => 'akun', 'icon' => 'fa-user', 'label' => 'Akun', 'children' => [
                     ['route' => 'profile', 'icon' => 'fa-user-pen', 'label' => 'Profile'],
@@ -470,6 +475,7 @@ class WebMenu
                     ['route' => 'teknisi.tickets.survey',       'icon' => 'fa-clipboard-list',       'label' => 'Tiket Survei'],
                     ['route' => 'teknisi.tickets.complaint',    'icon' => 'fa-triangle-exclamation', 'label' => 'Tiket Gangguan'],
                     ['route' => 'teknisi.tickets.dismantle',    'icon' => 'fa-truck-ramp-box',        'label' => 'Tiket Dismantle'],
+                    ...(\App\Support\Features\DeviceRetrieval\DeviceRetrieval::enabled() && !$user->isTeknisiMitra() ? [['route' => 'teknisi.device-retrieval.index', 'match' => 'teknisi.device-retrieval.*', 'icon' => 'fa-box-open', 'label' => 'Tarik Perangkat']] : []), // PENARIKAN PERANGKAT
                     ['route' => 'teknisi.tickets.relocation',   'icon' => 'fa-map-location-dot',      'label' => 'Tiket Relokasi'],
                     ['route' => 'teknisi.project-tickets.index','icon' => 'fa-diagram-project',       'label' => 'Tiket Project'],
                 ]],

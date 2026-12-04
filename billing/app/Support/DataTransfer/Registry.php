@@ -29,6 +29,8 @@ class Registry
         Types\FiturOperasional::class,
         Types\FiturManajemen::class,
         Types\FiturPelanggan::class,
+        Types\FiturSales::class,        // 1.0.64 Target Sales
+        Types\FiturAsetTetap::class,    // 1.0.64 Aset Tetap & Penyusutan
     ];
 
     public const GROUPS = [

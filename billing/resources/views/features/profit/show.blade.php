@@ -49,6 +49,7 @@
     </div>
 
     @includeWhen($dimension === 'pop' && Route::has('traffic.index'), 'features.traffic.dashboard._profit-pop', ['popId' => $entityId]) {{-- MONITORING TRAFIK UPLINK --}}
+    @includeWhen(Route::has('fixed-assets.index'), 'features.fixed-assets._profit-pop', ['dimension' => $dimension, 'entityId' => $entityId, 'period' => $period]) {{-- ASET TETAP & PENYUSUTAN --}}
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         <div class="bg-white rounded-xl shadow-sm border border-gray-100">
             <div class="px-5 py-3 border-b border-gray-100"><h2 class="font-semibold text-gray-800"><i class="fas fa-list text-blue-500 mr-1"></i> Rincian Biaya</h2></div>

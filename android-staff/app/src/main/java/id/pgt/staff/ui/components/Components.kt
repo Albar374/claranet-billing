@@ -73,7 +73,7 @@ import id.pgt.staff.ui.theme.TabularStyle
 fun CopyrightFooter(modifier: Modifier = Modifier) {
     val year = remember { java.time.Year.now().value }
     Text(
-        "© $year ${if (BuildConfig.BRAND == "clara") "ClaraNet" else "Skynet"}",
+        "© $year ${when (BuildConfig.BRAND) { "clara" -> "ClaraNet"; "pgt" -> "PGT"; else -> "Skynet" }}",
         style = TgTheme.type.body(1),
         color = TgTheme.colors.colorMuted,
         textAlign = TextAlign.Center,

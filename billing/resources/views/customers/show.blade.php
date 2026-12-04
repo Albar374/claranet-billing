@@ -458,6 +458,7 @@
 
             @includeIf('features.quality._panel', ['customer' => $customer]) {{-- KUALITAS KONEKSI --}}
             @includeIf('features.churn._customer-badge', ['customer' => $customer]) {{-- RETENSI: risiko berhenti --}}
+            @includeIf('features.device-retrieval._customer-card', ['customer' => $customer]) {{-- PENARIKAN PERANGKAT --}}
             @includeIf('features.customer-groups._customer-card', ['customer' => $customer]) {{-- AKUN INDUK --}}
             @includeIf('features.fup._customer-panel', ['customer' => $customer]) {{-- FUP & NIGHT BOOST --}}
 

@@ -31,7 +31,7 @@ android {
         versionName = "1.4.0"
     }
 
-    // Satu kode, dua merek. Resource khusus merek ada di src/clara/res (menimpa nama yang sama di main).
+    // Satu kode, tiga merek (skynet, clara, pgt). Resource khusus merek ada di src/<merek>/res (menimpa nama yang sama di main).
     flavorDimensions += "brand"
     productFlavors {
         create("skynet") {
@@ -52,6 +52,15 @@ android {
             buildConfigField("String", "BRAND", "\"clara\"")
             buildConfigField("String", "DEFAULT_SERVER", "\"https://billing.103-67-88-125.sslip.io\"")
             buildConfigField("String", "APK_FILE", "\"ClaraNET-Pelanggan.apk\"")
+        }
+        create("pgt") {
+            dimension = "brand"
+            applicationId = "id.pandawa.pelanggan"
+            resValue("string", "app_name", "PGT Pelanggan")
+            buildConfigField("String", "APP_NAME", "\"PGT Pelanggan\"")
+            buildConfigField("String", "BRAND", "\"pgt\"")
+            buildConfigField("String", "DEFAULT_SERVER", "\"https://demo-skynet.103-250-14-70.sslip.io\"")
+            buildConfigField("String", "APK_FILE", "\"PGT-Pelanggan.apk\"")
         }
     }
 
@@ -126,6 +135,11 @@ val publishSkynetApk by tasks.registering {
 val publishClaraApk by tasks.registering {
     dependsOn("assembleClaraRelease")
     doLast { publishBrandApk("clara", "ClaraNET-Pelanggan.apk") }
+}
+
+val publishPgtApk by tasks.registering {
+    dependsOn("assemblePgtRelease")
+    doLast { publishBrandApk("pgt", "PGT-Pelanggan.apk") }
 }
 
 dependencies {

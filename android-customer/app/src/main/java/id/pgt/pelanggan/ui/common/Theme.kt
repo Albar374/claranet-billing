@@ -9,14 +9,15 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
 import id.pgt.pelanggan.BuildConfig
 
-/** Warna merek per flavor (BuildConfig.BRAND). skynet = ungu portal, clara = biru logo ClaraNET. */
+/** Warna merek per flavor (BuildConfig.BRAND). skynet = ungu portal, clara = biru logo ClaraNET, pgt = navy + amber. */
 object Brand {
     private val clara = BuildConfig.BRAND == "clara"
-    val primary = if (clara) Color(0xFF0284C7) else Color(0xFF7C3AED)
-    val primaryDark = if (clara) Color(0xFF075985) else Color(0xFF5B21B6)
-    val primaryLight = if (clara) Color(0xFFE0F2FE) else Color(0xFFEDE9FE)
-    val primaryNight = if (clara) Color(0xFF7DD3FC) else Color(0xFFC4B5FD)
-    val accent = if (clara) Color(0xFFF97316) else Color(0xFFDB2777)
+    private val pgt = BuildConfig.BRAND == "pgt"
+    val primary = if (pgt) Color(0xFF1E3A8A) else if (clara) Color(0xFF0284C7) else Color(0xFF7C3AED)
+    val primaryDark = if (pgt) Color(0xFF172554) else if (clara) Color(0xFF075985) else Color(0xFF5B21B6)
+    val primaryLight = if (pgt) Color(0xFFDBEAFE) else if (clara) Color(0xFFE0F2FE) else Color(0xFFEDE9FE)
+    val primaryNight = if (pgt) Color(0xFF93C5FD) else if (clara) Color(0xFF7DD3FC) else Color(0xFFC4B5FD)
+    val accent = if (pgt) Color(0xFFF59E0B) else if (clara) Color(0xFFF97316) else Color(0xFFDB2777)
 }
 
 /** Warna status (latar, teks) untuk [StatusBadge]. */

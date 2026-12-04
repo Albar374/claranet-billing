@@ -76,6 +76,29 @@ if (!function_exists('staff_app_slug')) {
         return $slug !== '' ? $slug : 'myskynet';
     }
 }
+/** Nama aplikasi Android pelanggan per brand (setting customer_app_name, default "MySkynet Pelanggan"). */
+if (!function_exists('customer_app_name')) {
+    function customer_app_name(): string {
+        try {
+            $name = trim((string) setting('customer_app_name', ''));
+        } catch (\Throwable $e) {
+            $name = '';
+        }
+        return $name !== '' ? $name : 'MySkynet Pelanggan';
+    }
+}
+/** Slug file APK pelanggan (setting customer_app_slug, default myskynet-pelanggan) — hanya [a-z0-9-]. */
+if (!function_exists('customer_app_slug')) {
+    function customer_app_slug(): string {
+        try {
+            $slug = (string) setting('customer_app_slug', '');
+        } catch (\Throwable $e) {
+            $slug = '';
+        }
+        $slug = trim(preg_replace('/[^a-z0-9-]+/', '', strtolower($slug)), '-');
+        return $slug !== '' ? $slug : 'myskynet-pelanggan';
+    }
+}
 if (!function_exists('format_currency')) {
     function format_currency(float $amount): string {
         return 'Rp ' . number_format($amount, 0, ',', '.');

@@ -670,6 +670,25 @@ Schedule::command('backup:prune')->dailyAt('03:40')->timezone('Asia/Jakarta')->n
    harian 03:25 (tabel di koneksi mysql). Tanpa gate saklar: tabel kosong / belum ada = no-op. */
 Schedule::command('security:prune-logins')->dailyAt('03:25')->timezone('Asia/Jakarta')->name('security-prune-logins')
     ->withoutOverlapping(30);
+/* WEBHOOK & API KEY MITRA: kirim antrian webhook mitra yang jatuh tempo (HMAC, retry backoff) — tiap menit, semua perusahaan,
+   satu putaran ≤ 45 detik, di latar belakang. Master partner_api_enabled (default 0; command juga berhenti sendiri bila mati).
+   Pangkas log permintaan API & log pengiriman lama harian 03:50, tanpa gate (tabel kosong = no-op). */
+Schedule::command('partner:webhooks-dispatch --budget=45')->everyMinute()->name('partner-webhooks-dispatch')
+    ->when(fn () => (string) setting('partner_api_enabled', '0') === '1')
+    ->withoutOverlapping(5)->runInBackground();
+Schedule::command('partner:api-prune')->dailyAt('03:50')->timezone('Asia/Jakarta')->name('partner-api-prune')
+    ->withoutOverlapping(30);
+/* ASET TETAP & PENYUSUTAN: bukukan penyusutan bulan lalu (menyusul bulan terlewat) + jurnal Akuntansi opsional —
+   tanggal 1 jam 05:30, semua perusahaan, idempoten per aset per bulan. Master fixed_assets_enabled (default 0;
+   command juga berhenti sendiri bila mati). */
+Schedule::command('assets:depreciate')->monthlyOn(1, '05:30')->timezone('Asia/Jakarta')->name('assets-depreciate')
+    ->when(fn () => (string) setting('fixed_assets_enabled', '0') === '1')
+    ->withoutOverlapping(60);
+/* PENARIKAN PERANGKAT: pengingat WA ke pelanggan berhenti yang perangkatnya belum kembali (≥ N hari, jeda & maksimum dari
+   pengaturan) — harian 10:00, semua perusahaan. Master device_retrieval_enabled + device_retrieval_wa_reminder (default 0). */
+Schedule::command('device-retrieval:remind')->dailyAt('10:00')->timezone('Asia/Jakarta')->name('device-retrieval-remind')
+    ->when(fn () => (string) setting('device_retrieval_enabled', '0') === '1' && (string) setting('device_retrieval_wa_reminder', '0') === '1')
+    ->withoutOverlapping(30);
 /* MODE AMAN BROADCAST WA: kirim antrian broadcast massal (jeda acak, gate balasan per batch, kuota harian) —
    tiap menit, satu putaran < 50 detik. Didaftarkan PALING AKHIR agar jeda (sleep) di dalamnya tidak
    menunda jadwal lain pada menit yang sama. */

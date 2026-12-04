@@ -205,7 +205,7 @@ fun LoginContent(
             }
             Spacer(Modifier.height(TgSpace.s3))
             Text(
-                "${BuildConfig.APP_NAME.uppercase()} STAFF", style = TgTheme.type.label(1).copy(letterSpacing = 1.5.sp),
+                BuildConfig.APP_NAME.uppercase().let { if (it.endsWith(" STAF")) it else "$it STAFF" }, style = TgTheme.type.label(1).copy(letterSpacing = 1.5.sp),
                 color = c.colorMuted, textAlign = TextAlign.Center, modifier = Modifier.enter3d(1),
             )
             Spacer(Modifier.height(TgSpace.s2))

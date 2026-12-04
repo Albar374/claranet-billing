@@ -30,7 +30,8 @@
                 @endif
             </div>
         </a>
-        <p class="text-white/80 text-xs font-semibold uppercase tracking-widest">Aplikasi Pelanggan</p>
+        @php $brandedApp = trim((string) setting('customer_app_name', '')) !== ''; @endphp
+        <p class="text-white/80 text-xs font-semibold uppercase tracking-widest">{{ $brandedApp ? customer_app_name() : 'Aplikasi Pelanggan' }}</p>
         <h1 class="text-2xl sm:text-3xl font-bold text-white mt-1">{{ $company }}</h1>
         <p class="text-white/90 mt-2 text-sm">Urus langganan internet Anda langsung dari HP — cepat, tanpa antre.</p>
     </div>
@@ -38,7 +39,7 @@
     {{-- Tombol utama --}}
     <div class="bg-white rounded-2xl shadow-2xl p-6">
         @if($apkUrl)
-        <a href="{{ $apkUrl }}" rel="nofollow"
+        <a href="{{ $apkUrl }}" rel="nofollow"@if(trim((string) setting('customer_app_slug', '')) !== '') download="{{ customer_app_slug() }}.apk"@endif
            class="w-full bg-purple-600 hover:opacity-90 text-white font-semibold py-3.5 px-4 rounded-xl transition-colors text-sm flex items-center justify-center gap-2">
             <i class="fab fa-android text-lg"></i> Unduh APK Android
         </a>

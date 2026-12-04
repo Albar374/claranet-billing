@@ -31,8 +31,10 @@ class RoleController extends Controller
                 ['permission' => 'prospects.pending',         'label' => 'Pelanggan Pending',      'icon' => 'fa-user-clock'],
                 ['permission' => 'leads.index',               'label' => 'Lead Management',        'icon' => 'fa-user-tag'],
                 ['permission' => 'sales.index',               'label' => 'Sales',                  'icon' => 'fa-user-tie'],
+                ['permission' => 'sales-targets.index',       'label' => 'Target Sales & Papan Peringkat (Edit = atur/salin/hapus target, pengaturan)', 'icon' => 'fa-bullseye'], // TARGET SALES
                 ['permission' => 'customer-queue.index',      'label' => 'Antrian Pelanggan Baru', 'icon' => 'fa-clock'],
                 ['permission' => 'customer-dismantles.index', 'label' => 'Pelanggan Dismantle',    'icon' => 'fa-user-slash'],
+                ['permission' => 'device-retrieval.index',    'label' => 'Penarikan Perangkat (Edit = buat tugas tarik, tugaskan teknisi, catat hasil, pengaturan)', 'icon' => 'fa-truck-ramp-box'], // PENARIKAN PERANGKAT
                 ['permission' => 'churn.index',               'label' => 'Pelanggan Berisiko (Edit = tindak lanjut, hitung ulang, pengaturan)', 'icon' => 'fa-heart-crack'], // RETENSI
                 ['permission' => 'termination-credits.index', 'label' => 'Kredit Berhenti Langganan (Edit = putuskan kredit, pengaturan)', 'icon' => 'fa-money-bill-transfer'], // RETENSI
                 ['permission' => 'package-changes.index',     'label' => 'Ubah Paket & Cuti (Edit = setujui/tolak)', 'icon' => 'fa-right-left'],
@@ -91,6 +93,7 @@ class RoleController extends Controller
                 ['permission' => 'investor.index',             'label' => 'Bagi Hasil Investor (Edit = investor, kontrak, buat/hitung ulang laporan, link, kirim WA, pengaturan)', 'icon' => 'fa-handshake-angle'], // BAGI HASIL INVESTOR
                 ['permission' => 'investor.payout',            'label' => 'Bagi Hasil Investor — Setujui & Bayar', 'icon' => 'fa-money-check-dollar'], // BAGI HASIL INVESTOR
                 ['permission' => 'profit.index',               'label' => 'Laba per POP/Area (Edit = item biaya per POP/area, pengaturan)', 'icon' => 'fa-chart-column'], // LABA PER POP/AREA
+                ['permission' => 'fixed-assets.index',         'label' => 'Aset Tetap & Penyusutan (Edit = aset, pelepasan, bukukan penyusutan, pengaturan, impor)', 'icon' => 'fa-boxes-stacked'], // ASET TETAP & PENYUSUTAN
                 ['type' => 'subgroup', 'label' => 'Akuntansi', 'icon' => 'fa-book', 'children' => [
                     ['permission' => 'finance.accounting.accounts.index',   'label' => 'Bagan Akun (COA)',      'icon' => 'fa-sitemap'],
                     ['permission' => 'finance.accounting.journals.index',   'label' => 'Jurnal Umum (Edit = jurnal manual & batal)', 'icon' => 'fa-book-open'],
@@ -288,6 +291,7 @@ class RoleController extends Controller
                     ['permission' => 'payment-gateway.index', 'label' => 'Payment Gateway',    'icon' => 'fa-credit-card'],
                     ['permission' => 'qiscus.index',          'label' => 'Qiscus Omnichannel', 'icon' => 'fa-comments'],
                     ['permission' => 'integrasi-myasistant.index', 'label' => 'MyAsistant',     'icon' => 'fa-robot'],
+                    ['permission' => 'partner-api.index', 'label' => 'API & Webhook Mitra (Edit = kunci API, webhook, kirim tes/ulang, pengaturan)', 'icon' => 'fa-key'], // WEBHOOK & API KEY MITRA
                 ]],
             ]],
             ['section' => 'SISTEM', 'items' => [

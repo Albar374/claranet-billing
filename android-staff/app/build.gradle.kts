@@ -27,8 +27,8 @@ android {
         versionName = "1.6.5"
     }
 
-    // Satu kode, dua merek. skynet = rilis utama (id.pgt.staff, MySkynet); clara = ClaraNET.
-    // Resource khusus merek ada di src/clara/res (menimpa nama yang sama di main).
+    // Satu kode, tiga merek. skynet = rilis utama (id.pgt.staff, MySkynet); clara = ClaraNET; pgt = PGT Staf.
+    // Resource khusus merek ada di src/<merek>/res (menimpa nama yang sama di main).
     flavorDimensions += "brand"
     productFlavors {
         create("skynet") {
@@ -49,6 +49,15 @@ android {
             buildConfigField("String", "BRAND", "\"clara\"")
             buildConfigField("String", "DEFAULT_SERVER", "\"https://billing.103-67-88-125.sslip.io\"")
             buildConfigField("String", "APK_FILE", "\"ClaraNET.apk\"")
+        }
+        create("pgt") {
+            dimension = "brand"
+            applicationId = "id.pandawa.staff"
+            resValue("string", "app_name", "PGT Staf")
+            buildConfigField("String", "APP_NAME", "\"PGT Staf\"")
+            buildConfigField("String", "BRAND", "\"pgt\"")
+            buildConfigField("String", "DEFAULT_SERVER", "\"https://demo-skynet.103-250-14-70.sslip.io\"")
+            buildConfigField("String", "APK_FILE", "\"PGT-Staf.apk\"")
         }
     }
 
@@ -132,6 +141,12 @@ val publishApk by tasks.registering {
 val publishClaraApk by tasks.registering {
     dependsOn("assembleClaraRelease")
     doLast { publishBrandApk("clara", rootProject.layout.buildDirectory.dir("brand-out").get().asFile, "claranet") }
+}
+
+// PGT: hasil ke android-staff/build/brand-out/pgt-staf.apk + pgt-staf.json (staff_app_slug = pgt-staf).
+val publishPgtApk by tasks.registering {
+    dependsOn("assemblePgtRelease")
+    doLast { publishBrandApk("pgt", rootProject.layout.buildDirectory.dir("brand-out").get().asFile, "pgt-staf") }
 }
 
 dependencies {

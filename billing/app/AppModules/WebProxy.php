@@ -154,7 +154,7 @@ class WebProxy
         $server = [
             'HTTP_ACCEPT'           => $accept,
             'HTTP_X_CSRF_TOKEN'     => $token,
-            'HTTP_USER_AGENT'       => $orig?->userAgent() ?? 'MySkynet',
+            'HTTP_USER_AGENT'       => $orig?->userAgent() ?? staff_app_name(),
             'REMOTE_ADDR'           => $orig?->ip() ?? '127.0.0.1',
             'HTTP_REFERER'          => $base . '/',
         ];

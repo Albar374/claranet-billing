@@ -2018,6 +2018,10 @@ require __DIR__.'/features/geo_insight.php';     // PETA SEBARAN & HEATMAP: sel 
 require __DIR__.'/features/sla.php';             // SLA TIKET & ESKALASI: papan SLA, kebijakan, laporan kepatuhan + ekspor, pengaturan
 require __DIR__.'/features/backup_auto.php';     // BACKUP OTOMATIS & OFFSITE: jadwal, retensi, enkripsi, S3/SFTP, riwayat, unduh, uji restore
 require __DIR__.'/features/security.php';        // KEAMANAN LOGIN: verifikasi 2FA saat login, Profil → Keamanan Akun, admin Keamanan Login + Riwayat Login
+require __DIR__.'/features/fixed_assets.php';    // ASET TETAP & PENYUSUTAN: register aset, jadwal penyusutan, pelepasan, laporan + ekspor, jurnal opsional
+require __DIR__.'/features/partner_api_admin.php'; // WEBHOOK & API KEY MITRA: admin /integrasi-mitra (kunci, webhook, log, pengaturan) + dokumentasi publik
+require __DIR__.'/features/sales_target.php';    // TARGET SALES & PAPAN PERINGKAT: target bulanan sales/area, capaian, funnel lead, ekspor (admin) + Target Saya (portal sales)
+require __DIR__.'/features/device_retrieval.php'; // PENARIKAN PERANGKAT PELANGGAN BERHENTI: tugas tarik + hasil per perangkat (admin /penarikan-perangkat + portal teknisi)
 Route::prefix('webhook')->group(function () {
     Route::post('midtrans', [\App\Http\Controllers\Webhook\MidtransController::class, 'handle'])->name('webhook.midtrans');
     Route::post('xendit', [\App\Http\Controllers\Webhook\XenditController::class, 'handle'])->name('webhook.xendit');

@@ -141,8 +141,10 @@ class AppServiceProvider extends ServiceProvider
 
         // Observer: sesuaikan comment /ppp/secret saat customer_id/nama/zona berubah.
         \App\Models\Customer::observe(\App\Observers\CustomerObserver::class);
+        \App\Models\Customer::observe(\App\Support\Features\DeviceRetrieval\DeviceRetrievalObserver::class); // PENARIKAN PERANGKAT (no-op bila device_retrieval_enabled = 0)
 
         \App\Models\Ticket::observe(\App\Support\Features\Sla\SlaTicketObserver::class); // SLA TIKET (no-op bila sla_enabled = 0)
+        \App\Support\Features\PartnerApi\PartnerEventObserver::register(); // WEBHOOK MITRA: Customer/Invoice/Ticket → antrian webhook (no-op bila partner_api_enabled = 0)
 
         // Observer: sinkronisasi shared staff ke DB B saat dibuat / diperbarui / dihapus.
         // (Dilewati pada mode satu perusahaan — tidak ada DB B.)
