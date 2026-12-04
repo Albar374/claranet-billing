@@ -16,6 +16,9 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(fu
         Route::post('/',                              'store')->name('store');
         Route::post('/pengaturan',                    'settings')->name('settings');
         Route::get('/cari-pelanggan',                 'searchCustomers')->name('search-customers');
+        // Ekspor Excel (permission customer-groups.index; diblokir GuardNominalExport bila nominal disensor).
+        Route::get('/ekspor',                         'export')->name('export')->middleware('throttle:20,1');
+        Route::get('/{group}/ekspor-tagihan',         'exportStatement')->name('export-statement')->whereNumber('group')->middleware('throttle:20,1');
         Route::get('/{group}',                        'show')->name('show')->whereNumber('group');
         Route::put('/{group}',                        'update')->name('update')->whereNumber('group');
         Route::delete('/{group}',                     'destroy')->name('destroy')->whereNumber('group');

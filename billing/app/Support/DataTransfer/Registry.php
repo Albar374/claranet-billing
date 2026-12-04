@@ -22,6 +22,13 @@ class Registry
         Types\SdmKaryawan::class,
         Types\Keuangan::class,
         Types\Lainnya::class,
+        // Fitur baru 1.0.62 (provider yang kelasnya belum ada dilewati)
+        Types\FiturPembayaran::class,
+        Types\FiturLayanan::class,
+        Types\FiturJaringan::class,
+        Types\FiturOperasional::class,
+        Types\FiturManajemen::class,
+        Types\FiturPelanggan::class,
     ];
 
     public const GROUPS = [
@@ -29,6 +36,8 @@ class Registry
         'sdm'      => 'SDM / Absensi & Payroll',
         'keuangan' => 'Keuangan & Akuntansi',
         'lainnya'  => 'Voucher & Promo',
+        'billing'  => 'Billing & Pelanggan (fitur baru)',
+        'operasional' => 'Operasional Lapangan & Infrastruktur',
     ];
 
     private static ?array $cache = null;

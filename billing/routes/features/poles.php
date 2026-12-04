@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Features\PoleAdminController;
+use App\Http\Controllers\Features\PoleExportController;
 use App\Http\Controllers\Features\PoleLeaseController;
 use App\Http\Controllers\Features\PolePermitController;
 use App\Http\Controllers\Features\PoleTeknisiController;
@@ -52,6 +53,13 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->prefix('
         Route::get('/izin/{permit}/ubah',       'edit')->name('permits.edit')->whereNumber('permit');
         Route::put('/izin/{permit}',            'update')->name('permits.update')->whereNumber('permit');
         Route::delete('/izin/{permit}',         'destroy')->name('permits.destroy')->whereNumber('permit');
+    });
+
+    // Ekspor Excel (poles.index; nama *.export → GuardNominalExport memblokir akun bersensor nominal).
+    Route::controller(PoleExportController::class)->middleware('throttle:20,1')->group(function () {
+        Route::get('/tiang/ekspor',             'poles')->name('poles.export');
+        Route::get('/sewa/ekspor',              'leases')->name('leases.export');
+        Route::get('/izin/ekspor',              'permits')->name('permits.export');
     });
 });
 

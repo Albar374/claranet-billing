@@ -113,6 +113,12 @@
                     {{ $s['label'] }} ({{ (int) ($counts[$k] ?? 0) }})
                 </a>
                 @endforeach
+                @unless(auth()->user()?->hidesNominal())
+                <a href="{{ route('quality.export', ['status' => $status]) }}"
+                   class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white font-semibold">
+                    <i class="fas fa-file-excel"></i> Ekspor Excel
+                </a>
+                @endunless
             </div>
         </div>
         <div class="overflow-x-auto">
@@ -174,9 +180,17 @@
 
     {{-- Skor terburuk --}}
     <div class="bg-white rounded-xl shadow-sm border border-gray-100">
-        <div class="px-5 py-4 border-b border-gray-100">
-            <h3 class="font-semibold text-gray-800"><i class="fas fa-chart-line text-red-500 mr-1"></i> Pelanggan dengan skor terburuk (7 hari)</h3>
-            <p class="text-xs text-gray-500 mt-0.5">Kandidat: pelanggan dengan putus terbanyak 7 hari terakhir (minimal 3×).</p>
+        <div class="flex flex-wrap items-start justify-between gap-2 px-5 py-4 border-b border-gray-100">
+            <div>
+                <h3 class="font-semibold text-gray-800"><i class="fas fa-chart-line text-red-500 mr-1"></i> Pelanggan dengan skor terburuk (7 hari)</h3>
+                <p class="text-xs text-gray-500 mt-0.5">Kandidat: pelanggan dengan putus terbanyak 7 hari terakhir (minimal 3×).</p>
+            </div>
+            @if(count($worst) && !auth()->user()?->hidesNominal())
+            <a href="{{ route('quality.export-skor') }}" title="Hingga 100 pelanggan dengan skor terburuk"
+               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-green-600 hover:bg-green-700 text-white text-xs font-semibold">
+                <i class="fas fa-file-excel"></i> Ekspor Excel
+            </a>
+            @endif
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">

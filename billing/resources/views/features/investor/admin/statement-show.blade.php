@@ -24,6 +24,7 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('investor.statements.pdf', $s->id) }}" class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 text-sm rounded-xl hover:bg-gray-50"><i class="fas fa-file-pdf text-red-500"></i> PDF</a>
+            <a href="{{ route('investor.statements.lines.export', $s->id) }}" class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 text-sm rounded-xl hover:bg-gray-50" title="Ekspor rincian baris laporan"><i class="fas fa-file-excel text-green-600"></i> Excel</a>
             @if($canManage && $s->isDraft())
             <form method="POST" action="{{ route('investor.statements.regenerate.update', $s->id) }}">
                 @csrf @method('PUT')

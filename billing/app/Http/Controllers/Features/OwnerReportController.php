@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Features;
 
+use App\Exports\Generic\RowsExport;
 use App\Http\Controllers\Controller;
 use App\Models\OwnerReport as OwnerReportModel;
 use App\Models\Setting;
@@ -12,6 +13,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Maatwebsite\Excel\Facades\Excel;
 
 /**
  * Admin: Laporan Owner Otomatis — pengaturan jadwal & penerima, buat/kirim manual, pratinjau, unduh PDF,
@@ -122,6 +124,44 @@ class OwnerReportController extends Controller
             'sent'    => back()->with('success', "Laporan {$label} dibuat dan dikirim."),
             default   => back()->with('success', "Laporan {$label} berhasil dibuat."),
         };
+    }
+
+    /**
+     * Ekspor Excel riwayat laporan owner: satu baris per laporan dengan KPI ringkasan yang tersimpan
+     * (pendapatan, tagihan, tunggakan, pelanggan, tiket, gangguan) — untuk melihat tren antar periode.
+     * Opsional ?period=weekly|monthly. Maks. 5.000 laporan.
+     */
+    public function export(Request $request)
+    {
+        if (!OwnerReport::ready()) return $this->notReady();
+        $type = (string) $request->query('period', '');
+        $headings = ['ID', 'Jenis', 'Periode', 'Mulai', 'Selesai', 'Status', 'Dibuat', 'Pendapatan', 'Pendapatan Periode Lalu',
+            'Perubahan %', 'Tagihan Terbit', 'Nominal Tagihan', 'Tagihan Lunas', 'Nominal Lunas', 'Tingkat Koleksi %',
+            'Total Tunggakan', 'Pelanggan Menunggak', 'Pelanggan Aktif', 'Pelanggan Baru', 'Pelanggan Berhenti', 'Isolir',
+            'Perubahan Bersih', 'Tiket Masuk', 'Tiket Selesai', 'Tiket Terbuka', 'Gangguan', 'Terkirim ke', 'Error'];
+        $rows = [];
+        OwnerReportModel::query()
+            ->when(array_key_exists($type, OwnerReportModel::PERIODS), fn ($q) => $q->where('period', $type))
+            ->latest('id')->limit(5000)->get()
+            ->each(function (OwnerReportModel $r) use (&$rows) {
+                $s = is_array($r->summary) ? $r->summary : [];
+                $g = fn (string $k) => data_get($s, $k);
+                $sent = collect(is_array($r->sent_to) ? $r->sent_to : [])
+                    ->map(fn ($x) => is_array($x) ? trim(($x['channel'] ?? '') . ' ' . ($x['to'] ?? '') . (isset($x['ok']) && !$x['ok'] ? ' (gagal)' : '')) : '')
+                    ->filter()->implode(', ');
+                $rows[] = [
+                    $r->id, $r->period_type_label, $r->period_label, $r->period_start?->format('Y-m-d'), $r->period_end?->format('Y-m-d'),
+                    $r->status_label, $r->created_at?->format('Y-m-d H:i'),
+                    $g('revenue.total'), $g('revenue.prev'), $g('revenue.change_pct'),
+                    $g('invoices.issued_count'), $g('invoices.issued_amount'), $g('invoices.paid_count'), $g('invoices.paid_amount'),
+                    $g('invoices.collection_rate'),
+                    $g('arrears.total_amount'), $g('arrears.customer_count'),
+                    $g('customers.active'), $g('customers.new'), $g('customers.stopped'), $g('customers.isolir'), $g('customers.net_change'),
+                    $g('tickets.opened'), $g('tickets.closed'), $g('tickets.open_now'), $g('incidents.count'),
+                    $sent, $r->error,
+                ];
+            });
+        return Excel::download(new RowsExport('Laporan Owner', $headings, $rows), 'laporan-owner-' . now()->format('Ymd-His') . '.xlsx');
     }
 
     public function preview(Request $request)

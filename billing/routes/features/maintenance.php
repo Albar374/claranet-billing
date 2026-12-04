@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Features\MaintenanceAdminController;
+use App\Http\Controllers\Features\MaintenanceExportController;
 use App\Http\Controllers\Features\MaintenanceTaskController;
 use Illuminate\Support\Facades\Route;
 
@@ -34,6 +35,14 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])
         Route::post('/checklist/{item}',         'fillItem')->name('items.update')->whereNumber('item')->middleware('throttle:60,1');
 
         Route::get('/riwayat',                   'history')->name('history');
+    });
+
+// Ekspor Excel (izin maintenance.index via menu.access; nama *.export* → GuardNominalExport untuk akun bersensor nominal).
+Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache', 'throttle:20,1'])
+    ->prefix('perawatan-berkala')->name('maintenance.')->controller(MaintenanceExportController::class)->group(function () {
+        Route::get('/tugas/ekspor',     'tasks')->name('tasks.export');
+        Route::get('/kepatuhan/ekspor', 'compliance')->name('export-compliance');
+        Route::get('/riwayat/ekspor',   'history')->name('history.export');
     });
 
 Route::middleware(['auth', 'portal:teknisi', 'no.cache'])

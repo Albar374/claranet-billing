@@ -39,6 +39,9 @@
                 <input type="file" name="file" accept=".csv,text/csv,text/plain" required class="text-sm">
                 <button type="submit" class="px-3 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700"><i class="fas fa-upload mr-1"></i> Impor</button>
                 <a href="{{ route('poles.import.template') }}" class="px-3 py-2 text-sm text-blue-600 hover:underline"><i class="fas fa-download mr-1"></i> Unduh templat</a>
+                @if(\Illuminate\Support\Facades\Route::has('settings.import'))
+                <a href="{{ route('settings.import') }}#form-imp-tiang-jaringan" class="px-3 py-2 text-sm text-blue-600 hover:underline" title="Impor Excel tiang, kontrak sewa & izin di Pengaturan › Import Data"><i class="fas fa-file-import mr-1"></i> Impor Excel (tiang, kontrak, izin)</a>
+                @endif
             </div>
         </form>
     </details>
@@ -64,6 +67,9 @@
                 <option value="none" @selected(request('gps') === 'none')>Belum ada GPS</option>
             </select>
             <button type="submit" class="px-3 py-2 bg-gray-800 text-white text-sm rounded-lg hover:bg-gray-700"><i class="fas fa-filter"></i></button>
+            @unless(auth()->user()?->hidesNominal())
+            <a href="{{ route('poles.poles.export', request()->only(['search', 'owner_type', 'status', 'zone_id', 'gps'])) }}" class="px-3 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700" title="Ekspor sesuai filter"><i class="fas fa-file-excel mr-1"></i> Ekspor Excel</a>
+            @endunless
         </form>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">

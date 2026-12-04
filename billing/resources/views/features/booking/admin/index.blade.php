@@ -15,9 +15,23 @@
 @endphp
 <div class="space-y-5">
 
-    <div>
-        <h1 class="text-2xl font-bold text-gray-800">Jadwal Pemasangan</h1>
-        <p class="text-gray-500 text-sm mt-1">Booking slot pemasangan dari pendaftaran online & admin. Kuota per slot mengikuti template mingguan; tanggal tutup dan batas H+{{ $settings['booking_lead_days'] }} berlaku untuk pelanggan.</p>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">Jadwal Pemasangan</h1>
+            <p class="text-gray-500 text-sm mt-1">Booking slot pemasangan dari pendaftaran online & admin. Kuota per slot mengikuti template mingguan; tanggal tutup dan batas H+{{ $settings['booking_lead_days'] }} berlaku untuk pelanggan.</p>
+        </div>
+        @if(\Illuminate\Support\Facades\Route::has('booking.export') && !auth()->user()?->hidesNominal())
+        {{-- Ekspor: filter area/teknisi/status halaman + rentang tanggal (bawaan = rentang kalender yang tampil, maks 366 hari). --}}
+        <form method="GET" action="{{ route('booking.export') }}" class="flex flex-wrap items-center gap-2">
+            @foreach(['zone_id' => $zoneId, 'user_id' => $uid, 'status' => $status] as $k => $v)
+            @if($v !== null && $v !== '')<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif
+            @endforeach
+            <input type="date" name="from" value="{{ $from->toDateString() }}" title="Dari tanggal" class="{{ $inp }}">
+            <span class="text-gray-400 text-sm">s/d</span>
+            <input type="date" name="to" value="{{ $to->toDateString() }}" title="Sampai tanggal" class="{{ $inp }}">
+            <button type="submit" class="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-xl hover:bg-green-700"><i class="fas fa-file-excel"></i> Ekspor Excel</button>
+        </form>
+        @endif
     </div>
 
     @include('features.booking.admin._nav', ['current' => $view])

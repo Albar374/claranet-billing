@@ -32,6 +32,9 @@
             <h1 class="text-xl font-bold text-gray-800">Stok Menipis</h1>
             <p class="text-xs text-gray-500 mt-1">Barang gudang dengan stok sama atau di bawah stok minimum. Saran pesan = {{ rtrim(rtrim(number_format($settings['multiplier'], 1, ',', '.'), '0'), ',') }} × minimum − stok sekarang.</p>
         </div>
+        @if(\Illuminate\Support\Facades\Route::has('inventory.low-stock.export') && !auth()->user()?->hidesNominal())
+        <a href="{{ route('inventory.low-stock.export') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-xl hover:bg-green-700" title="Daftar stok menipis + seluruh draft pembelian"><i class="fas fa-file-excel"></i> Ekspor Excel</a>
+        @endif
     </div>
 
     @unless($ready)

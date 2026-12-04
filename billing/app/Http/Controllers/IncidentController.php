@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Exports\Generic\RowsExport;
 use App\Models\CreditNote;
 use App\Models\Customer;
 use App\Models\Incident;
@@ -16,6 +17,7 @@ use App\Support\Features\Incidents\IncidentService;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Validation\Rule;
+use Maatwebsite\Excel\Facades\Excel;
 
 /** Admin: Insiden Gangguan Massal & Status Page (menu Tiket → Insiden Gangguan). */
 class IncidentController extends Controller
@@ -52,6 +54,112 @@ class IncidentController extends Controller
         ];
 
         return view('incidents.index', ['incidents' => $incidents, 'stats' => $stats, 'canEdit' => $this->canEdit()]);
+    }
+
+    private const EXPORT_CAP = 50000;
+    private const METHOD_LABELS = ['invoice' => 'Potong invoice', 'wallet' => 'Masuk saldo'];
+
+    /**
+     * Ekspor Excel daftar insiden — filter sama dengan halaman (q, status, severity), urutan sama.
+     * Kolom kompensasi menjumlah kredit non-batal per insiden. Route incidents.export → permission incidents.index;
+     * diblokir GuardNominalExport untuk user bersensor nominal.
+     */
+    public function export(Request $request)
+    {
+        $q = Incident::query()->with('areas')->withCount('tickets');
+        if ($s = trim((string) $request->get('q'))) {
+            $q->where(fn ($w) => $w->where('title', 'like', "%{$s}%")->orWhere('code', 'like', "%{$s}%"));
+        }
+        if ($request->get('status') === 'active') $q->active();
+        elseif ($request->filled('status')) $q->where('status', $request->get('status'));
+        if ($request->filled('severity')) $q->where('severity', $request->get('severity'));
+        $incidents = $q->orderByRaw("status = 'resolved'")->orderByDesc('started_at')->limit(self::EXPORT_CAP)->get();
+
+        $credits = $incidents->isEmpty() ? collect() : CreditNote::whereIn('incident_id', $incidents->pluck('id'))
+            ->where('status', '!=', 'cancelled')
+            ->selectRaw('incident_id, COUNT(*) AS n, SUM(amount) AS total')->groupBy('incident_id')->get()->keyBy('incident_id');
+
+        $rows = $incidents->map(function (Incident $i) use ($credits) {
+            $start = $i->started_at ?? $i->created_at;
+            $end = $i->resolved_at ?? now();
+            $c = $credits->get($i->id);
+            return [
+                $i->code, $i->title, $i->severityLabel(), $i->statusLabel(), $i->areaSummary(50), (bool) $i->is_public,
+                (int) $i->affected_count, (int) $i->tickets_count, $i->started_at, $i->eta_at, $i->resolved_at,
+                $start ? (int) round(abs($end->getTimestamp() - $start->getTimestamp()) / 60) : null,
+                (int) ($c->n ?? 0), (float) ($c->total ?? 0), $i->description,
+            ];
+        });
+        $headings = ['Kode', 'Judul', 'Tingkat', 'Status', 'Area Terdampak', 'Tampil di Status Page', 'Pelanggan Terdampak',
+            'Tiket Terkait', 'Mulai', 'Estimasi Selesai', 'Selesai', 'Durasi (menit)', 'Pelanggan Dikompensasi', 'Total Kompensasi (Rp)', 'Deskripsi'];
+        return Excel::download(new RowsExport('Insiden Gangguan', $headings, $rows), 'insiden-gangguan-' . now()->format('Ymd-His') . '.xlsx');
+    }
+
+    /**
+     * Ekspor Excel pelanggan terdampak satu insiden (+ kompensasi per pelanggan). Filter ?cq sama dengan halaman detail.
+     * Route incidents.export-terdampak → permission incidents.index; diblokir GuardNominalExport untuk user bersensor.
+     */
+    public function exportAffected(Request $request, Incident $incident)
+    {
+        @set_time_limit(300);
+        // Kredit per pelanggan: yang dibatalkan dimuat dulu agar ditimpa kredit aktif (keyBy = baris terakhir menang).
+        $credit = CreditNote::where('incident_id', $incident->id)->orderByRaw("status = 'cancelled' DESC")->orderBy('id')
+            ->get(['customer_id', 'days', 'amount', 'method', 'status'])->keyBy('customer_id');
+        $statusLabels = CreditNote::STATUS_LABELS;
+
+        $rows = [];
+        Customer::whereIn('id', DB::table('incident_customers')->where('incident_id', $incident->id)->select('customer_id'))
+            ->with(['zone:id,name', 'odp:id,name', 'package:id,name,price'])
+            ->when($request->filled('cq'), fn ($q) => $q->where(fn ($w) => $w->where('name', 'like', '%' . $request->cq . '%')->orWhere('customer_id', 'like', '%' . $request->cq . '%')))
+            ->chunkById(1000, function ($customers) use (&$rows, $credit, $statusLabels) {
+                foreach ($customers as $c) {
+                    if (count($rows) >= self::EXPORT_CAP) return false;
+                    $cn = $credit->get($c->id);
+                    $rows[] = [
+                        $c->customer_id, $c->name, $c->whatsapp, $c->address, $c->zone?->name, $c->odp?->name,
+                        $c->package?->name, $c->package ? (float) $c->package->price : null, $c->status,
+                        $cn ? (int) $cn->days : null, $cn ? (float) $cn->amount : null,
+                        $cn ? (self::METHOD_LABELS[$cn->method] ?? $cn->method) : null,
+                        $cn ? ($statusLabels[$cn->status] ?? $cn->status) : 'Belum dikompensasi',
+                    ];
+                }
+            });
+        usort($rows, fn ($a, $b) => strcasecmp((string) $a[1], (string) $b[1]));
+
+        $headings = ['ID Pelanggan', 'Nama', 'WhatsApp', 'Alamat', 'Zona', 'ODP', 'Paket', 'Harga Paket (Rp)', 'Status Pelanggan',
+            'Kompensasi (hari)', 'Kompensasi (Rp)', 'Metode Kompensasi', 'Status Kompensasi'];
+        $code = (string) ($incident->code ?: $incident->id);
+        return Excel::download(new RowsExport('Terdampak ' . $code, $headings, $rows),
+            'insiden-' . strtolower(preg_replace('/[^A-Za-z0-9-]+/', '-', $code)) . '-terdampak-' . now()->format('Ymd-His') . '.xlsx');
+    }
+
+    /**
+     * Ekspor Excel daftar kredit kompensasi — filter sama dengan halaman (status, q pelanggan), terbaru dulu.
+     * Route incidents.credits.export → permission incidents.index; diblokir GuardNominalExport untuk user bersensor.
+     */
+    public function exportCredits(Request $request)
+    {
+        $q = CreditNote::with(['customer:id,name,customer_id', 'incident:id,code,title', 'invoice:id,invoice_number']);
+        if ($request->filled('status')) $q->where('status', $request->status);
+        if ($s = trim((string) $request->get('q'))) {
+            $q->whereHas('customer', fn ($w) => $w->where('name', 'like', "%{$s}%")->orWhere('customer_id', 'like', "%{$s}%"));
+        }
+        $statusLabels = CreditNote::STATUS_LABELS;
+        $rows = [];
+        $q->chunkByIdDesc(1000, function ($notes) use (&$rows, $statusLabels) {
+            foreach ($notes as $cn) {
+                if (count($rows) >= self::EXPORT_CAP) return false;
+                $rows[] = [
+                    $cn->created_at, $cn->customer?->customer_id, $cn->customer?->name, $cn->incident?->code, $cn->incident?->title,
+                    $cn->source, (int) $cn->days, (float) $cn->amount, (float) $cn->remaining,
+                    self::METHOD_LABELS[$cn->method] ?? $cn->method, $statusLabels[$cn->status] ?? $cn->status,
+                    $cn->invoice?->invoice_number, $cn->applied_at, $cn->note,
+                ];
+            }
+        });
+        $headings = ['Dibuat', 'ID Pelanggan', 'Nama', 'Kode Insiden', 'Judul Insiden', 'Sumber', 'Hari', 'Jumlah (Rp)', 'Sisa (Rp)',
+            'Metode', 'Status', 'Invoice', 'Diterapkan', 'Catatan'];
+        return Excel::download(new RowsExport('Kredit Kompensasi', $headings, $rows), 'kredit-kompensasi-' . now()->format('Ymd-His') . '.xlsx');
     }
 
     private function areaOptions(): array

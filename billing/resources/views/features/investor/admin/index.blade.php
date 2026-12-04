@@ -22,6 +22,9 @@
         </div>
         @if($canManage)
         <div class="flex flex-wrap gap-2">
+            @if(\Illuminate\Support\Facades\Route::has('settings.import'))
+            <a href="{{ route('settings.import') }}#form-imp-investor" class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-50" title="Impor investor & kontrak dari Excel (Pengaturan › Import Data)"><i class="fas fa-file-import"></i> Impor</a>
+            @endif
             <a href="{{ route('investor.investors.create') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-50"><i class="fas fa-user-plus"></i> Investor</a>
             <a href="{{ route('investor.contracts.create') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700"><i class="fas fa-file-signature"></i> Kontrak</a>
         </div>
@@ -71,6 +74,10 @@
                     </div>
                     <button type="submit" class="px-3 py-2 bg-gray-800 text-white text-sm rounded-lg hover:bg-gray-700"><i class="fas fa-filter"></i></button>
                 </form>
+                <a href="{{ route('investor.statements.export', array_filter(['period' => $period, 'status' => $status, 'investor_id' => $investorId ?: null])) }}"
+                   class="inline-flex items-center gap-2 px-3 py-2 bg-white border border-gray-300 text-gray-700 text-sm rounded-lg hover:bg-gray-50" title="Ekspor daftar laporan sesuai filter">
+                    <i class="fas fa-file-excel text-green-600"></i> Ekspor Excel
+                </a>
                 @if($canManage)
                 <form method="POST" action="{{ route('investor.statements.generate.store') }}" class="flex items-end gap-2" onsubmit="return confirm('Buat laporan draft untuk semua kontrak aktif pada periode ini? Laporan yang sudah ada dilewati.')">
                     @csrf

@@ -117,6 +117,9 @@
         </label>
         <button class="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm font-semibold rounded-lg"><i class="fas fa-filter mr-1"></i> Terapkan</button>
         <a href="{{ route('csat.index') }}" class="px-4 py-2 text-sm text-gray-500 hover:text-gray-700">Reset</a>
+        @unless(auth()->user()?->hidesNominal())
+        <a href="{{ route('csat.export', request()->query()) }}" class="px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold rounded-lg"><i class="fas fa-file-excel mr-1"></i> Ekspor Excel</a>
+        @endunless
     </form>
 
     {{-- KPI --}}

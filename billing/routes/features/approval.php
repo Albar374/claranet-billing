@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\Route;
 Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(function () {
     Route::prefix('persetujuan')->name('approvals.')->controller(ApprovalAdminController::class)->group(function () {
         Route::get('/',                    'index')->name('index');
+        Route::get('/ekspor',              'export')->name('export')->middleware('throttle:20,1');
         Route::post('/pengaturan',         'updateSettings')->name('settings.update');
         Route::get('/{approval}',          'show')->name('show')->whereNumber('approval');
         Route::post('/{approval}/setujui', 'approve')->name('approve')->whereNumber('approval')->middleware('throttle:30,1');

@@ -12,9 +12,25 @@
     $statusOptions = ['' => 'Semua status', 'open' => 'Belum selesai', 'pending' => 'Terjadwal', 'overdue' => 'Terlambat', 'done' => 'Selesai', 'cancelled' => 'Dibatalkan'];
 @endphp
 <div class="space-y-5">
-    <div>
-        <h1 class="text-2xl font-bold text-gray-800">{{ $view === 'calendar' ? 'Kalender Perawatan' : 'Tugas Perawatan' }}</h1>
-        <p class="text-gray-500 text-sm mt-1">Tugas per jatuh tempo — terjadwal, terlambat, selesai.</p>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">{{ $view === 'calendar' ? 'Kalender Perawatan' : 'Tugas Perawatan' }}</h1>
+            <p class="text-gray-500 text-sm mt-1">Tugas per jatuh tempo — terjadwal, terlambat, selesai.</p>
+        </div>
+        @if(\Illuminate\Support\Facades\Route::has('maintenance.tasks.export') && !auth()->user()?->hidesNominal())
+        {{-- Ekspor mengikuti filter halaman; tampilan daftar boleh dipersempit ke satu bulan jatuh tempo. --}}
+        <form method="GET" action="{{ route('maintenance.tasks.export') }}" class="flex flex-wrap items-center gap-2">
+            @foreach(request()->only(['status', 'asset_type', 'user_id', 'search']) as $k => $v)
+            @if(is_scalar($v) && $v !== '')<input type="hidden" name="{{ $k }}" value="{{ $v }}">@endif
+            @endforeach
+            @if($view === 'calendar')
+            <input type="hidden" name="month" value="{{ $month->format('Y-m') }}">
+            @else
+            <input type="month" name="month" value="{{ request('month') }}" title="Bulan jatuh tempo (kosong = semua)" class="{{ $inp }}">
+            @endif
+            <button type="submit" class="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-xl hover:bg-green-700"><i class="fas fa-file-excel"></i> Ekspor Excel</button>
+        </form>
+        @endif
     </div>
 
     @include('features.maintenance.admin._nav', ['current' => $view === 'calendar' ? 'calendar' : 'tasks'])

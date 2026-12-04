@@ -21,7 +21,10 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(fu
     Route::prefix('prabayar')->name('prepaid.')->controller(PrepaidAdminController::class)->group(function () {
         Route::get('/',                         'index')->name('index');
         Route::get('/cari-pelanggan',           'search')->name('search');
-        Route::post('/pengaturan',              'updateSettings')->name('settings.update');
+        // Ekspor Excel (nama *.export* → GuardNominalExport; izin prepaid.index)
+        Route::get('/ekspor',                   'export')->name('export')->middleware('throttle:20,1');
+        Route::get('/ekspor-riwayat',           'exportHistory')->name('export-history')->middleware('throttle:20,1');
+        Route::post('/pengaturan',             'updateSettings')->name('settings.update');
         Route::post('/tipe-tagihan',            'billingType')->name('billing-type.update');
         Route::post('/masa-aktif',              'grant')->name('grant.store');
 

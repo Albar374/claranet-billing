@@ -7,9 +7,15 @@
 
 @section('content')
 <div class="space-y-5">
-    <div>
-        <h1 class="text-2xl font-bold text-gray-800">Riwayat Perawatan: {{ $name ?: '-' }}</h1>
-        <p class="text-gray-500 text-sm mt-1">{{ $typeLabel }} · {{ $plans->count() }} rencana ({{ $plans->where('is_active', true)->count() }} aktif)</p>
+    <div class="flex flex-wrap items-start justify-between gap-3">
+        <div>
+            <h1 class="text-2xl font-bold text-gray-800">Riwayat Perawatan: {{ $name ?: '-' }}</h1>
+            <p class="text-gray-500 text-sm mt-1">{{ $typeLabel }} · {{ $plans->count() }} rencana ({{ $plans->where('is_active', true)->count() }} aktif)</p>
+        </div>
+        @if(\Illuminate\Support\Facades\Route::has('maintenance.history.export') && !auth()->user()?->hidesNominal())
+        <a href="{{ route('maintenance.history.export', array_filter(['asset_type' => $type, 'asset_id' => $id, 'asset_label' => $label], fn ($v) => $v !== null && $v !== '')) }}"
+           class="inline-flex items-center gap-2 px-4 py-2 bg-green-600 text-white text-sm font-medium rounded-xl hover:bg-green-700"><i class="fas fa-file-excel"></i> Ekspor Excel</a>
+        @endif
     </div>
 
     @include('features.maintenance.admin._nav', ['current' => ''])

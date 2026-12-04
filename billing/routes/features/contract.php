@@ -24,6 +24,7 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(fu
     Route::prefix('kontrak')->name('contracts.')->controller(ContractAdminController::class)->group(function () {
         Route::get('/',                           'index')->name('index');
         Route::get('/cari-pelanggan',             'search')->name('search');
+        Route::get('/ekspor',                     'export')->name('export')->middleware('throttle:20,1');
         Route::post('/',                          'store')->name('store');
         Route::post('/pengaturan',                'updateSettings')->name('settings.update');
         Route::post('/{contract}/kirim-ulang',    'resend')->name('resend')->whereNumber('contract');

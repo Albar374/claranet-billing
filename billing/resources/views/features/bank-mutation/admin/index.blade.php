@@ -62,6 +62,11 @@
                 <input type="hidden" name="tab" value="{{ $tab }}">
                 <input type="text" name="search" value="{{ request('search') }}" placeholder="Nominal / keterangan / invoice" class="px-3 py-1.5 border border-gray-300 rounded-lg text-sm">
                 <button class="px-3 py-1.5 bg-gray-800 text-white text-sm rounded-lg"><i class="fas fa-search"></i></button>
+                @unless(auth()->user()?->hidesNominal())
+                <a href="{{ route('bank-mutations.export', array_filter(['tab' => $tab, 'search' => request('search')], fn ($v) => $v !== null && $v !== '')) }}"
+                   class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700" title="Ekspor daftar sesuai tab & pencarian">
+                    <i class="fas fa-file-excel"></i> Ekspor Excel</a>
+                @endunless
             </form>
         </div>
         <div class="overflow-x-auto">
@@ -112,7 +117,8 @@
                 <h2 class="font-semibold text-gray-800"><i class="fas fa-file-import text-blue-500 mr-1"></i> Impor Mutasi (CSV / tempel)</h2>
                 <textarea name="text" rows="5" class="{{ $inp }} font-mono text-xs" placeholder="tanggal;keterangan;nominal;tipe&#10;28/11/2026;TRSF E-BANKING CR BUDI;150.123;CR"></textarea>
                 <input type="file" name="file" accept=".csv,.txt" class="text-sm">
-                <p class="text-xs text-gray-400">Pemisah tab, <code>;</code> atau <code>,</code>. Header dikenali (tanggal, keterangan, nominal/kredit/debet, tipe, rekening). Tanpa kolom tipe dianggap kredit; nominal negatif / DB dilewati. Baris yang sama tidak diimpor dua kali.</p>
+                <p class="text-xs text-gray-400">Pemisah tab, <code>;</code> atau <code>,</code>. Header dikenali (tanggal, keterangan, nominal/kredit/debet, tipe, rekening). Tanpa kolom tipe dianggap kredit; nominal negatif / DB dilewati. Baris yang sama tidak diimpor dua kali.
+                    <a href="{{ route('bank-mutations.template') }}" class="text-blue-600 hover:underline whitespace-nowrap"><i class="fas fa-download mr-0.5"></i>Unduh template CSV</a></p>
                 <button type="submit" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700"><i class="fas fa-upload"></i> Impor & Cocokkan</button>
             </form>
 
@@ -189,7 +195,17 @@
 
     {{-- Log audit --}}
     <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5">
-        <h2 class="font-semibold text-gray-800 mb-3"><i class="fas fa-clock-rotate-left text-blue-500 mr-1"></i> Log Audit Terbaru</h2>
+        <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h2 class="font-semibold text-gray-800"><i class="fas fa-clock-rotate-left text-blue-500 mr-1"></i> Log Audit Terbaru</h2>
+            @unless(auth()->user()?->hidesNominal())
+            <form method="GET" action="{{ route('bank-mutations.export-log') }}" class="flex flex-wrap items-center gap-2 text-sm">
+                <input type="date" name="from" value="{{ now()->subDays(30)->toDateString() }}" class="px-2 py-1 border border-gray-300 rounded-lg text-sm">
+                <span class="text-gray-400">–</span>
+                <input type="date" name="to" value="{{ now()->toDateString() }}" class="px-2 py-1 border border-gray-300 rounded-lg text-sm">
+                <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700"><i class="fas fa-file-excel"></i> Ekspor Log</button>
+            </form>
+            @endunless
+        </div>
         <div class="divide-y divide-gray-100 text-sm">
             @forelse($logs as $log)
             <div class="py-2 flex flex-wrap gap-x-3 text-gray-600">

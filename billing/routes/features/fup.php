@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Features\FupAdminController;
 use App\Http\Controllers\Features\FupPortalController;
+use App\Http\Controllers\Features\LayananExportController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -36,3 +37,10 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(fu
         Route::post('/pelanggan/{customer}/evaluasi',    'sync')->name('customers.sync.update')->whereNumber('customer');
     });
 });
+
+// Ekspor Excel (permission lihat fup.index via menu.access; sensor nominal → GuardNominalExport).
+Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache', 'throttle:20,1'])
+    ->controller(LayananExportController::class)->group(function () {
+        Route::get('fup/ekspor/pemakaian',       'fupUsages')->name('fup.export');
+        Route::get('fup/ekspor/tambahan-kuota',  'fupTopups')->name('fup.export-topups');
+    });

@@ -32,6 +32,12 @@
             @foreach(\App\Models\CreditNote::STATUS_LABELS as $k => $l)<option value="{{ $k }}" @selected(request('status') === $k)>{{ $l }}</option>@endforeach
         </select>
         <button class="px-4 py-2 bg-gray-800 text-white text-sm rounded-lg"><i class="fas fa-filter mr-1"></i> Filter</button>
+        @unless(auth()->user()?->hidesNominal())
+        <a href="{{ route('incidents.credits.export', request()->only(['q', 'status'])) }}"
+           class="inline-flex items-center gap-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold rounded-lg">
+            <i class="fas fa-file-excel"></i> Ekspor Excel
+        </a>
+        @endunless
     </form>
 
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">

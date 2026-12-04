@@ -14,9 +14,17 @@
             <p class="text-gray-500 text-sm mt-1">Pilihan tambahan kecepatan sementara yang bisa dibeli pelanggan dari saldo.</p>
         </div>
         @if($canManage)
-        <a href="{{ route('boosts.products.create') }}" class="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700">
-            <i class="fas fa-plus"></i> Tambah Produk
-        </a>
+        <div class="flex items-center gap-2">
+            @if(\Illuminate\Support\Facades\Route::has('settings.import'))
+            <a href="{{ route('settings.import') }}#form-imp-boost-produk" title="Impor / ekspor massal lewat Pengaturan › Import Data"
+               class="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-emerald-300 text-emerald-700 text-sm font-medium rounded-xl hover:bg-emerald-50">
+                <i class="fas fa-file-import"></i> Impor
+            </a>
+            @endif
+            <a href="{{ route('boosts.products.create') }}" class="inline-flex items-center gap-2 px-4 py-2.5 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700">
+                <i class="fas fa-plus"></i> Tambah Produk
+            </a>
+        </div>
         @endif
     </div>
 

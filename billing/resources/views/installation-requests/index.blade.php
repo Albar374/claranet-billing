@@ -62,6 +62,11 @@
         @if(request('search') || request('status'))
         <a href="{{ route('installation-requests.index') }}" class="px-4 py-2 bg-gray-100 text-gray-600 text-sm rounded-xl hover:bg-gray-200">Reset</a>
         @endif
+        @if(\Illuminate\Support\Facades\Route::has('installation-requests.export') && !auth()->user()?->hidesNominal())
+        <a href="{{ route('installation-requests.export', request()->only('search', 'status')) }}" class="inline-flex items-center gap-1.5 px-4 py-2 bg-green-600 text-white text-sm rounded-xl hover:bg-green-700">
+            <i class="fas fa-file-excel"></i> Ekspor Excel
+        </a>
+        @endif
     </form>
 
     {{-- Bulk action bar (muncul saat ada baris tercentang) --}}

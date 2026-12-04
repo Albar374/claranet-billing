@@ -40,7 +40,14 @@
         </div>
         <div><label class="block text-xs font-medium text-gray-600 mb-1">Dari</label><input type="date" name="from" value="{{ request('from') }}" class="{{ $inp }}"></div>
         <div><label class="block text-xs font-medium text-gray-600 mb-1">Sampai</label><input type="date" name="to" value="{{ request('to') }}" class="{{ $inp }}"></div>
-        <button type="submit" class="px-3 py-2 bg-gray-800 text-white text-sm rounded-lg hover:bg-gray-700"><i class="fas fa-filter mr-1"></i> Tampilkan</button>
+        <div class="flex flex-wrap gap-2">
+            <button type="submit" class="px-3 py-2 bg-gray-800 text-white text-sm rounded-lg hover:bg-gray-700"><i class="fas fa-filter mr-1"></i> Tampilkan</button>
+            @unless(auth()->user()?->hidesNominal())
+            <a href="{{ route('collector.deposits.export', array_filter(['status' => $status, 'user_id' => request('user_id'), 'from' => request('from'), 'to' => request('to')], fn ($v) => $v !== null && $v !== '')) }}"
+               class="inline-flex items-center gap-1.5 px-3 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700" title="Ekspor setoran + selisih sesuai filter">
+                <i class="fas fa-file-excel"></i> Ekspor Excel</a>
+            @endunless
+        </div>
     </form>
 
     <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">

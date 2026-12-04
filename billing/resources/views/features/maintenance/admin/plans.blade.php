@@ -15,7 +15,13 @@
             <p class="text-gray-500 text-sm mt-1">Satu rencana = satu aset + interval + checklist + penanggung jawab.</p>
         </div>
         @if($canManage)
-        <a href="{{ route('maintenance.plans.create') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700"><i class="fas fa-plus"></i> Rencana Baru</a>
+        <div class="flex flex-wrap items-center gap-2">
+            @if(\Illuminate\Support\Facades\Route::has('settings.import'))
+            <a href="{{ route('settings.import') }}#form-imp-rencana-perawatan" title="Impor / ekspor rencana perawatan (Excel) di Pengaturan › Import Data"
+               class="inline-flex items-center gap-2 px-4 py-2 border border-gray-200 bg-white text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-50"><i class="fas fa-file-import"></i> Impor</a>
+            @endif
+            <a href="{{ route('maintenance.plans.create') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700"><i class="fas fa-plus"></i> Rencana Baru</a>
+        </div>
         @endif
     </div>
 

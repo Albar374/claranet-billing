@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Features;
 
+use App\Exports\Generic\RowsExport;
 use App\Http\Controllers\Controller;
 use App\Models\FinanceAccount;
 use App\Models\FinanceCategory;
@@ -16,6 +17,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Schema;
 use Illuminate\Support\Facades\Storage;
+use Maatwebsite\Excel\Facades\Excel;
 
 /**
  * Admin: Bagi Hasil Investor — investor, kontrak (cakupan area, modal, % bagi hasil, dasar, potongan, balik modal),
@@ -58,24 +60,15 @@ class InvestorAdminController extends Controller
     {
         if (!InvestorService::ready()) return $this->notReady();
 
-        $period = (string) $request->input('period', '');
-        try {
-            $period = $period !== '' ? InvestorService::normalizePeriod($period) : '';
-        } catch (InvestorException) {
-            $period = '';
-        }
-        $status = (string) $request->input('status', '');
-        $investorId = (int) $request->input('investor_id', 0);
+        [$period, $status, $investorId] = $this->statementFilters($request);
 
         $investors = Investor::withCount('contracts')->orderBy('name')->get();
         $contracts = InvestorContract::with(['investor:id,name', 'areas'])->orderByRaw("status = 'active' DESC")->orderBy('name')->get();
         $paybacks = [];
         foreach ($contracts as $k) $paybacks[$k->id] = InvestorService::payback($k);
 
-        $statements = InvestorStatement::with(['investor:id,name', 'contract:id,name'])
-            ->when($period !== '', fn ($q) => $q->where('period', $period))
-            ->when(array_key_exists($status, InvestorStatement::STATUSES), fn ($q) => $q->where('status', $status))
-            ->when($investorId > 0, fn ($q) => $q->where('investor_id', $investorId))
+        $statements = $this->statementQuery($period, $status, $investorId)
+            ->with(['investor:id,name', 'contract:id,name'])
             ->orderByDesc('period')->orderBy('id')
             ->paginate(25)->withQueryString();
 
@@ -107,6 +100,76 @@ class InvestorAdminController extends Controller
             'canManage'      => $this->canManage(),
             'canPayout'      => $this->canPayout(),
         ]);
+    }
+
+    /** [periode YYYY-MM|'', status, investor_id] dari query string (filter daftar laporan). */
+    private function statementFilters(Request $request): array
+    {
+        $period = (string) $request->input('period', '');
+        try {
+            $period = $period !== '' ? InvestorService::normalizePeriod($period) : '';
+        } catch (InvestorException) {
+            $period = '';
+        }
+        return [$period, (string) $request->input('status', ''), (int) $request->input('investor_id', 0)];
+    }
+
+    private function statementQuery(string $period, string $status, int $investorId): \Illuminate\Database\Eloquent\Builder
+    {
+        return InvestorStatement::query()
+            ->when($period !== '', fn ($q) => $q->where('period', $period))
+            ->when(array_key_exists($status, InvestorStatement::STATUSES), fn ($q) => $q->where('status', $status))
+            ->when($investorId > 0, fn ($q) => $q->where('investor_id', $investorId));
+    }
+
+    // ── Ekspor Excel ─────────────────────────────────────────────────────────
+
+    private const EXPORT_LIMIT = 50000;
+
+    /** Daftar laporan bagi hasil sesuai filter halaman (periode, status, investor). */
+    public function statementsExport(Request $request)
+    {
+        if (!InvestorService::ready()) return $this->notReady();
+        [$period, $status, $investorId] = $this->statementFilters($request);
+        $headings = ['Nomor', 'Periode', 'Investor', 'Kontrak', 'Dasar', 'Bagi Hasil %', 'Pelanggan', 'Item', 'Nominal Kotor',
+            'PPN Dikeluarkan', 'Dasar Bagi Hasil', 'Bagi Hasil', 'Potongan Biaya', 'Diterima (Bersih)', 'Dibatasi Sisa Modal',
+            'Status', 'Dibuat', 'Disetujui', 'Dibayar', 'Metode Bayar', 'Referensi', 'Catatan'];
+        $rows = [];
+        foreach ($this->statementQuery($period, $status, $investorId)
+            ->with(['investor:id,name', 'contract:id,name'])
+            ->orderByDesc('period')->orderBy('id')->limit(self::EXPORT_LIMIT)->get() as $s) {
+            $rows[] = [
+                $s->number, $s->period, $s->investor?->name, $s->contract?->name,
+                InvestorContract::BASIS[$s->basis] ?? $s->basis, (float) $s->share_percent,
+                (int) $s->customers_count, (int) $s->items_count, (float) $s->gross_amount, (float) $s->tax_amount,
+                (float) $s->base_amount, (float) $s->share_amount, (float) $s->cost_amount, (float) $s->net_amount,
+                (bool) $s->capped, $s->statusLabel(), $s->generated_at?->format('Y-m-d H:i'), $s->approved_at?->format('Y-m-d H:i'),
+                $s->paid_at?->format('Y-m-d'),
+                $s->payout_method ? (InvestorStatement::PAYOUT_METHODS[$s->payout_method] ?? $s->payout_method) : null,
+                $s->payout_reference, $s->notes,
+            ];
+        }
+        $name = 'bagi-hasil-investor' . ($period !== '' ? '-' . $period : '') . '-' . now()->format('Ymd-His') . '.xlsx';
+        return Excel::download(new RowsExport('Laporan Bagi Hasil', $headings, $rows), $name);
+    }
+
+    /** Rincian baris satu laporan (pelanggan / invoice / pembayaran yang dihitung). */
+    public function statementLinesExport(int $statement)
+    {
+        if (!InvestorService::ready()) return $this->notReady();
+        $s = InvestorStatement::with(['investor:id,name', 'contract:id,name'])->findOrFail($statement);
+        $headings = ['Nomor Laporan', 'Periode', 'Investor', 'Kontrak', 'Pelanggan', 'Area', 'No. Invoice', 'ID Pembayaran',
+            'Tanggal', 'Nominal', 'PPN', 'Dasar', 'Bagi Hasil'];
+        $rows = [];
+        foreach ($s->lines()->orderBy('customer_name')->orderBy('ref_date')->orderBy('id')->limit(self::EXPORT_LIMIT)->cursor() as $l) {
+            $rows[] = [
+                $s->number, $s->period, $s->investor?->name, $s->contract?->name, $l->customer_name, $l->area_name,
+                $l->invoice_number, $l->payment_id, $l->ref_date?->format('Y-m-d'), (float) $l->amount, (float) $l->tax_amount,
+                (float) $l->base_amount, (float) $l->share_amount,
+            ];
+        }
+        $name = 'rincian-' . preg_replace('/[^A-Za-z0-9_-]+/', '-', (string) $s->number) . '-' . now()->format('Ymd-His') . '.xlsx';
+        return Excel::download(new RowsExport('Rincian ' . $s->period, $headings, $rows), $name);
     }
 
     public function updateSettings(Request $request)

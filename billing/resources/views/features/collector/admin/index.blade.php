@@ -50,6 +50,13 @@
                 <div><label class="block text-xs text-gray-500">Dari</label><input type="date" name="from" value="{{ $from->toDateString() }}" class="{{ $inp }}"></div>
                 <div><label class="block text-xs text-gray-500">Sampai</label><input type="date" name="to" value="{{ $to->toDateString() }}" class="{{ $inp }}"></div>
                 <button type="submit" class="px-3 py-2 bg-gray-800 text-white text-sm rounded-lg hover:bg-gray-700"><i class="fas fa-filter"></i></button>
+                @unless(auth()->user()?->hidesNominal())
+                @php $range = ['from' => $from->toDateString(), 'to' => $to->toDateString()]; @endphp
+                <a href="{{ route('collector.export', $range) }}" class="inline-flex items-center gap-1.5 px-3 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700" title="Rekap per kolektor untuk rentang tanggal ini">
+                    <i class="fas fa-file-excel"></i> Ekspor Excel</a>
+                <a href="{{ route('collector.export-visits', $range) }}" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-green-600 text-green-700 text-sm rounded-lg hover:bg-green-50" title="Semua kunjungan & hasil tagih dalam rentang tanggal ini">
+                    <i class="fas fa-file-excel"></i> Ekspor Kunjungan</a>
+                @endunless
             </div>
         </form>
         <div class="overflow-x-auto">
@@ -93,7 +100,13 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {{-- Penugasan --}}
         <div class="bg-white rounded-xl border border-gray-100 shadow-sm p-5 space-y-4">
-            <h2 class="font-semibold text-gray-800"><i class="fas fa-map text-blue-500 mr-1"></i> Penugasan</h2>
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <h2 class="font-semibold text-gray-800"><i class="fas fa-map text-blue-500 mr-1"></i> Penugasan</h2>
+                @if($canManage && \Illuminate\Support\Facades\Route::has('settings.import'))
+                <a href="{{ route('settings.import') }}#form-imp-penugasan-kolektor" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 text-gray-700 text-xs font-medium rounded-lg hover:bg-gray-50" title="Impor penugasan massal dari Excel (Pengaturan › Import Data)">
+                    <i class="fas fa-file-import"></i> Impor</a>
+                @endif
+            </div>
             @if($canManage)
             <form method="POST" action="{{ route('collector.assignments.store') }}" class="space-y-3"
                   x-data="{ q: '', items: [], open: false, picked: '',

@@ -1,6 +1,7 @@
 <?php
 
 use App\Http\Controllers\Features\BoostAdminController;
+use App\Http\Controllers\Features\LayananExportController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -26,3 +27,9 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(fu
         Route::delete('/produk/{boost}',         'destroy')->name('products.destroy')->whereNumber('boost');
     });
 });
+
+// Ekspor Excel riwayat boost (permission lihat boosts.index via menu.access).
+Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache', 'throttle:20,1'])
+    ->controller(LayananExportController::class)->group(function () {
+        Route::get('boosts/ekspor', 'boosts')->name('boosts.export');
+    });

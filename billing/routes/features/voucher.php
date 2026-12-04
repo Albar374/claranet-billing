@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\ResellerVoucherController;
 use App\Http\Controllers\VoucherController;
+use App\Http\Controllers\Features\LayananExportController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -42,3 +43,10 @@ Route::middleware(['auth', 'portal:reseller', 'no.cache'])->prefix('reseller')->
     Route::post('/voucher/beli',  [ResellerVoucherController::class, 'buy'])->name('vouchers.buy');
     Route::get('/voucher/cetak',  [ResellerVoucherController::class, 'print'])->name('vouchers.print');
 });
+
+// Ekspor Excel (permission lihat vouchers.index via menu.access).
+Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache', 'throttle:20,1'])
+    ->controller(LayananExportController::class)->group(function () {
+        Route::get('voucher-hotspot/kode/ekspor',      'voucherCodes')->name('vouchers.codes.export');
+        Route::get('voucher-hotspot/penjualan/ekspor', 'voucherSales')->name('vouchers.sales.export');
+    });

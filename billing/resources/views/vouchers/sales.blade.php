@@ -42,6 +42,9 @@
         <input type="date" name="from" value="{{ request('from') }}" class="border border-gray-300 rounded-lg px-2 py-1.5">
         <input type="date" name="to" value="{{ request('to') }}" class="border border-gray-300 rounded-lg px-2 py-1.5">
         <button class="px-3 py-1.5 rounded-lg bg-gray-700 text-white"><i class="fas fa-filter"></i></button>
+        @unless(auth()->user()?->hidesNominal())
+        <a href="{{ route('vouchers.sales.export', request()->only('channel', 'payment_status', 'reseller_id', 'from', 'to')) }}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"><i class="fas fa-file-excel"></i> Ekspor Excel</a>
+        @endunless
     </form>
 
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">

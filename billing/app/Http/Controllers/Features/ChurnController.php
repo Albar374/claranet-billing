@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Features;
 
+use App\Exports\Generic\RowsExport;
 use App\Http\Controllers\Controller;
 use App\Models\ChurnFollowup;
 use App\Models\Customer;
@@ -10,6 +11,7 @@ use App\Support\Features\Churn\ChurnRisk;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Route;
+use Maatwebsite\Excel\Facades\Excel;
 
 /**
  * Admin: Pelanggan Berisiko (churn alert). Permission churn.index (lihat);
@@ -125,6 +127,75 @@ class ChurnController extends Controller
             'settings'     => ChurnRisk::settings(),
             'promoEnabled' => Route::has('promo.apply.store'),
         ]);
+    }
+
+    /**
+     * Ekspor Excel daftar Pelanggan Berisiko — filter & urutan sama dengan halaman (level, zone, scope, q, sort, dir),
+     * tanpa paginasi, maks 50.000 baris. Kolom tindak lanjut = catatan terakhir per pelanggan.
+     * Route churn.export → permission churn.index (menu.access); diblokir GuardNominalExport untuk user bersensor.
+     */
+    public function export(Request $request)
+    {
+        $conn = DB::getDefaultConnection();
+        if (!ChurnRisk::ready($conn)) return back()->with('error', 'Tabel Pelanggan Berisiko belum ada. Jalankan migrasi.');
+        @set_time_limit(300);
+        $db = DB::connection($conn);
+
+        $level = in_array($request->input('level'), ['tinggi', 'sedang', 'rendah', 'semua'], true) ? $request->input('level') : 'berisiko';
+        $zone  = $request->filled('zone') ? (int) $request->input('zone') : null;
+        $scope = in_array($request->input('scope'), ['isp', 'reseller', 'all'], true) ? $request->input('scope') : 'isp';
+        $q     = trim((string) $request->input('q', ''));
+        $sort  = array_key_exists((string) $request->input('sort'), self::SORTS) ? $request->input('sort') : 'score';
+        $dir   = $request->input('dir') === 'asc' ? 'asc' : 'desc';
+        $zones = $this->zoneIds();
+        $hasZones = \Illuminate\Support\Facades\Schema::connection($conn)->hasTable('zones');
+
+        $last = $db->table('churn_followups')->selectRaw('customer_id, MAX(created_at) AS last_at')->groupBy('customer_id');
+        $b = $db->table('churn_scores as s')->join('customers as c', 'c.id', '=', 's.customer_id')
+            ->where('c.status', 'active')
+            ->leftJoinSub($last, 'f', 'f.customer_id', '=', 's.customer_id')
+            ->leftJoin('packages as p', 'p.id', '=', 'c.package_id')
+            ->select(['s.customer_id', 's.score', 's.level', 's.reasons', 's.computed_at', 'f.last_at',
+                      'c.customer_id as code', 'c.name', 'c.whatsapp', 'c.service_status', 'c.reseller_id', 'p.name as package_name']);
+        if ($hasZones) {
+            $b->leftJoin('zones as z', 'z.id', '=', 'c.zone_id')->addSelect('z.name as zone_name');
+        } else {
+            $b->addSelect(DB::raw('NULL as zone_name'));
+        }
+        if ($scope === 'isp') $b->whereNull('c.reseller_id');
+        elseif ($scope === 'reseller') $b->whereNotNull('c.reseller_id');
+        if ($zones !== null) $b->whereIn('c.zone_id', $zones ?: [0]);
+        if ($zone) $b->where('c.zone_id', $zone);
+        if ($q !== '') {
+            $like = '%' . str_replace(['%', '_'], ['\\%', '\\_'], $q) . '%';
+            $b->where(fn ($w) => $w->where('c.name', 'like', $like)->orWhere('c.customer_id', 'like', $like)->orWhere('c.whatsapp', 'like', $like));
+        }
+        if ($level === 'berisiko') $b->whereIn('s.level', ['tinggi', 'sedang']);
+        elseif ($level !== 'semua') $b->where('s.level', $level);
+
+        $list = $b->orderBy(self::SORTS[$sort], $dir)->orderByDesc('s.score')->orderBy('c.name')->limit(50000)->get();
+
+        // Tindak lanjut terakhir per pelanggan (per 1.000 id).
+        $lastFollow = collect();
+        foreach ($list->pluck('customer_id')->chunk(1000) as $ids) {
+            $lastFollow = $lastFollow->union(ChurnFollowup::on($conn)->whereIn('customer_id', $ids->all())->with('user:id,name')
+                ->orderByDesc('created_at')->orderByDesc('id')->get()->unique('customer_id')->keyBy('customer_id'));
+        }
+
+        $rows = $list->map(function ($r) use ($lastFollow) {
+            $reasons = json_decode((string) $r->reasons, true) ?: [];
+            $f = $lastFollow->get($r->customer_id);
+            return [
+                $r->code, $r->name, $r->whatsapp, $r->package_name, $r->zone_name, $r->reseller_id ? 'Mitra' : 'ISP',
+                $r->service_status === 'isolir' ? 'Isolir' : 'Aktif',
+                (int) $r->score, ChurnRisk::LEVELS[$r->level] ?? $r->level,
+                implode('; ', array_values(array_filter(array_map(fn ($x) => is_array($x) ? ($x['text'] ?? null) : null, $reasons)))),
+                $r->computed_at, $f?->created_at ?? $r->last_at, $f?->actionLabel(), $f?->user?->name, $f?->note,
+            ];
+        });
+        $headings = ['ID Pelanggan', 'Nama', 'WhatsApp', 'Paket', 'Zona', 'Jenis', 'Status Layanan', 'Skor', 'Level', 'Alasan',
+            'Dihitung', 'Tindak Lanjut Terakhir', 'Aksi Terakhir', 'Oleh', 'Catatan'];
+        return Excel::download(new RowsExport('Pelanggan Berisiko', $headings, $rows), 'pelanggan-berisiko-' . now()->format('Ymd-His') . '.xlsx');
     }
 
     public function recompute()

@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Features;
 
+use App\Exports\Generic\RowsExport;
 use App\Http\Controllers\Controller;
 use App\Support\Features\Approval\Approval;
 use App\Support\Features\Approval\ApprovalException;
 use App\Support\Features\Approval\ApprovalRequest;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Maatwebsite\Excel\Facades\Excel;
 
 /**
  * Halaman admin "Persetujuan Berjenjang" (/persetujuan). Permission approvals.index (kotak masuk, riwayat, detail)
@@ -103,6 +105,49 @@ class ApprovalAdminController extends Controller
             'canViewInbox' => true,
             'myPending'  => $ready ? ApprovalRequest::query()->where('requested_by', auth()->id())->where('status', 'pending')->count() : 0,
         ]);
+    }
+
+    /** Batas baris ekspor Excel. */
+    private const EXPORT_LIMIT = 50000;
+
+    /**
+     * Ekspor Excel riwayat permintaan persetujuan sesuai filter halaman (status, aksi, pembuat, cari, tanggal).
+     * Tanpa parameter status = sama dengan halaman (menunggu). Maks. 50.000 baris, dibaca per potongan.
+     */
+    public function export(Request $request)
+    {
+        abort_unless(Approval::ready(), 404);
+        @set_time_limit(300);
+        $headings =['ID', 'Diajukan', 'Aksi', 'Ringkasan', 'Subjek', 'Nominal', 'Alasan', 'Pembuat', 'Status',
+            'Diputuskan oleh', 'Diputuskan', 'Catatan keputusan', 'Dijalankan', 'Hasil', 'Error'];
+        $rows = [];
+        self::filtered($request)
+            ->orderByRaw("CASE status WHEN 'pending' THEN 0 ELSE 1 END")->orderByDesc('id')
+            ->limit(self::EXPORT_LIMIT)
+            ->select(['id', 'action_key', 'subject_type', 'subject_id', 'subject_label', 'summary', 'amount', 'reason', 'status',
+                'requested_name', 'decided_name', 'decision_note', 'decided_at', 'executed_at', 'result_message', 'error', 'created_at'])
+            ->cursor()
+            ->each(function (ApprovalRequest $r) use (&$rows) {
+                $rows[] = [
+                    $r->id,
+                    $r->created_at?->format('Y-m-d H:i'),
+                    $r->actionLabel(),
+                    $r->summary,
+                    trim(($r->subjectShort() ? $r->subjectShort() . ' ' : '') . ($r->subject_label ?? ($r->subject_id ? '#' . $r->subject_id : ''))),
+                    $r->amount !== null ? (float) $r->amount : null,
+                    $r->reason,
+                    $r->requested_name,
+                    $r->statusLabel(),
+                    $r->decided_name,
+                    $r->decided_at?->format('Y-m-d H:i'),
+                    $r->decision_note,
+                    $r->executed_at?->format('Y-m-d H:i'),
+                    $r->result_message,
+                    $r->error,
+                ];
+            });
+
+        return Excel::download(new RowsExport('Persetujuan', $headings, $rows), 'persetujuan-' . now()->format('Ymd-His') . '.xlsx');
     }
 
     public function show(int $approval)

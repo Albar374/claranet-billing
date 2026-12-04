@@ -24,7 +24,11 @@
         </div>
         <div class="flex flex-wrap gap-2">
             <a href="{{ route('profit.export', $q) }}" class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-50"><i class="fas fa-file-csv"></i> Ekspor CSV</a>
+            <a href="{{ route('profit.export-excel', $q) }}" class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-50"><i class="fas fa-file-excel text-green-600"></i> Ekspor Excel</a>
             @if($canManage)
+            @if(\Illuminate\Support\Facades\Route::has('settings.import'))
+            <a href="{{ route('settings.import') }}#form-imp-biaya-laba-pop" class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-300 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-50" title="Impor item biaya per POP/area dari Excel (Pengaturan › Import Data)"><i class="fas fa-file-import"></i> Impor</a>
+            @endif
             <a href="{{ route('profit.items.create', ['dimension' => $dimension]) }}" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700"><i class="fas fa-plus"></i> Item Biaya</a>
             @endif
         </div>

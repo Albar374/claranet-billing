@@ -18,6 +18,10 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(fu
     Route::prefix('mutasi-bank')->name('bank-mutations.')->controller(BankMutationAdminController::class)->group(function () {
         Route::get('/',                             'index')->name('index');
         Route::get('/cari-invoice',                 'invoices')->name('invoices');
+        // Ekspor Excel (nama *.export* → diblokir GuardNominalExport untuk user bersensor nominal; izin = bank-mutations.index)
+        Route::get('/ekspor',                       'export')->name('export')->middleware('throttle:20,1');
+        Route::get('/ekspor-log',                   'exportLog')->name('export-log')->middleware('throttle:20,1');
+        Route::get('/template-impor',               'template')->name('template')->middleware('throttle:20,1');
         Route::post('/pengaturan',                  'updateSettings')->name('settings.update');
         Route::post('/impor',                       'import')->name('import.store');
         Route::post('/manual',                      'storeManual')->name('manual.store');

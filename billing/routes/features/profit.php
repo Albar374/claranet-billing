@@ -14,6 +14,7 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(fu
     Route::prefix('laba-pop')->name('profit.')->controller(ProfitController::class)->group(function () {
         Route::get('/',                            'index')->name('index');
         Route::get('/ekspor',                      'export')->name('export')->middleware('throttle:20,1');
+        Route::get('/ekspor-excel',                'exportExcel')->name('export-excel')->middleware('throttle:20,1');
         Route::get('/detail/{dimension}/{entity}', 'show')->name('show')
             ->where('dimension', 'pop|odc|zone|regional')->whereNumber('entity');
         Route::post('/pengaturan',                 'updateSettings')->name('settings.update');

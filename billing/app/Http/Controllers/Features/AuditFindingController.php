@@ -2,11 +2,13 @@
 
 namespace App\Http\Controllers\Features;
 
+use App\Exports\Generic\RowsExport;
 use App\Http\Controllers\Controller;
 use App\Support\Features\Audit\Audit;
 use App\Support\Features\Audit\AuditFinding;
 use Illuminate\Database\Eloquent\Builder;
 use Illuminate\Http\Request;
+use Maatwebsite\Excel\Facades\Excel;
 
 /**
  * Halaman admin "Audit & Anti-Kecurangan" (/audit-kecurangan). Permission audit-findings.index (lihat, detail,
@@ -150,6 +152,31 @@ class AuditFindingController extends Controller
         return back()->with('success', 'Pengaturan Audit & Anti-Kecurangan disimpan.');
     }
 
+    private const EXPORT_HEADINGS = ['ID', 'Terdeteksi', 'Kejadian', 'Aturan', 'Tingkat', 'Judul', 'Subjek', 'Pelaku', 'Nominal', 'Periode',
+        'Status', 'Ditinjau oleh', 'Ditinjau', 'Catatan', 'Rincian'];
+
+    /** Satu baris ekspor (CSV & Excel memakai kolom yang sama). */
+    private static function exportRow(AuditFinding $f): array
+    {
+        return [
+            $f->id,
+            $f->created_at?->format('Y-m-d H:i'),
+            $f->occurred_at?->format('Y-m-d H:i'),
+            $f->ruleLabel(),
+            $f->severityLabel(),
+            $f->title,
+            trim(($f->subjectShort() ? $f->subjectShort() . ' ' : '') . ($f->subject_label ?? ('#' . $f->subject_id))),
+            $f->actor_name,
+            $f->amount !== null ? (float) $f->amount : '',
+            $f->period,
+            $f->statusLabel(),
+            $f->reviewer_name,
+            $f->reviewed_at?->format('Y-m-d H:i'),
+            $f->review_note,
+            json_encode($f->details ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
+        ];
+    }
+
     /** Ekspor CSV sesuai filter aktif (maks. 20.000 baris). */
     public function export(Request $request)
     {
@@ -160,28 +187,23 @@ class AuditFindingController extends Controller
         return response()->streamDownload(function () use ($rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, ['ID', 'Terdeteksi', 'Kejadian', 'Aturan', 'Tingkat', 'Judul', 'Subjek', 'Pelaku', 'Nominal', 'Periode',
-                'Status', 'Ditinjau oleh', 'Ditinjau', 'Catatan', 'Rincian']);
+            fputcsv($out, self::EXPORT_HEADINGS);
             foreach ($rows as $f) {
-                fputcsv($out, [
-                    $f->id,
-                    $f->created_at?->format('Y-m-d H:i'),
-                    $f->occurred_at?->format('Y-m-d H:i'),
-                    $f->ruleLabel(),
-                    $f->severityLabel(),
-                    $f->title,
-                    trim(($f->subjectShort() ? $f->subjectShort() . ' ' : '') . ($f->subject_label ?? ('#' . $f->subject_id))),
-                    $f->actor_name,
-                    $f->amount !== null ? (float) $f->amount : '',
-                    $f->period,
-                    $f->statusLabel(),
-                    $f->reviewer_name,
-                    $f->reviewed_at?->format('Y-m-d H:i'),
-                    $f->review_note,
-                    json_encode($f->details ?? [], JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES),
-                ]);
+                fputcsv($out, self::exportRow($f));
             }
             fclose($out);
         }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** Ekspor Excel sesuai filter aktif (kolom sama dengan CSV, maks. 20.000 baris, dibaca per kursor). */
+    public function exportExcel(Request $request)
+    {
+        abort_unless(Audit::ready(), 404);
+        @set_time_limit(300);
+        $rows = [];
+        foreach ($this->filtered($request)->latest('id')->limit(20000)->cursor() as $f) {
+            $rows[] = self::exportRow($f);
+        }
+        return Excel::download(new RowsExport('Audit', self::EXPORT_HEADINGS, $rows), 'audit-kecurangan-' . now()->format('Ymd-His') . '.xlsx');
     }
 }

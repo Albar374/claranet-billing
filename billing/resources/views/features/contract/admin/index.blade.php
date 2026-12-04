@@ -128,6 +128,10 @@
             <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 bg-gray-800 text-white text-sm font-medium rounded-xl hover:bg-gray-700">
                 <i class="fas fa-search"></i> Filter
             </button>
+            <a href="{{ route('contracts.export', array_filter(['status' => $status, 'search' => request('search')], fn ($v) => $v !== null && $v !== '')) }}"
+               class="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-300 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-50" title="Ekspor daftar kontrak sesuai filter">
+                <i class="fas fa-file-excel text-green-600"></i> Ekspor Excel
+            </a>
         </form>
     </div>
 

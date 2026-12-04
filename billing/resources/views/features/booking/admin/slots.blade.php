@@ -23,7 +23,13 @@
     <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
         {{-- Daftar slot --}}
         <div class="lg:col-span-2 bg-white rounded-xl shadow-sm border border-gray-100">
-            <div class="px-5 py-3 border-b border-gray-100"><h2 class="font-semibold text-gray-800"><i class="fas fa-clock text-blue-500 mr-1"></i> Template Slot Mingguan</h2></div>
+            <div class="px-5 py-3 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+                <h2 class="font-semibold text-gray-800"><i class="fas fa-clock text-blue-500 mr-1"></i> Template Slot Mingguan</h2>
+                @if($canManage && \Illuminate\Support\Facades\Route::has('settings.import'))
+                <a href="{{ route('settings.import') }}#form-imp-slot-jadwal-pasang" title="Impor / ekspor slot (Excel) di Pengaturan › Import Data"
+                   class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-200 text-gray-600 bg-white hover:bg-gray-50"><i class="fas fa-file-import"></i> Impor</a>
+                @endif
+            </div>
             <div class="overflow-x-auto">
                 <table class="w-full text-sm">
                     <thead class="bg-gray-50 text-xs uppercase text-gray-500">
@@ -139,7 +145,13 @@
     <div class="grid grid-cols-1 lg:grid-cols-2 gap-5">
         {{-- Tanggal tutup --}}
         <div class="bg-white rounded-xl shadow-sm border border-gray-100">
-            <div class="px-5 py-3 border-b border-gray-100"><h2 class="font-semibold text-gray-800"><i class="fas fa-ban text-red-500 mr-1"></i> Tanggal Tutup / Libur</h2></div>
+            <div class="px-5 py-3 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+                <h2 class="font-semibold text-gray-800"><i class="fas fa-ban text-red-500 mr-1"></i> Tanggal Tutup / Libur</h2>
+                @if($canManage && \Illuminate\Support\Facades\Route::has('settings.import'))
+                <a href="{{ route('settings.import') }}#form-imp-tanggal-tutup-pasang" title="Impor daftar tanggal libur (Excel) di Pengaturan › Import Data"
+                   class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-gray-200 text-gray-600 bg-white hover:bg-gray-50"><i class="fas fa-file-import"></i> Impor</a>
+                @endif
+            </div>
             @if($canManage)
             <form method="POST" action="{{ route('booking.closed.store') }}" class="px-5 py-3 border-b border-gray-100 grid grid-cols-2 gap-2">
                 @csrf

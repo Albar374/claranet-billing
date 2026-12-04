@@ -190,6 +190,12 @@
         <div class="flex gap-2">
             <input type="text" name="q" value="{{ $filters['q'] }}" placeholder="Cari…" class="w-full border border-gray-200 rounded-lg px-3 py-2">
             <button type="submit" class="px-3 py-2 bg-gray-800 text-white rounded-lg"><i class="fas fa-filter"></i></button>
+            @if($mode === 'inbox')
+            <a href="{{ route('approvals.export', array_filter($filters, fn ($v) => $v !== '')) }}" title="Ekspor Excel (sesuai filter)"
+               class="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 rounded-lg whitespace-nowrap">
+                <i class="fas fa-file-excel text-green-600"></i><span class="hidden xl:inline">Ekspor Excel</span>
+            </a>
+            @endif
         </div>
     </form>
 

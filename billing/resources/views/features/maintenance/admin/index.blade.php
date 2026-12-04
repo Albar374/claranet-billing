@@ -104,9 +104,14 @@
 
     {{-- Kepatuhan per bulan --}}
     <div class="bg-white rounded-xl shadow-sm border border-gray-100">
-        <div class="px-5 py-3 border-b border-gray-100">
-            <h2 class="font-semibold text-gray-800"><i class="fas fa-chart-column text-blue-500 mr-1"></i> Kepatuhan per Bulan</h2>
-            <p class="text-xs text-gray-500">Per bulan jatuh tempo, tanpa tugas dibatalkan. Kepatuhan = selesai tepat waktu (tanggal selesai &le; jatuh tempo) ÷ total tugas.</p>
+        <div class="px-5 py-3 border-b border-gray-100 flex flex-wrap items-start justify-between gap-2">
+            <div>
+                <h2 class="font-semibold text-gray-800"><i class="fas fa-chart-column text-blue-500 mr-1"></i> Kepatuhan per Bulan</h2>
+                <p class="text-xs text-gray-500">Per bulan jatuh tempo, tanpa tugas dibatalkan. Kepatuhan = selesai tepat waktu (tanggal selesai &le; jatuh tempo) ÷ total tugas.</p>
+            </div>
+            @if(\Illuminate\Support\Facades\Route::has('maintenance.export-compliance') && !auth()->user()?->hidesNominal())
+            <a href="{{ route('maintenance.export-compliance', ['months' => 12]) }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium rounded-lg border border-green-200 text-green-700 bg-white hover:bg-green-50"><i class="fas fa-file-excel"></i> Ekspor Excel</a>
+            @endif
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">

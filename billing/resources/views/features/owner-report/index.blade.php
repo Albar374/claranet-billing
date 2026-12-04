@@ -285,9 +285,14 @@
     <div class="bg-white rounded-xl shadow-sm border border-gray-100">
         <div class="px-5 py-3 border-b border-gray-100 flex items-center justify-between">
             <h2 class="font-semibold text-gray-800"><i class="fas fa-clock-rotate-left text-blue-500 mr-1"></i> Riwayat Laporan</h2>
-            @if(isset($reports) && method_exists($reports, 'total'))
-            <span class="text-sm text-gray-500">{{ $reports->total() }} laporan</span>
-            @endif
+            <div class="flex items-center gap-3">
+                @if(isset($reports) && method_exists($reports, 'total'))
+                <span class="text-sm text-gray-500">{{ $reports->total() }} laporan</span>
+                @endif
+                <a href="{{ route('owner-report.export') }}" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-white border border-gray-300 text-gray-700 text-sm rounded-lg hover:bg-gray-50" title="Ekspor KPI riwayat laporan ke Excel">
+                    <i class="fas fa-file-excel text-green-600"></i> Ekspor Excel
+                </a>
+            </div>
         </div>
 
         @if(!$hasReports)

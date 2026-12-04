@@ -2,10 +2,12 @@
 
 namespace App\Http\Controllers\Features;
 
+use App\Exports\Generic\RowsExport;
 use App\Http\Controllers\Controller;
 use App\Models\QualityAlert;
 use App\Support\Features\Quality\ConnectionQuality;
 use Illuminate\Http\Request;
+use Maatwebsite\Excel\Facades\Excel;
 
 /** Halaman admin "Kualitas Koneksi" (MONITORING). Permission: quality.index (+ .edit untuk aksi). */
 class QualityController extends Controller
@@ -42,6 +44,63 @@ class QualityController extends Controller
             'settings'  => ConnectionQuality::settings(),
             'canEdit'   => $this->canEdit(),
         ]);
+    }
+
+    /**
+     * Ekspor Excel peringatan kualitas pada status yang sedang dibuka (sama dengan tab halaman), terbaru dulu, maks 50.000.
+     * Route quality.export → permission quality.index; diblokir GuardNominalExport untuk user bersensor.
+     */
+    public function export(Request $request)
+    {
+        if (!ConnectionQuality::ready()) return back()->with('error', 'Tabel peringatan kualitas belum tersedia. Jalankan migrasi terlebih dahulu.');
+        $status = in_array($request->input('status'), array_keys(QualityAlert::STATUSES), true) ? $request->input('status') : 'open';
+
+        $rows = [];
+        QualityAlert::query()->where('status', $status)
+            ->with(['customer:id,name,customer_id,pppoe_username', 'ticket:id,ticket_number,status'])
+            ->chunkByIdDesc(1000, function ($alerts) use (&$rows) {
+                foreach ($alerts as $a) {
+                    if (count($rows) >= 50000) return false;
+                    $d = (array) ($a->detail ?? []);
+                    $rows[] = [
+                        $a->created_at, $a->customer?->customer_id, $a->customer?->name, $a->customer?->pppoe_username,
+                        $a->typeLabel(), $a->summary(),
+                        $a->type === 'flapping' ? (int) ($d['disconnects'] ?? 0) : null,
+                        $a->statusLabel(), $a->ticket?->ticket_number, $a->ticket?->status, $a->updated_at,
+                    ];
+                }
+            });
+        $headings = ['Terdeteksi', 'ID Pelanggan', 'Nama', 'Username PPPoE', 'Jenis', 'Rincian', 'Jumlah Putus',
+            'Status', 'No. Tiket', 'Status Tiket', 'Diperbarui'];
+        return Excel::download(new RowsExport('Peringatan Kualitas', $headings, $rows),
+            'kualitas-koneksi-' . $status . '-' . now()->format('Ymd-His') . '.xlsx');
+    }
+
+    /**
+     * Ekspor Excel skor kualitas pelanggan terburuk 7 hari (kandidat = putus ≥ 3× dari RADIUS), maks 100 pelanggan.
+     * Route quality.export-skor → permission quality.index; diblokir GuardNominalExport untuk user bersensor.
+     */
+    public function exportScores()
+    {
+        if (!ConnectionQuality::enabled()) return back()->with('error', 'Kualitas Koneksi sedang nonaktif.');
+        @set_time_limit(300);
+        $statuses = ['online' => 'Online', 'offline' => 'Offline'];
+        $rows = [];
+        foreach (ConnectionQuality::worst(100) as $w) {
+            $q = $w['quality'];
+            $c = $w['customer'];
+            $rows[] = [
+                $c->customer_id, $c->name, $c->pppoe_username, $q['score'] ?? null, $q['label'] ?? null,
+                $statuses[$q['status'] ?? ''] ?? 'Tidak diketahui',
+                (int) ($q['disconnects_1d'] ?? 0), (int) ($q['disconnects_7d'] ?? 0),
+                isset($q['uptime_pct_7d']) && $q['uptime_pct_7d'] !== null ? (float) $q['uptime_pct_7d'] : null,
+                $q['reason'] ?? null,
+            ];
+        }
+        $headings = ['ID Pelanggan', 'Nama', 'Username PPPoE', 'Skor', 'Kategori', 'Status', 'Putus 24 Jam', 'Putus 7 Hari',
+            'Uptime 7 Hari (%)', 'Keterangan'];
+        return Excel::download(new RowsExport('Skor Kualitas Terburuk', $headings, $rows),
+            'kualitas-koneksi-skor-' . now()->format('Ymd-His') . '.xlsx');
     }
 
     public function ticket(QualityAlert $alert)

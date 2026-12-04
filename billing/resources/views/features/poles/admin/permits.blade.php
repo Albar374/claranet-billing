@@ -15,7 +15,13 @@
             <p class="text-gray-500 text-sm mt-1">Izin pemasangan tiang, galian, crossing, rekomendasi Pemda, izin penyelenggara — beserta masa berlaku dan dokumennya.</p>
         </div>
         @if($canManage)
-        <a href="{{ route('poles.permits.create') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700"><i class="fas fa-plus"></i> Izin Baru</a>
+        <div class="flex flex-wrap items-center gap-2">
+            @if(\Illuminate\Support\Facades\Route::has('settings.import'))
+            <a href="{{ route('settings.import') }}#form-imp-izin-jaringan" title="Impor izin jaringan (Excel) di Pengaturan › Import Data"
+               class="inline-flex items-center gap-2 px-4 py-2 border border-gray-200 bg-white text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-50"><i class="fas fa-file-import"></i> Impor</a>
+            @endif
+            <a href="{{ route('poles.permits.create') }}" class="inline-flex items-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-xl hover:bg-blue-700"><i class="fas fa-plus"></i> Izin Baru</a>
+        </div>
         @endif
     </div>
 
@@ -35,6 +41,9 @@
                 @endforeach
             </select>
             <button type="submit" class="px-3 py-2 bg-gray-800 text-white text-sm rounded-lg hover:bg-gray-700"><i class="fas fa-filter"></i></button>
+            @unless(auth()->user()?->hidesNominal())
+            <a href="{{ route('poles.permits.export', request()->only(['search', 'permit_type', 'state'])) }}" class="px-3 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700" title="Ekspor sesuai filter"><i class="fas fa-file-excel mr-1"></i> Ekspor Excel</a>
+            @endunless
         </form>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">

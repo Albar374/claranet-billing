@@ -28,6 +28,10 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(fu
     Route::prefix('kolektor')->name('collector.')->controller(CollectorAdminController::class)->group(function () {
         Route::get('/',                          'index')->name('index');
         Route::get('/cari-pelanggan',            'search')->name('search');
+        // Ekspor Excel (nama *.export* → GuardNominalExport; izin collector.index)
+        Route::get('/ekspor',                    'export')->name('export')->middleware('throttle:20,1');
+        Route::get('/ekspor-kunjungan',          'exportVisits')->name('export-visits')->middleware('throttle:20,1');
+        Route::get('/setoran/ekspor',            'exportDeposits')->name('deposits.export')->middleware('throttle:20,1');
         Route::post('/pengaturan',               'updateSettings')->name('settings.update');
         Route::post('/penugasan',                'storeAssignment')->name('assignments.store');
         Route::delete('/penugasan/{assignment}', 'destroyAssignment')->name('assignments.destroy')->whereNumber('assignment');

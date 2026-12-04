@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Features;
 
+use App\Exports\Generic\RowsExport;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Setting;
@@ -12,9 +13,11 @@ use App\Support\Features\Collector\Collector;
 use App\Support\Features\Collector\CollectorAssignment;
 use App\Support\Features\Collector\CollectorDeposit;
 use App\Support\Features\Collector\CollectorException;
+use App\Support\Features\Collector\CollectorVisit;
 use Carbon\Carbon;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Log;
+use Maatwebsite\Excel\Facades\Excel;
 
 /**
  * Admin / kasir: Kolektor Lapangan — rekap per kolektor, penugasan area/pelanggan, setoran (terima dengan
@@ -23,6 +26,8 @@ use Illuminate\Support\Facades\Log;
  */
 class CollectorAdminController extends Controller
 {
+    private const EXPORT_MAX = 50000;
+
     private function canManage(): bool
     {
         $u = auth()->user();
@@ -51,13 +56,20 @@ class CollectorAdminController extends Controller
         }
     }
 
+    /** Rentang tanggal halaman rekap (default awal bulan s.d. hari ini) — dipakai index & ekspor. */
+    private static function range(Request $request): array
+    {
+        $from = self::dateOr($request->input('from'), now()->startOfMonth())->startOfDay();
+        $to = self::dateOr($request->input('to'), now())->endOfDay();
+        if ($from->gt($to)) [$from, $to] = [$to->copy()->startOfDay(), $from->copy()->endOfDay()];
+        return [$from, $to];
+    }
+
     public function index(Request $request)
     {
         if (!Collector::ready()) return $this->notReady();
 
-        $from = self::dateOr($request->input('from'), now()->startOfMonth())->startOfDay();
-        $to = self::dateOr($request->input('to'), now())->endOfDay();
-        if ($from->gt($to)) [$from, $to] = [$to->copy()->startOfDay(), $from->copy()->endOfDay()];
+        [$from, $to] = self::range($request);
 
         $recap = Collector::recap($from, $to);
         $assignments = CollectorAssignment::with(['zone:id,name', 'customer:id,name,customer_id'])
@@ -153,11 +165,7 @@ class CollectorAdminController extends Controller
     {
         if (!Collector::ready()) return $this->notReady();
         $status = (string) $request->input('status', 'pending');
-        $q = CollectorDeposit::with(['user:id,name', 'reviewer:id,name']);
-        if (array_key_exists($status, CollectorDeposit::STATUSES)) $q->where('status', $status);
-        if ($uid = (int) $request->input('user_id')) $q->where('user_id', $uid);
-        if ($request->filled('from')) $q->whereDate('deposit_date', '>=', self::dateOr($request->input('from'), now())->toDateString());
-        if ($request->filled('to')) $q->whereDate('deposit_date', '<=', self::dateOr($request->input('to'), now())->toDateString());
+        $q = $this->depositQuery($request);
         $totals = (clone $q)->setEagerLoads([])->selectRaw('COALESCE(SUM(expected_amount),0) as expected, COALESCE(SUM(declared_amount),0) as declared,
             COALESCE(SUM(received_amount),0) as received, COALESCE(SUM(variance),0) as variance')->toBase()->first();
         $deposits = $q->orderByRaw("status = 'pending' DESC")->latest('deposit_date')->latest('id')->paginate(25)->withQueryString();
@@ -166,6 +174,83 @@ class CollectorAdminController extends Controller
         $canManage = $this->canManage();
 
         return view('features.collector.admin.deposits', compact('deposits', 'totals', 'users', 'status', 'canManage'));
+    }
+
+    /** Query setoran sesuai filter halaman Setoran (status, kolektor, tanggal) — dipakai deposits & ekspor. */
+    private function depositQuery(Request $request)
+    {
+        $status = (string) $request->input('status', 'pending');
+        $q = CollectorDeposit::with(['user:id,name', 'reviewer:id,name']);
+        if (array_key_exists($status, CollectorDeposit::STATUSES)) $q->where('status', $status);
+        if ($uid = (int) $request->input('user_id')) $q->where('user_id', $uid);
+        if ($request->filled('from')) $q->whereDate('deposit_date', '>=', self::dateOr($request->input('from'), now())->toDateString());
+        if ($request->filled('to')) $q->whereDate('deposit_date', '<=', self::dateOr($request->input('to'), now())->toDateString());
+        return $q;
+    }
+
+    // ── Ekspor Excel (nama route *.export* → GuardNominalExport; izin collector.index) ──
+
+    /** Rekap per kolektor untuk rentang tanggal halaman. */
+    public function export(Request $request)
+    {
+        if (!Collector::ready()) return $this->notReady();
+        [$from, $to] = self::range($request);
+
+        $rows = array_map(fn ($r) => [
+            $r['name'], $r['customers'], $r['outstanding_n'], $r['outstanding_sum'], $r['visits'], $r['paid_count'], $r['paid_sum'],
+            $r['not_met'], $r['promise'], $r['refused'], $r['held_n'], $r['held_sum'], $r['pending_sum'], $r['deposited_sum'], $r['variance_sum'],
+        ], Collector::recap($from, $to));
+        $headings = ['Kolektor', 'Pelanggan Dicakup', 'Tagihan Belum Lunas', 'Nominal Belum Lunas', 'Kunjungan', 'Bayar (kali)', 'Tertagih',
+            'Tidak Bertemu', 'Janji Bayar', 'Menolak', 'Belum Disetor (kali)', 'Tunai di Kolektor', 'Setoran Menunggu', 'Setoran Diterima', 'Selisih Setoran'];
+
+        return Excel::download(new RowsExport('Rekap Kolektor', $headings, $rows),
+            'rekap-kolektor-' . $from->format('Ymd') . '-' . $to->format('Ymd') . '-' . now()->format('His') . '.xlsx');
+    }
+
+    /** Kunjungan & hasil tagih kolektor dalam rentang tanggal halaman (opsional ?user_id=). */
+    public function exportVisits(Request $request)
+    {
+        if (!Collector::ready()) return $this->notReady();
+        @set_time_limit(300);
+        [$from, $to] = self::range($request);
+
+        $q = CollectorVisit::with(['customer:id,name,customer_id', 'invoice:id,invoice_number', 'payment:id,payment_number', 'deposit:id,number'])
+            ->whereBetween('visited_at', [$from, $to]);
+        if ($uid = (int) $request->input('user_id')) $q->where('user_id', $uid);
+        $visits = $q->orderBy('visited_at')->orderBy('id')->limit(self::EXPORT_MAX)->get();
+        $users = User::whereIn('id', $visits->pluck('user_id')->unique()->all())->get(['id', 'name'])->keyBy('id');
+
+        $rows = $visits->map(fn (CollectorVisit $v) => [
+            $v->visited_at, $users->get($v->user_id)?->name ?? ('User #' . $v->user_id),
+            $v->customer?->customer_id, $v->customer?->name, $v->invoice?->invoice_number,
+            $v->outcomeLabel(), $v->outcome === 'paid' ? (float) $v->amount : null, $v->promise_date?->format('Y-m-d'),
+            $v->payment?->payment_number, $v->deposit?->number, $v->note, $v->latitude, $v->longitude,
+        ])->all();
+        $headings = ['Waktu', 'Kolektor', 'ID Pelanggan', 'Pelanggan', 'No. Invoice', 'Hasil', 'Nominal Dibayar', 'Janji Bayar',
+            'No. Pembayaran', 'No. Setoran', 'Catatan', 'Latitude', 'Longitude'];
+
+        return Excel::download(new RowsExport('Kunjungan Kolektor', $headings, $rows),
+            'kunjungan-kolektor-' . $from->format('Ymd') . '-' . $to->format('Ymd') . '-' . now()->format('His') . '.xlsx');
+    }
+
+    /** Setoran + selisih (filter sama dengan halaman Setoran). */
+    public function exportDeposits(Request $request)
+    {
+        if (!Collector::ready()) return $this->notReady();
+        @set_time_limit(300);
+
+        $rows = $this->depositQuery($request)->orderBy('deposit_date')->orderBy('id')->limit(self::EXPORT_MAX)->get()
+            ->map(fn (CollectorDeposit $d) => [
+                $d->number, $d->deposit_date?->format('Y-m-d'), $d->user?->name ?? ('User #' . $d->user_id), $d->collections_count,
+                (float) $d->expected_amount, (float) $d->declared_amount,
+                $d->status === 'approved' ? (float) $d->received_amount : null,
+                $d->status === 'approved' ? (float) $d->variance : null,
+                $d->declaredVariance(), $d->statusLabel(), $d->note, $d->review_note, $d->reviewer?->name, $d->reviewed_at, $d->created_at,
+            ])->all();
+        $headings = ['No. Setoran', 'Tanggal', 'Kolektor', 'Jumlah Pembayaran', 'Tertagih', 'Diakui Kolektor', 'Diterima Kasir',
+            'Selisih (Diterima - Tertagih)', 'Selisih Diakui Kolektor', 'Status', 'Catatan Kolektor', 'Catatan Peninjau', 'Ditinjau Oleh', 'Ditinjau Pada', 'Diajukan Pada'];
+
+        return Excel::download(new RowsExport('Setoran Kolektor', $headings, $rows), 'setoran-kolektor-' . now()->format('Ymd-His') . '.xlsx');
     }
 
     public function showDeposit(int $deposit)

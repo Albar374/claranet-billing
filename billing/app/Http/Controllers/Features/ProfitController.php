@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Features;
 
+use App\Exports\Generic\RowsExport;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
 use App\Services\DeveloperRoleContextService;
@@ -11,6 +12,7 @@ use App\Support\Features\Profit\ProfitException;
 use Illuminate\Http\Request;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
+use Maatwebsite\Excel\Facades\Excel;
 
 /**
  * Admin: Laba per POP/Area — laporan laba-rugi bulanan per POP / ODC / Area / Regional, peringkat, tren 6 bulan,
@@ -96,6 +98,24 @@ class ProfitController extends Controller
         ]);
     }
 
+    /** [judul kolom, baris] laporan periode (semua POP/area dimensi + baris total) — dipakai CSV & Excel. */
+    private static function exportTable(array $report, string $dim): array
+    {
+        $cols = Profit::COST_COLUMNS;
+        $headings = array_merge([Profit::DIMENSIONS[$dim], 'Pelanggan Aktif', 'Pelanggan Bayar', 'ARPU', 'Pendapatan'],
+            array_values($cols), ['Total Biaya', 'Laba', 'Margin %']);
+        $rows = [];
+        foreach (array_merge($report['rows'], [$report['totals']]) as $r) {
+            $line = [$r['name'], $r['customers'], $r['paying'], $r['arpu'], $r['revenue']];
+            foreach (array_keys($cols) as $k) $line[] = $r['costs'][$k] ?? 0;
+            $line[] = $r['cost_total'];
+            $line[] = $r['profit'];
+            $line[] = $r['margin'] ?? '';
+            $rows[] = $line;
+        }
+        return [$headings, $rows];
+    }
+
     /** CSV laporan periode (semua POP/area dimensi + total). */
     public function export(Request $request)
     {
@@ -103,23 +123,25 @@ class ProfitController extends Controller
         [$dim, $period, $exTax] = $this->params($request);
         $report = Profit::report($dim, $period, $exTax);
         $name = 'laba-' . $dim . '-' . $period . ($exTax ? '-tanpa-ppn' : '') . '.csv';
-        $cols = Profit::COST_COLUMNS;
+        [$headings, $rows] = self::exportTable($report, $dim);
 
-        return response()->streamDownload(function () use ($report, $cols, $dim) {
+        return response()->streamDownload(function () use ($headings, $rows) {
             $out = fopen('php://output', 'w');
             fwrite($out, "\xEF\xBB\xBF");
-            fputcsv($out, array_merge([Profit::DIMENSIONS[$dim], 'Pelanggan Aktif', 'Pelanggan Bayar', 'ARPU', 'Pendapatan'],
-                array_values($cols), ['Total Biaya', 'Laba', 'Margin %']));
-            foreach (array_merge($report['rows'], [$report['totals']]) as $r) {
-                $line = [$r['name'], $r['customers'], $r['paying'], $r['arpu'], $r['revenue']];
-                foreach (array_keys($cols) as $k) $line[] = $r['costs'][$k] ?? 0;
-                $line[] = $r['cost_total'];
-                $line[] = $r['profit'];
-                $line[] = $r['margin'] ?? '';
-                fputcsv($out, $line);
-            }
+            fputcsv($out, $headings);
+            foreach ($rows as $line) fputcsv($out, $line);
             fclose($out);
         }, $name, ['Content-Type' => 'text/csv; charset=UTF-8']);
+    }
+
+    /** Excel laporan periode — filter (dimensi, periode, tanpa PPN) & kolom sama dengan CSV. */
+    public function exportExcel(Request $request)
+    {
+        if (!Profit::ready()) return $this->notReady();
+        [$dim, $period, $exTax] = $this->params($request);
+        [$headings, $rows] = self::exportTable(Profit::report($dim, $period, $exTax), $dim);
+        $name = 'laba-' . $dim . '-' . $period . ($exTax ? '-tanpa-ppn' : '') . '-' . now()->format('Ymd-His') . '.xlsx';
+        return Excel::download(new RowsExport('Laba ' . Profit::DIMENSIONS[$dim] . ' ' . $period, $headings, $rows), $name);
     }
 
     public function updateSettings(Request $request)

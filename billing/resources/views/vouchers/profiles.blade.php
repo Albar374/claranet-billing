@@ -23,7 +23,13 @@
             <p class="text-gray-500 text-sm mt-1">Atur paket voucher: router, user-profile hotspot, durasi, kuota, harga jual & harga mitra, format kode.</p>
         </div>
         @if($canEdit)
-        <button type="button" @click="openForm(null)" class="px-3 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700"><i class="fas fa-plus mr-1"></i> Profil Baru</button>
+        <div class="flex items-center gap-2">
+            @if(\Illuminate\Support\Facades\Route::has('settings.import'))
+            <a href="{{ route('settings.import') }}#form-imp-voucher-profil" title="Impor / ekspor massal lewat Pengaturan › Import Data"
+               class="px-3 py-2 rounded-lg bg-white border border-emerald-300 text-emerald-700 text-sm hover:bg-emerald-50"><i class="fas fa-file-import mr-1"></i> Impor</a>
+            @endif
+            <button type="button" @click="openForm(null)" class="px-3 py-2 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700"><i class="fas fa-plus mr-1"></i> Profil Baru</button>
+        </div>
         @endif
     </div>
     @include('vouchers._tabs')

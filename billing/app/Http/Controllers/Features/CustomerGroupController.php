@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Features;
 
+use App\Exports\Generic\RowsExport;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\CustomerGroup;
@@ -13,6 +14,8 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\URL;
+use Illuminate\Support\Str;
+use Maatwebsite\Excel\Facades\Excel;
 
 /**
  * Admin: AKUN INDUK (corporate / multi-lokasi). Permission customer-groups.index (lihat, via menu.access);
@@ -72,6 +75,73 @@ class CustomerGroupController extends Controller
             'enabled'   => CustomerGroups::enabled(),
             'canManage' => $this->canManage(),
         ]);
+    }
+
+    /** Ekspor Excel daftar akun induk + anggotanya (filter pencarian sama dengan halaman). Maks. 50.000 baris. */
+    public function export(Request $request)
+    {
+        if ($r = $this->guardReady()) return $r;
+        @set_time_limit(300);
+        $q = trim((string) $request->query('q', ''));
+        $statusLabels = ['active' => 'Aktif', 'inactive' => 'Nonaktif', 'suspended' => 'Ditangguhkan',
+                         'disconnected' => 'Putus', 'pending' => 'Pending', 'isolir' => 'Isolir'];
+        $rows = [];
+        $max = 50000;
+        CustomerGroup::query()
+            ->when($q !== '', fn ($w) => $w->where(fn ($x) => $x->where('name', 'like', "%{$q}%")
+                ->orWhere('pic_name', 'like', "%{$q}%")->orWhere('pic_phone', 'like', "%{$q}%")))
+            ->with(['members' => fn ($m) => $m->orderBy('customers.name'), 'members.package:id,name'])
+            ->orderBy('name')->orderBy('id')
+            ->chunk(100, function ($groups) use (&$rows, $max, $statusLabels) {
+                foreach ($groups as $g) {
+                    $members = $g->members->isEmpty() ? [null] : $g->members->all();
+                    foreach ($members as $m) {
+                        $rows[] = [
+                            $g->name, $g->modeLabel(), (bool) $g->notify_members, $g->pic_name, $g->pic_phone, $g->pic_email,
+                            $g->npwp, $g->members->count(),
+                            $m?->customer_id, $m?->name, $m?->address, $m?->package?->name,
+                            $m ? ($statusLabels[$m->status] ?? $m->status) : null,
+                            $m?->pivot?->created_at,
+                        ];
+                        if (count($rows) >= $max) return false;
+                    }
+                }
+            });
+
+        $headings = ['Akun Induk', 'Mode Tagihan', 'Kirim WA ke Anggota', 'Nama PIC', 'Telepon PIC', 'Email PIC', 'NPWP',
+                     'Jumlah Anggota', 'ID Pelanggan', 'Nama Pelanggan', 'Alamat', 'Paket', 'Status Pelanggan', 'Anggota Sejak'];
+        return Excel::download(new RowsExport('Anggota Akun Induk', $headings, $rows),
+            'akun-induk-' . now()->format('Ymd-His') . '.xlsx');
+    }
+
+    /** Ekspor Excel rincian tagihan gabungan satu akun induk untuk periode (isi sama dengan kartu di halaman detail). */
+    public function exportStatement(Request $request, CustomerGroup $group)
+    {
+        if ($r = $this->guardReady()) return $r;
+        $period = CustomerGroups::normalizePeriod($request->query('period'));
+        $st = CustomerGroups::statement($group, $period);
+        $statusLabels = ['paid' => 'Lunas', 'unpaid' => 'Belum bayar', 'partial' => 'Sebagian', 'overdue' => 'Jatuh tempo'];
+        $rows = [];
+        foreach ($st['rows'] as $row) {
+            $c = $row['customer'];
+            $inv = $row['invoice'];
+            $rows[] = [
+                $c->customer_id, $c->name, $c->package?->name,
+                $inv?->invoice_number ?? 'Belum ada invoice periode ini',
+                $inv ? $inv->periodLabel() : null, $inv?->due_date,
+                $inv ? ($statusLabels[$inv->status] ?? $inv->status) : null,
+                $row['total'], $row['paid'], $row['remaining'],
+            ];
+        }
+        $t = $st['totals'];
+        $rows[] = ['TOTAL', $t['members'] . ' anggota', null, $t['invoices'] . ' invoice', null, null,
+                   $t['paid_count'] . ' lunas / ' . $t['unpaid_count'] . ' belum', $t['total'], $t['paid'], $t['remaining']];
+
+        $headings = ['ID Pelanggan', 'Nama Pelanggan', 'Paket', 'No. Invoice', 'Periode', 'Jatuh Tempo', 'Status',
+                     'Total', 'Dibayar', 'Sisa'];
+        $slug = Str::limit(Str::slug((string) $group->name), 60, '') ?: ('akun-' . $group->id);
+        return Excel::download(new RowsExport('Tagihan ' . $st['period'], $headings, $rows),
+            'tagihan-gabungan-' . $slug . '-' . $st['period'] . '-' . now()->format('Ymd-His') . '.xlsx');
     }
 
     public function store(Request $request)

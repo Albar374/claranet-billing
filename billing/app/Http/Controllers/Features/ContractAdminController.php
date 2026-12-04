@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Features;
 
+use App\Exports\Generic\RowsExport;
 use App\Http\Controllers\Controller;
 use App\Models\ContractTemplate;
 use App\Models\Customer;
@@ -13,6 +14,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Storage;
+use Maatwebsite\Excel\Facades\Excel;
 
 /**
  * Admin: Kontrak Digital — daftar kontrak, buat & kirim, kirim ulang, batalkan, PDF, pengaturan,
@@ -65,18 +67,8 @@ class ContractAdminController extends Controller
         if (!Contract::ready()) return $this->notReady();
 
         $status = (string) $request->input('status', 'all');
-        $q = CustomerContract::with(['customer:id,name,customer_id,whatsapp', 'creator:id,name'])->latest('id');
-        if (array_key_exists($status, CustomerContract::STATUSES)) $q->where('status', $status);
-        if ($s = trim((string) $request->input('search'))) {
-            $q->where(function ($w) use ($s) {
-                $w->where('number', 'like', "%{$s}%")
-                  ->orWhere('customer_name', 'like', "%{$s}%")
-                  ->orWhere('customer_code', 'like', "%{$s}%")
-                  ->orWhereIn('customer_id', Customer::where(fn ($c) => $c->where('name', 'like', "%{$s}%")
-                      ->orWhere('customer_id', 'like', "%{$s}%")->orWhere('whatsapp', 'like', "%{$s}%"))->pluck('id'));
-            });
-        }
-        $contracts = $q->paginate(25)->withQueryString();
+        $contracts = $this->filtered($request)->with(['customer:id,name,customer_id,whatsapp', 'creator:id,name'])
+            ->paginate(25)->withQueryString();
 
         $counts = CustomerContract::select('status', DB::raw('COUNT(*) as n'))->groupBy('status')->pluck('n', 'status');
         $summary = [
@@ -96,6 +88,46 @@ class ContractAdminController extends Controller
         $canManage = $this->canManage();
 
         return view('features.contract.admin.index', compact('contracts', 'summary', 'settings', 'status', 'canManage', 'templates'));
+    }
+
+    /** Filter daftar kontrak dari query string (status, search) — dipakai halaman & ekspor. */
+    private function filtered(Request $request): \Illuminate\Database\Eloquent\Builder
+    {
+        $status = (string) $request->input('status', 'all');
+        $q = CustomerContract::query()->latest('id');
+        if (array_key_exists($status, CustomerContract::STATUSES)) $q->where('status', $status);
+        if ($s = trim((string) $request->input('search'))) {
+            $q->where(function ($w) use ($s) {
+                $w->where('number', 'like', "%{$s}%")
+                  ->orWhere('customer_name', 'like', "%{$s}%")
+                  ->orWhere('customer_code', 'like', "%{$s}%")
+                  ->orWhereIn('customer_id', Customer::where(fn ($c) => $c->where('name', 'like', "%{$s}%")
+                      ->orWhere('customer_id', 'like', "%{$s}%")->orWhere('whatsapp', 'like', "%{$s}%"))->pluck('id'));
+            });
+        }
+        return $q;
+    }
+
+    /** Ekspor Excel daftar kontrak & status sesuai filter halaman (maks. 50.000 baris). */
+    public function export(Request $request)
+    {
+        if (!Contract::ready()) return $this->notReady();
+        @set_time_limit(300);
+        $headings = ['Nomor', 'ID Pelanggan', 'Nama Pelanggan', 'WhatsApp', 'Template', 'Status', 'Dibuat', 'Dikirim',
+            'Ditandatangani', 'Nama Penanda Tangan', 'IP Tanda Tangan', 'Hash Dokumen', 'Dibuat oleh', 'Alasan Batal'];
+        $rows = [];
+        $this->filtered($request)
+            ->with(['customer:id,name,customer_id,whatsapp', 'creator:id,name', 'template:id,name'])
+            ->limit(50000)->get()
+            ->each(function (CustomerContract $k) use (&$rows) {
+                $rows[] = [
+                    $k->number, $k->customerCode(), $k->customerName(), $k->customer?->whatsapp, $k->template?->name,
+                    $k->statusLabel(), $k->created_at?->format('Y-m-d H:i'), $k->sent_at?->format('Y-m-d H:i'),
+                    $k->signed_at?->format('Y-m-d H:i'), $k->signer_name, $k->signed_ip, $k->document_hash,
+                    $k->creator?->name, $k->voided_reason,
+                ];
+            });
+        return Excel::download(new RowsExport('Kontrak Digital', $headings, $rows), 'kontrak-digital-' . now()->format('Ymd-His') . '.xlsx');
     }
 
     /** Cari pelanggan (AJAX) untuk form buat kontrak. */

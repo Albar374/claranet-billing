@@ -24,6 +24,10 @@
                class="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 text-sm font-semibold rounded-xl transition-colors">
                 <i class="fas fa-file-csv"></i> Ekspor CSV
             </a>
+            <a href="{{ route('audit-findings.export-excel', request()->query()) }}"
+               class="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 text-sm font-semibold rounded-xl transition-colors">
+                <i class="fas fa-file-excel text-green-600"></i> Ekspor Excel
+            </a>
             @endif
             @if($canEdit)
             @if($ready && $enabled)

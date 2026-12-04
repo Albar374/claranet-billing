@@ -77,6 +77,12 @@
             @endforeach
         </select>
         <button class="px-4 py-2 bg-gray-800 hover:bg-gray-900 text-white text-sm rounded-lg"><i class="fas fa-filter mr-1"></i> Filter</button>
+        @unless(auth()->user()?->hidesNominal())
+        <a href="{{ route('incidents.export', request()->only(['q', 'status', 'severity'])) }}"
+           class="inline-flex items-center gap-1 px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold rounded-lg">
+            <i class="fas fa-file-excel"></i> Ekspor Excel
+        </a>
+        @endunless
     </form>
 
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">

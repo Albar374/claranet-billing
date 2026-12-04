@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Features\LoyaltyAdminController;
 use App\Http\Controllers\Features\LoyaltyPortalController;
+use App\Http\Controllers\Features\LayananExportController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -31,3 +32,11 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(fu
         Route::delete('/hadiah/{reward}',      'destroy')->name('rewards.destroy')->whereNumber('reward');
     });
 });
+
+// Ekspor Excel (permission lihat loyalty.index via menu.access; sensor nominal → GuardNominalExport).
+Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache', 'throttle:20,1'])
+    ->controller(LayananExportController::class)->group(function () {
+        Route::get('poin-loyalitas/ekspor/ledger',    'loyaltyLedger')->name('loyalty.export');
+        Route::get('poin-loyalitas/ekspor/saldo',     'loyaltyBalances')->name('loyalty.export-saldo');
+        Route::get('poin-loyalitas/ekspor/penukaran', 'loyaltyRedemptions')->name('loyalty.export-penukaran');
+    });

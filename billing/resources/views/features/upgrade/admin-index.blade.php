@@ -91,6 +91,10 @@
                 <option value="all" @selected($owner === 'all')>Semua</option>
             </select>
             <button type="submit" class="px-3 py-1.5 rounded-lg bg-blue-600 text-white text-sm hover:bg-blue-700"><i class="fas fa-filter"></i> Filter</button>
+            @unless(auth()->user()?->hidesNominal())
+            <a href="{{ route('package-changes.export', ['tab' => $tab, 'status' => $status, 'owner' => $owner, 'q' => $search]) }}"
+               class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white text-sm hover:bg-emerald-700"><i class="fas fa-file-excel"></i> Ekspor Excel</a>
+            @endunless
             <span class="text-xs text-gray-400 ml-auto">{{ $rows->total() }} data</span>
         </form>
 

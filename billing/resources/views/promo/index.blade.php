@@ -32,10 +32,18 @@
     <div class="bg-white rounded-xl shadow-sm border border-gray-100">
         <div class="p-4 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
             <h3 class="font-semibold text-gray-800">Daftar Kode Promo</h3>
+            <div class="flex flex-wrap items-center gap-2">
             <form method="GET" class="flex gap-2">
                 <input type="text" name="q" value="{{ request('q') }}" placeholder="Cari kode / nama…" class="px-3 py-2 border border-gray-300 rounded-lg text-sm">
                 <button class="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm"><i class="fas fa-search"></i></button>
             </form>
+            @if($canEdit)
+            @if(\Illuminate\Support\Facades\Route::has('settings.import'))
+            <a href="{{ route('settings.import') }}#form-imp-kupon-promo" title="Impor / ekspor kode promo lewat Pengaturan › Import Data"
+               class="inline-flex items-center gap-1 px-3 py-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg text-sm"><i class="fas fa-file-import"></i> Impor</a>
+            @endif
+            @endif
+            </div>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">

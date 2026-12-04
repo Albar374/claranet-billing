@@ -209,6 +209,11 @@
                 @endforeach
             </select>
             <button type="submit" class="px-3 py-2 bg-gray-800 text-white text-sm rounded-lg hover:bg-gray-700"><i class="fas fa-search"></i></button>
+            @unless(auth()->user()?->hidesNominal())
+            <a href="{{ route('prepaid.export', array_filter(['search' => request('search'), 'filter' => $filter], fn ($v) => $v !== null && $v !== '')) }}"
+               class="inline-flex items-center gap-1.5 px-3 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700" title="Ekspor pelanggan prabayar + masa aktif sesuai filter">
+                <i class="fas fa-file-excel"></i> Ekspor Excel</a>
+            @endunless
         </form>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
@@ -256,7 +261,23 @@
 
     {{-- Riwayat masa aktif --}}
     <div class="bg-white rounded-xl shadow-sm border border-gray-100">
-        <div class="px-5 py-3 border-b border-gray-100"><h2 class="font-semibold text-gray-800"><i class="fas fa-clock-rotate-left text-blue-500 mr-1"></i> Riwayat Terbaru</h2></div>
+        <div class="px-5 py-3 border-b border-gray-100 flex flex-wrap items-center justify-between gap-2">
+            <h2 class="font-semibold text-gray-800"><i class="fas fa-clock-rotate-left text-blue-500 mr-1"></i> Riwayat Terbaru</h2>
+            @unless(auth()->user()?->hidesNominal())
+            <form method="GET" action="{{ route('prepaid.export-history') }}" class="flex flex-wrap items-center gap-2 text-sm">
+                <input type="date" name="from" value="{{ now()->startOfMonth()->toDateString() }}" class="px-2 py-1.5 border border-gray-300 rounded-lg text-sm">
+                <span class="text-gray-400">–</span>
+                <input type="date" name="to" value="{{ now()->toDateString() }}" class="px-2 py-1.5 border border-gray-300 rounded-lg text-sm">
+                <select name="source" class="px-2 py-1.5 border border-gray-300 rounded-lg text-sm bg-white">
+                    <option value="">Semua sumber</option>
+                    @foreach(\App\Models\PrepaidPeriod::SOURCES as $k => $v)
+                    <option value="{{ $k }}">{{ $v }}</option>
+                    @endforeach
+                </select>
+                <button type="submit" class="inline-flex items-center gap-1.5 px-3 py-1.5 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700"><i class="fas fa-file-excel"></i> Ekspor Riwayat</button>
+            </form>
+            @endunless
+        </div>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
                 <thead class="bg-gray-50 text-xs uppercase text-gray-500">

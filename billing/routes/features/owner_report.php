@@ -16,6 +16,7 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(fu
         Route::post('/pengaturan',      'updateSettings')->name('settings');
         Route::post('/buat',            'generate')->name('generate');
         Route::get('/pratinjau',        'preview')->name('preview');
+        Route::get('/ekspor',           'export')->name('export')->middleware('throttle:20,1');
         Route::get('/{report}/unduh',   'download')->name('download')->whereNumber('report');
     });
 });

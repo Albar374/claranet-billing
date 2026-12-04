@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Features;
 
+use App\Exports\Generic\RowsExport;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\Package;
@@ -14,6 +15,7 @@ use App\Support\Features\Prepaid\PrepaidException;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
+use Maatwebsite\Excel\Facades\Excel;
 
 /**
  * Admin: Paket Prabayar — produk masa aktif, daftar pelanggan prabayar + masa berlaku, tambah masa aktif
@@ -22,6 +24,8 @@ use Illuminate\Support\Facades\Log;
  */
 class PrepaidAdminController extends Controller
 {
+    private const EXPORT_MAX = 50000;
+
     private function canManage(): bool
     {
         $u = auth()->user();
@@ -49,23 +53,8 @@ class PrepaidAdminController extends Controller
             ->withCount(['periods as sold_count' => fn ($q) => $q->where('source', '!=', 'admin')])
             ->orderBy('sort')->orderBy('days')->orderBy('id')->get();
 
-        // Masa berlaku terakhir per pelanggan prabayar (subquery max expires_at periode aktif).
-        $expiry = PrepaidPeriod::query()->select('customer_id', DB::raw('MAX(expires_at) as expires_at'))
-            ->where('status', 'active')->groupBy('customer_id');
-        $q = Customer::query()
-            ->leftJoinSub($expiry, 'pp', 'pp.customer_id', '=', 'customers.id')
-            ->where('customers.billing_type', 'prepaid')
-            ->select('customers.id', 'customers.customer_id', 'customers.name', 'customers.whatsapp', 'customers.status',
-                'customers.service_status', 'customers.package_id', 'pp.expires_at as prepaid_expires_at')
-            ->with('package:id,name,speed_download,speed_upload,speed_limit');
-        if ($s = trim((string) $request->input('search'))) {
-            $q->where(fn ($w) => $w->where('customers.name', 'like', "%{$s}%")
-                ->orWhere('customers.customer_id', 'like', "%{$s}%")->orWhere('customers.whatsapp', 'like', "%{$s}%"));
-        }
         $filter = (string) $request->input('filter', 'all');
-        if ($filter === 'active')  $q->where('pp.expires_at', '>', now());
-        if ($filter === 'expired') $q->where(fn ($w) => $w->whereNull('pp.expires_at')->orWhere('pp.expires_at', '<=', now()));
-        if ($filter === 'soon')    $q->whereBetween('pp.expires_at', [now(), now()->addDays(3)]);
+        $q = $this->customersQuery($request);
         $customers = $q->orderByRaw('pp.expires_at IS NULL')->orderBy('pp.expires_at')->paginate(25)->withQueryString();
 
         $log = PrepaidPeriod::with(['customer:id,name,customer_id', 'creator:id,name'])->latest('id')->limit(20)->get();
@@ -85,6 +74,81 @@ class PrepaidAdminController extends Controller
         $canManage = $this->canManage();
 
         return view('features.prepaid.admin.index', compact('products', 'customers', 'log', 'summary', 'settings', 'packages', 'canManage', 'filter'));
+    }
+
+    /** Pelanggan prabayar + masa berlaku terakhir sesuai filter halaman (search, filter) — dipakai index & ekspor. */
+    private function customersQuery(Request $request)
+    {
+        // Masa berlaku terakhir per pelanggan prabayar (subquery max expires_at periode aktif).
+        $expiry = PrepaidPeriod::query()->select('customer_id', DB::raw('MAX(expires_at) as expires_at'))
+            ->where('status', 'active')->groupBy('customer_id');
+        $q = Customer::query()
+            ->leftJoinSub($expiry, 'pp', 'pp.customer_id', '=', 'customers.id')
+            ->where('customers.billing_type', 'prepaid')
+            ->select('customers.id', 'customers.customer_id', 'customers.name', 'customers.whatsapp', 'customers.status',
+                'customers.service_status', 'customers.package_id', 'pp.expires_at as prepaid_expires_at')
+            ->with('package:id,name,speed_download,speed_upload,speed_limit');
+        if ($s = trim((string) $request->input('search'))) {
+            $q->where(fn ($w) => $w->where('customers.name', 'like', "%{$s}%")
+                ->orWhere('customers.customer_id', 'like', "%{$s}%")->orWhere('customers.whatsapp', 'like', "%{$s}%"));
+        }
+        $filter = (string) $request->input('filter', 'all');
+        if ($filter === 'active')  $q->where('pp.expires_at', '>', now());
+        if ($filter === 'expired') $q->where(fn ($w) => $w->whereNull('pp.expires_at')->orWhere('pp.expires_at', '<=', now()));
+        if ($filter === 'soon')    $q->whereBetween('pp.expires_at', [now(), now()->addDays(3)]);
+        return $q;
+    }
+
+    /** Ekspor Excel pelanggan prabayar + masa aktif (filter sama dengan halaman). */
+    public function export(Request $request)
+    {
+        if (!Prepaid::ready()) return $this->notReady();
+        @set_time_limit(300);
+
+        $rows = $this->customersQuery($request)->orderByRaw('pp.expires_at IS NULL')->orderBy('pp.expires_at')
+            ->limit(self::EXPORT_MAX)->get()
+            ->map(function (Customer $c) {
+                $exp = $c->prepaid_expires_at ? \Carbon\Carbon::parse($c->prepaid_expires_at) : null;
+                $live = $exp && $exp->isFuture();
+                return [
+                    $c->customer_id, $c->name, $c->whatsapp, $c->package?->name, $c->status,
+                    $c->service_status === 'isolir' ? 'Isolir' : 'Aktif',
+                    $exp, $live ? Prepaid::daysLeft($exp) : 0,
+                    $exp ? ($live ? 'Masih aktif' : 'Sudah habis') : 'Belum ada masa aktif',
+                ];
+            })->all();
+        $headings = ['ID Pelanggan', 'Nama', 'WhatsApp', 'Paket', 'Status Pelanggan', 'Layanan', 'Aktif Sampai', 'Sisa Hari', 'Status Masa Aktif'];
+
+        return Excel::download(new RowsExport('Pelanggan Prabayar', $headings, $rows), 'pelanggan-prabayar-' . now()->format('Ymd-His') . '.xlsx');
+    }
+
+    /** Ekspor Excel riwayat pembelian / pemberian masa aktif (rentang tanggal dibuat, opsional sumber). */
+    public function exportHistory(Request $request)
+    {
+        if (!Prepaid::ready()) return $this->notReady();
+        @set_time_limit(300);
+
+        try {
+            $from = $request->filled('from') ? \Carbon\Carbon::parse((string) $request->input('from'))->startOfDay() : now()->startOfMonth();
+            $to = $request->filled('to') ? \Carbon\Carbon::parse((string) $request->input('to'))->endOfDay() : now()->endOfDay();
+        } catch (\Throwable) {
+            [$from, $to] = [now()->startOfMonth(), now()->endOfDay()];
+        }
+        if ($from->gt($to)) [$from, $to] = [$to->copy()->startOfDay(), $from->copy()->endOfDay()];
+
+        $q = PrepaidPeriod::with(['customer:id,name,customer_id', 'creator:id,name'])->whereBetween('created_at', [$from, $to]);
+        $source = (string) $request->input('source', '');
+        if (array_key_exists($source, PrepaidPeriod::SOURCES)) $q->where('source', $source);
+
+        $rows = $q->orderBy('created_at')->orderBy('id')->limit(self::EXPORT_MAX)->get()
+            ->map(fn (PrepaidPeriod $p) => [
+                $p->created_at, $p->customer?->customer_id, $p->customer?->name ?? ('#' . $p->customer_id), $p->product_name, $p->days,
+                $p->started_at, $p->expires_at, (float) $p->price, $p->sourceLabel(), $p->creator?->name, $p->statusLabel(), $p->note,
+            ])->all();
+        $headings = ['Waktu', 'ID Pelanggan', 'Pelanggan', 'Produk', 'Hari', 'Mulai', 'Berakhir', 'Harga', 'Sumber', 'Oleh', 'Status', 'Catatan'];
+
+        return Excel::download(new RowsExport('Riwayat Prabayar', $headings, $rows),
+            'riwayat-prabayar-' . $from->format('Ymd') . '-' . $to->format('Ymd') . '-' . now()->format('His') . '.xlsx');
     }
 
     /** Cari pelanggan (AJAX) untuk form tipe tagihan / tambah masa aktif. */

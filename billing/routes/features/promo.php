@@ -8,6 +8,7 @@
 
 use App\Http\Controllers\PromoController;
 use App\Http\Controllers\PromoPortalController;
+use App\Http\Controllers\Features\LayananExportController;
 use Illuminate\Support\Facades\Route;
 
 // ── Publik: cek kode promo / referal dari form pendaftaran (landing & portal sales) ──
@@ -40,3 +41,9 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(fu
         Route::put('/referral/pengaturan',       'settingsUpdate')->name('settings.update');
     });
 });
+
+// Ekspor Excel pemakaian promo (permission lihat promo.index via menu.access).
+Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache', 'throttle:20,1'])
+    ->controller(LayananExportController::class)->group(function () {
+        Route::get('promo/pemakaian/ekspor', 'promoUsages')->name('promo.usages.export');
+    });

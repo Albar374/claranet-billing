@@ -29,6 +29,9 @@
             @foreach($resellers as $r)<option value="{{ $r->id }}" @selected(request('reseller_id') == $r->id)>{{ $r->name }}</option>@endforeach
         </select>
         <button class="px-3 py-1.5 rounded-lg bg-gray-700 text-white"><i class="fas fa-search"></i></button>
+        @unless(auth()->user()?->hidesNominal())
+        <a href="{{ route('vouchers.codes.export', request()->only('q', 'status', 'profile_id', 'reseller_id')) }}" class="inline-flex items-center gap-1 px-3 py-1.5 rounded-lg bg-emerald-600 text-white hover:bg-emerald-700"><i class="fas fa-file-excel"></i> Ekspor Excel</a>
+        @endunless
     </form>
 
     <div class="bg-white rounded-xl border border-gray-200 shadow-sm overflow-x-auto">

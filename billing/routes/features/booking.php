@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\Features\BookingAdminController;
 use App\Http\Controllers\Features\BookingAdminTechnicianController;
+use App\Http\Controllers\Features\BookingExportController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -34,6 +35,10 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])
         Route::post('/{booking}/selesai',            'done')->name('done.update')->whereNumber('booking');
         Route::post('/{booking}/tidak-hadir',        'noShow')->name('no-show.update')->whereNumber('booking');
     });
+
+// Ekspor Excel jadwal (izin booking.index; nama *.export → GuardNominalExport untuk akun bersensor nominal).
+Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache', 'throttle:20,1'])
+    ->get('jadwal-pemasangan/ekspor', BookingExportController::class)->name('booking.export');
 
 Route::middleware(['auth', 'portal:teknisi', 'no.cache'])
     ->prefix('teknisi/jadwal-pasang')->name('teknisi.booking.')->controller(BookingAdminTechnicianController::class)->group(function () {

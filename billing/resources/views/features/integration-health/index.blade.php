@@ -95,8 +95,14 @@
     </div>
 
     <div class="bg-white rounded-xl shadow-sm border border-gray-100">
-        <div class="px-5 py-4 border-b border-gray-100">
+        <div class="flex flex-wrap items-center justify-between gap-2 px-5 py-4 border-b border-gray-100">
             <h3 class="font-semibold text-gray-800"><i class="fas fa-heart-pulse text-red-500 mr-1"></i> Status terakhir</h3>
+            @unless(auth()->user()?->hidesNominal())
+            <a href="{{ route('integration-health.export') }}" title="Seluruh riwayat pemeriksaan dalam masa simpan"
+               class="inline-flex items-center gap-2 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-xs font-semibold rounded-lg">
+                <i class="fas fa-file-excel"></i> Ekspor Excel
+            </a>
+            @endunless
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
@@ -135,7 +141,12 @@
     <div id="riwayat" class="bg-white rounded-xl shadow-sm border border-gray-100">
         <div class="flex items-center justify-between px-5 py-4 border-b border-gray-100">
             <h3 class="font-semibold text-gray-800"><i class="fas fa-clock-rotate-left text-gray-500 mr-1"></i> Riwayat: {{ $history[0]->label ?? $key }}</h3>
-            <a href="{{ route('integration-health.index') }}" class="text-xs text-gray-500 hover:underline">Tutup</a>
+            <div class="flex items-center gap-3">
+                @unless(auth()->user()?->hidesNominal())
+                <a href="{{ route('integration-health.export', ['key' => $key]) }}" class="inline-flex items-center gap-1 text-xs text-green-700 hover:underline"><i class="fas fa-file-excel"></i> Ekspor Excel</a>
+                @endunless
+                <a href="{{ route('integration-health.index') }}" class="text-xs text-gray-500 hover:underline">Tutup</a>
+            </div>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">

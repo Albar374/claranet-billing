@@ -89,6 +89,10 @@
                     @foreach($coupons as $c)<option value="{{ $c->id }}" @selected((string) request('coupon') === (string) $c->id)>{{ $c->code }}</option>@endforeach
                 </select>
                 <button class="px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-lg text-sm"><i class="fas fa-filter"></i></button>
+                @unless(auth()->user()?->hidesNominal())
+                <a href="{{ route('promo.usages.export', request()->only('kind', 'coupon')) }}"
+                   class="inline-flex items-center gap-1 px-3 py-2 bg-emerald-600 text-white hover:bg-emerald-700 rounded-lg text-sm"><i class="fas fa-file-excel"></i> Ekspor Excel</a>
+                @endunless
             </form>
         </div>
         <div class="overflow-x-auto">

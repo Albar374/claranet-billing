@@ -25,7 +25,10 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(fu
     Route::prefix('saldo')->name('saldo.')->controller(WalletAdminController::class)->group(function () {
         Route::get('/',                                  'index')->name('index');
         Route::get('/cari-pelanggan',                    'search')->name('search');
-        Route::get('/mutasi',                            'mutasi')->name('mutasi');
+        // Ekspor Excel (nama *.export* → GuardNominalExport; izin saldo.index)
+        Route::get('/ekspor',                            'export')->name('export')->middleware('throttle:20,1');
+        Route::get('/ekspor-bayar-otomatis',             'exportAutopay')->name('export-autopay')->middleware('throttle:20,1');
+        Route::get('/mutasi',                           'mutasi')->name('mutasi');
         Route::get('/laporan',                           'laporan')->name('laporan');
         Route::post('/pengaturan',                       'updateSettings')->name('settings.update');
         Route::post('/topup-online/{topup}/cek',         'syncTopup')->name('topup.update');

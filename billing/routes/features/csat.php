@@ -15,6 +15,7 @@ Route::post('/survei/{token}', [CsatPublicController::class, 'submit'])
 // Admin: dashboard survei (permission csat.index; .edit = pengaturan & tiket tindak lanjut).
 Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(function () {
     Route::get('survei-kepuasan', [CsatController::class, 'index'])->name('csat.index');
+    Route::get('survei-kepuasan/ekspor', [CsatController::class, 'export'])->middleware('throttle:20,1')->name('csat.export');
     Route::post('survei-kepuasan/{survey}/tindak-lanjut', [CsatController::class, 'followup'])->whereNumber('survey')->name('csat.followup');
     Route::put('survei-kepuasan/pengaturan', [CsatController::class, 'updateSettings'])->name('csat.settings.update');
 });

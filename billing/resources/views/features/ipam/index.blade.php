@@ -94,11 +94,19 @@
     </div>
 
     {{-- Tab --}}
-    <div class="flex flex-wrap gap-1 text-sm">
-        @foreach(['pools' => 'IP Pool', 'static' => 'Daftar IP Tetap', 'conflicts' => 'Konflik (' . count($conflicts) . ')', 'outside' => 'Di Luar Pool (' . (count($outside) + count($mismatch)) . ')'] as $k => $l)
-        <a href="{{ route('ipam.index', ['tab' => $k]) }}"
-           class="px-4 py-2 rounded-xl {{ $tab === $k ? 'bg-gray-800 text-white' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50' }}">{{ $l }}</a>
-        @endforeach
+    <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap gap-1 text-sm">
+            @foreach(['pools' => 'IP Pool', 'static' => 'Daftar IP Tetap', 'conflicts' => 'Konflik (' . count($conflicts) . ')', 'outside' => 'Di Luar Pool (' . (count($outside) + count($mismatch)) . ')'] as $k => $l)
+            <a href="{{ route('ipam.index', ['tab' => $k]) }}"
+               class="px-4 py-2 rounded-xl {{ $tab === $k ? 'bg-gray-800 text-white' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50' }}">{{ $l }}</a>
+            @endforeach
+        </div>
+        @unless(auth()->user()?->hidesNominal())
+        <a href="{{ route('ipam.export', array_filter(['tab' => $tab, 'q' => $tab === 'static' ? request('q') : null, 'type' => $tab === 'static' ? $type : null], fn ($v) => $v !== null && $v !== '')) }}"
+           class="inline-flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold rounded-xl">
+            <i class="fas fa-file-excel"></i> Ekspor Excel
+        </a>
+        @endunless
     </div>
 
     @if($tab === 'pools')

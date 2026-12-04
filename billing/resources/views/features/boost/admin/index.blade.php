@@ -126,6 +126,12 @@
             <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 bg-gray-800 text-white text-sm font-medium rounded-xl hover:bg-gray-700">
                 <i class="fas fa-search"></i> Filter
             </button>
+            @unless(auth()->user()?->hidesNominal())
+            <a href="{{ route('boosts.export', ['search' => request('search'), 'status' => $status]) }}"
+               class="inline-flex items-center gap-2 px-4 py-2.5 bg-emerald-600 text-white text-sm font-medium rounded-xl hover:bg-emerald-700">
+                <i class="fas fa-file-excel"></i> Ekspor Excel
+            </a>
+            @endunless
         </form>
     </div>
 

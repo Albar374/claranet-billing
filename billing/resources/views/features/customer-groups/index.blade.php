@@ -53,6 +53,16 @@
             <form method="GET" class="flex gap-2 w-full sm:w-auto">
                 <input type="text" name="q" value="{{ $q }}" placeholder="Cari nama / PIC / nomor…" class="{{ $inp }} sm:w-72">
                 <button class="px-3 py-2 bg-gray-100 text-gray-700 text-sm rounded-lg hover:bg-gray-200"><i class="fas fa-search"></i></button>
+                @unless(auth()->user()?->hidesNominal())
+                <a href="{{ route('customer-groups.export', request()->query()) }}" class="inline-flex items-center gap-1.5 px-3 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700 whitespace-nowrap">
+                    <i class="fas fa-file-excel"></i> Ekspor Excel
+                </a>
+                @endunless
+                @if($canManage && \Illuminate\Support\Facades\Route::has('settings.import'))
+                <a href="{{ route('settings.import') }}#form-imp-akun-induk-anggota" title="Impor anggota akun induk (Pengaturan › Import Data)" class="inline-flex items-center gap-1.5 px-3 py-2 bg-white border border-gray-200 text-gray-700 text-sm rounded-lg hover:bg-gray-50 whitespace-nowrap">
+                    <i class="fas fa-file-import"></i> Impor
+                </a>
+                @endif
             </form>
             @if($canManage)
             <form method="POST" action="{{ route('customer-groups.settings') }}" class="flex items-center gap-2 text-sm text-gray-600">

@@ -151,6 +151,12 @@
                     <form method="GET" class="flex items-center gap-2">
                         <input type="text" name="cq" value="{{ request('cq') }}" placeholder="Cari nama / ID…" class="border border-gray-200 rounded-lg px-3 py-1.5 text-sm">
                         <button class="px-3 py-1.5 bg-gray-100 hover:bg-gray-200 text-sm rounded-lg"><i class="fas fa-search"></i></button>
+                        @unless(auth()->user()?->hidesNominal())
+                        <a href="{{ route('incidents.export-terdampak', [$incident] + array_filter(['cq' => request('cq')])) }}" title="Pelanggan terdampak + kompensasi"
+                           class="inline-flex items-center gap-1 px-3 py-1.5 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold rounded-lg">
+                            <i class="fas fa-file-excel"></i> Ekspor Excel
+                        </a>
+                        @endunless
                     </form>
                 </div>
                 <div class="overflow-x-auto">

@@ -23,6 +23,10 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(fu
         Route::post('/',                        'store')->name('store');
         Route::get('pratinjau-area',            'preview')->name('preview');
         Route::get('kompensasi',                'credits')->name('credits');
+        // Ekspor Excel (permission incidents.index via menu.access; diblokir GuardNominalExport untuk user bersensor)
+        Route::get('ekspor',                    'export')->middleware('throttle:20,1')->name('export');
+        Route::get('kompensasi/ekspor',         'exportCredits')->middleware('throttle:20,1')->name('credits.export');
+        Route::get('{incident}/ekspor-terdampak', 'exportAffected')->whereNumber('incident')->middleware('throttle:20,1')->name('export-terdampak');
         Route::delete('kompensasi/{creditNote}', 'cancelCredit')->whereNumber('creditNote')->name('credits.destroy');
         Route::get('{incident}',                'show')->whereNumber('incident')->name('show');
         Route::get('{incident}/edit',           'edit')->whereNumber('incident')->name('edit');

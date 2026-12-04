@@ -2,12 +2,14 @@
 
 namespace App\Http\Controllers\Features;
 
+use App\Exports\Generic\RowsExport;
 use App\Http\Controllers\Controller;
 use App\Models\TerminationCredit as CreditModel;
 use App\Services\DeveloperRoleContextService;
 use App\Support\Features\Churn\TerminationCredit;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
 
 /**
  * Admin: Kredit Berhenti Langganan — kredit sisa masa aktif pelanggan yang berhenti di tengah periode.
@@ -49,6 +51,39 @@ class TerminationCreditController extends Controller
             'summary'  => $summary,
             'status'   => $status,
         ]);
+    }
+
+    /** Ekspor Excel kredit (filter status sama dengan halaman; bawaan "pending"). Maks. 50.000 baris, dibaca per 1.000. */
+    public function export(Request $request)
+    {
+        $conn = DB::getDefaultConnection();
+        if (!TerminationCredit::ready($conn)) return redirect()->route('termination-credits.index');
+        @set_time_limit(300);
+        $status = array_key_exists((string) $request->input('status'), CreditModel::STATUS_LABELS) || $request->input('status') === 'semua'
+            ? $request->input('status') : 'pending';
+
+        $rows = [];
+        $max = 50000;
+        CreditModel::on($conn)
+            ->with(['customer:id,customer_id,name,whatsapp,status', 'invoice:id,invoice_number', 'decider:id,name'])
+            ->when($status !== 'semua', fn ($q) => $q->where('status', $status))
+            ->chunkById(1000, function ($chunk) use (&$rows, $max) {
+                foreach ($chunk as $c) {
+                    $rows[] = [
+                        $c->id, $c->created_at, $c->customer?->customer_id, $c->customer?->name, $c->customer?->whatsapp,
+                        $c->invoice?->invoice_number, $c->period_start, $c->period_end, $c->stop_date,
+                        (int) $c->total_days, (int) $c->days_unused, (float) $c->base_amount, (float) $c->amount,
+                        $c->statusLabel(), $c->decided_at, $c->decider?->name, $c->note,
+                    ];
+                    if (count($rows) >= $max) return false;
+                }
+            });
+
+        $headings = ['ID Kredit', 'Dibuat', 'ID Pelanggan', 'Nama Pelanggan', 'No. WA', 'No. Invoice', 'Periode Mulai',
+                     'Periode Selesai', 'Tanggal Berhenti', 'Total Hari', 'Sisa Hari', 'Nilai Invoice', 'Nilai Kredit',
+                     'Status', 'Diputuskan', 'Diputuskan Oleh', 'Catatan'];
+        return Excel::download(new RowsExport('Kredit Berhenti', $headings, $rows),
+            'kredit-berhenti-' . ($status ?: 'semua') . '-' . now()->format('Ymd-His') . '.xlsx');
     }
 
     public function update(Request $request, int $credit)

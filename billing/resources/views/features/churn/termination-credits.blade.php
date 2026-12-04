@@ -81,6 +81,11 @@
         @foreach(['pending' => 'Menunggu', 'semua' => 'Semua'] as $k => $l)
         <a href="{{ route('termination-credits.index', ['status' => $k]) }}" class="px-3 py-1 rounded-lg {{ $status === $k ? 'bg-blue-600 text-white' : 'bg-white border border-gray-200 text-gray-600' }}">{{ $l }}</a>
         @endforeach
+        @if(\Illuminate\Support\Facades\Route::has('termination-credits.export') && !auth()->user()?->hidesNominal())
+        <a href="{{ route('termination-credits.export', ['status' => $status]) }}" class="ml-auto inline-flex items-center gap-1.5 px-3 py-1 rounded-lg bg-green-600 text-white hover:bg-green-700">
+            <i class="fas fa-file-excel"></i> Ekspor Excel
+        </a>
+        @endif
     </div>
 
     <div class="bg-white rounded-xl shadow-sm border border-gray-100 overflow-hidden">

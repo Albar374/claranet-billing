@@ -103,6 +103,7 @@
                class="px-4 py-2 rounded-xl {{ $tab === $k ? 'bg-gray-800 text-white' : 'bg-white border border-gray-200 text-gray-600 hover:bg-gray-50' }}">{{ $l }}</a>
             @endforeach
         </div>
+        <div class="flex flex-wrap items-center gap-2">
         @if(in_array($tab, ['odp', 'odc'], true))
         <form method="GET" action="{{ route('capacity.index') }}" class="flex flex-wrap items-center gap-2">
             <input type="hidden" name="tab" value="{{ $tab }}">
@@ -114,6 +115,19 @@
             <button class="px-4 py-2 bg-gray-800 text-white text-sm rounded-lg">Terapkan</button>
         </form>
         @endif
+        @unless(auth()->user()?->hidesNominal())
+        <a href="{{ route('capacity.export', array_filter(['tab' => $tab, 'q' => $tab !== 'demand' ? $q : null, 'level' => $tab !== 'demand' ? $level : null], fn ($v) => $v !== null && $v !== '')) }}"
+           class="inline-flex items-center gap-2 px-4 py-2 bg-green-600 hover:bg-green-700 text-white text-sm font-semibold rounded-lg">
+            <i class="fas fa-file-excel"></i> Ekspor Excel
+        </a>
+        @endunless
+        @if($canEdit && $tab !== 'demand' && \Illuminate\Support\Facades\Route::has('settings.import'))
+        <a href="{{ route('settings.import') }}#form-imp-{{ $tab === 'odc' ? 'kapasitas-odc' : 'kapasitas-odp' }}" title="Ubah kapasitas port {{ strtoupper($tab) }} massal lewat Pengaturan › Import Data"
+           class="inline-flex items-center gap-2 px-4 py-2 bg-white border border-gray-200 hover:bg-gray-50 text-gray-700 text-sm font-semibold rounded-lg">
+            <i class="fas fa-file-import"></i> Impor
+        </a>
+        @endif
+        </div>
     </div>
 
     @if($tab === 'odp')

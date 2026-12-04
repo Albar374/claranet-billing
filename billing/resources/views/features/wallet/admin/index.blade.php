@@ -50,7 +50,12 @@
     <div class="bg-white rounded-xl border border-gray-100 shadow-sm">
         <div class="px-5 py-3 border-b border-gray-100 flex items-center justify-between flex-wrap gap-2">
             <h3 class="text-sm font-semibold text-gray-700"><i class="fas fa-rotate text-purple-500 mr-1"></i> Bayar Otomatis</h3>
-            <a href="{{ route('saldo.laporan') }}#pengaturan" class="text-xs text-blue-600 hover:underline"><i class="fas fa-gear mr-1"></i>Pengaturan pengingat</a>
+            <div class="flex items-center gap-3">
+                @unless(auth()->user()?->hidesNominal())
+                <a href="{{ route('saldo.export-autopay') }}" class="text-xs text-green-700 hover:underline" title="Semua pelanggan auto-bayar: saldo vs tagihan belum lunas"><i class="fas fa-file-excel mr-1"></i>Ekspor Excel</a>
+                @endunless
+                <a href="{{ route('saldo.laporan') }}#pengaturan" class="text-xs text-blue-600 hover:underline"><i class="fas fa-gear mr-1"></i>Pengaturan pengingat</a>
+            </div>
         </div>
         <div class="grid grid-cols-2 lg:grid-cols-4 gap-3 p-5">
             <div class="rounded-xl bg-purple-50 px-4 py-3">
@@ -127,6 +132,18 @@
             <button type="submit" class="inline-flex items-center gap-2 px-4 py-2.5 bg-gray-800 text-white text-sm font-medium rounded-xl hover:bg-gray-700">
                 <i class="fas fa-search"></i> Filter
             </button>
+            @unless(auth()->user()?->hidesNominal())
+            <a href="{{ route('saldo.export', array_filter(['search' => request('search'), 'filter' => request('filter')], fn ($v) => $v !== null && $v !== '')) }}"
+               class="inline-flex items-center gap-2 px-4 py-2.5 bg-green-600 text-white text-sm font-medium rounded-xl hover:bg-green-700" title="Ekspor daftar dompet sesuai filter">
+                <i class="fas fa-file-excel"></i> Ekspor Excel
+            </a>
+            @endunless
+            @if(($canManage ?? false) && \Illuminate\Support\Facades\Route::has('settings.import'))
+            <a href="{{ route('settings.import') }}#form-imp-saldo-pelanggan"
+               class="inline-flex items-center gap-2 px-4 py-2.5 bg-white border border-gray-300 text-gray-700 text-sm font-medium rounded-xl hover:bg-gray-50" title="Saldo awal / penyesuaian massal dari Excel (Pengaturan › Import Data)">
+                <i class="fas fa-file-import"></i> Impor
+            </a>
+            @endif
         </form>
     </div>
 

@@ -180,6 +180,11 @@
                 <a href="{{ route('customer-groups.print', [$group, 'period' => $period]) }}" target="_blank" class="inline-flex items-center gap-1 px-3 py-2 bg-gray-100 text-gray-700 text-sm rounded-lg hover:bg-gray-200">
                     <i class="fas fa-print"></i> Cetak tagihan gabungan
                 </a>
+                @unless(auth()->user()?->hidesNominal())
+                <a href="{{ route('customer-groups.export-statement', [$group, 'period' => $period]) }}" class="inline-flex items-center gap-1 px-3 py-2 bg-green-600 text-white text-sm rounded-lg hover:bg-green-700">
+                    <i class="fas fa-file-excel"></i> Ekspor Excel
+                </a>
+                @endunless
                 @if($canManage)
                 <form method="POST" action="{{ route('customer-groups.send', $group) }}" onsubmit="return confirm('Kirim tagihan gabungan {{ $statement['period_label'] }} ke WA PIC?')">
                     @csrf

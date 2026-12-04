@@ -84,7 +84,13 @@
                 async find() { if (this.q.length < 2) { this.items = []; return; }
                     const r = await fetch('{{ route('loyalty.search') }}?q=' + encodeURIComponent(this.q), { headers: { 'Accept': 'application/json' } });
                     this.items = await r.json(); this.open = true; } }">
-            <h2 class="font-semibold text-gray-800"><i class="fas fa-pen-to-square text-blue-500 mr-1"></i> Koreksi Poin Manual</h2>
+            <div class="flex items-center justify-between gap-2">
+                <h2 class="font-semibold text-gray-800"><i class="fas fa-pen-to-square text-blue-500 mr-1"></i> Koreksi Poin Manual</h2>
+                @if($canManage && \Illuminate\Support\Facades\Route::has('settings.import'))
+                <a href="{{ route('settings.import') }}#form-imp-loyalty-koreksi" title="Impor / ekspor massal lewat Pengaturan › Import Data"
+                   class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg"><i class="fas fa-file-import"></i> Impor</a>
+                @endif
+            </div>
             <div class="relative">
                 <label class="block text-sm font-medium text-gray-700 mb-1">Pelanggan</label>
                 <input type="text" x-model="q" @input.debounce.300ms="picked = ''; find()" @focus="open = true" @click.outside="open = false"
@@ -122,7 +128,13 @@
     <div class="bg-white rounded-xl shadow-sm border border-gray-100" x-data="{ type: 'saldo' }">
         <div class="px-5 py-3 border-b border-gray-100 flex items-center justify-between gap-3">
             <h2 class="font-semibold text-gray-800"><i class="fas fa-gift text-blue-500 mr-1"></i> Katalog Hadiah</h2>
-            <span class="text-sm text-gray-500">{{ $rewards->count() }} hadiah</span>
+            <span class="flex items-center gap-2">
+                @if($canManage && \Illuminate\Support\Facades\Route::has('settings.import'))
+                <a href="{{ route('settings.import') }}#form-imp-loyalty-hadiah" title="Impor / ekspor massal lewat Pengaturan › Import Data"
+                   class="inline-flex items-center gap-1 px-2.5 py-1 text-xs font-medium text-emerald-700 bg-emerald-50 hover:bg-emerald-100 rounded-lg"><i class="fas fa-file-import"></i> Impor</a>
+                @endif
+                <span class="text-sm text-gray-500">{{ $rewards->count() }} hadiah</span>
+            </span>
         </div>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
@@ -218,7 +230,16 @@
 
     {{-- Penukaran terbaru --}}
     <div class="bg-white rounded-xl shadow-sm border border-gray-100">
-        <div class="px-5 py-3 border-b border-gray-100"><h2 class="font-semibold text-gray-800"><i class="fas fa-right-left text-blue-500 mr-1"></i> Penukaran Terbaru</h2></div>
+        <div class="px-5 py-3 border-b border-gray-100 flex flex-wrap items-center justify-between gap-3">
+            <h2 class="font-semibold text-gray-800"><i class="fas fa-right-left text-blue-500 mr-1"></i> Penukaran Terbaru</h2>
+            @unless(auth()->user()?->hidesNominal())
+            <form method="GET" action="{{ route('loyalty.export-penukaran') }}" class="flex flex-wrap gap-2 items-center text-sm">
+                <input type="date" name="from" title="Dari tanggal" class="px-2 py-1.5 border border-gray-300 rounded-lg text-sm">
+                <input type="date" name="to" title="Sampai tanggal" class="px-2 py-1.5 border border-gray-300 rounded-lg text-sm">
+                <button type="submit" class="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 text-white text-sm rounded-lg hover:bg-emerald-700"><i class="fas fa-file-excel"></i> Ekspor Excel</button>
+            </form>
+            @endunless
+        </div>
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
                 <thead class="bg-gray-50 text-xs uppercase text-gray-500">
@@ -265,6 +286,14 @@
             </select>
             <button type="submit" class="px-3 py-2 bg-gray-800 text-white text-sm rounded-lg hover:bg-gray-700"><i class="fas fa-search"></i></button>
         </form>
+        @unless(auth()->user()?->hidesNominal())
+        <div class="px-5 py-2 border-b border-gray-100 flex flex-wrap gap-2 justify-end">
+            <a href="{{ route('loyalty.export', request()->only('search', 'source')) }}"
+               class="inline-flex items-center gap-1 px-3 py-1.5 bg-emerald-600 text-white text-sm rounded-lg hover:bg-emerald-700"><i class="fas fa-file-excel"></i> Ekspor Ledger</a>
+            <a href="{{ route('loyalty.export-saldo', request()->only('search')) }}" title="Saldo poin per pelanggan (saldo ≠ 0) + poin yang akan hangus"
+               class="inline-flex items-center gap-1 px-3 py-1.5 bg-white border border-emerald-300 text-emerald-700 text-sm rounded-lg hover:bg-emerald-50"><i class="fas fa-file-excel"></i> Ekspor Saldo Poin</a>
+        </div>
+        @endunless
         <div class="overflow-x-auto">
             <table class="w-full text-sm">
                 <thead class="bg-gray-50 text-xs uppercase text-gray-500">

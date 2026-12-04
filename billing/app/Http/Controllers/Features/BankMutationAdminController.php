@@ -2,8 +2,10 @@
 
 namespace App\Http\Controllers\Features;
 
+use App\Exports\Generic\RowsExport;
 use App\Http\Controllers\Controller;
 use App\Models\Setting;
+use App\Services\CompanyContext;
 use App\Services\DeveloperRoleContextService;
 use App\Support\Features\BankMutation\BankMutation;
 use App\Support\Features\BankMutation\BankMutationException;
@@ -14,6 +16,7 @@ use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
+use Maatwebsite\Excel\Facades\Excel;
 
 /**
  * Admin: Mutasi Bank — antrian tinjau (kandidat ganda / tak ada kandidat), cocokkan manual, abaikan,
@@ -24,6 +27,8 @@ use Illuminate\Support\Str;
  */
 class BankMutationAdminController extends Controller
 {
+    private const EXPORT_MAX = 50000;
+
     private function canManage(): bool
     {
         $u = auth()->user();
@@ -53,22 +58,7 @@ class BankMutationAdminController extends Controller
         if (!$this->ready()) return $this->notReady();
 
         $tab = (string) $request->input('tab', 'review');
-        $q = Mutation::query();
-        match ($tab) {
-            'matched' => $q->where('status', 'matched'),
-            'ignored' => $q->where('status', 'ignored'),
-            'all'     => null,
-            default   => $q->whereIn('status', ['review', 'unmatched']),
-        };
-        if ($s = trim((string) $request->input('search'))) {
-            $num = MutationParser::parseAmount($s);
-            $q->where(function ($w) use ($s, $num) {
-                $w->where('description', 'like', "%{$s}%")
-                    ->orWhere('invoice_number', 'like', "%{$s}%")
-                    ->orWhere('customer_name', 'like', "%{$s}%");
-                if ($num !== null && $num > 0) $w->orWhere('amount', abs($num));
-            });
-        }
+        $q = $this->filteredQuery($request);
         $mutations = $q->orderByDesc('mutation_date')->orderByDesc('id')->paginate(25)->withQueryString();
 
         $monthStart = now()->startOfMonth();
@@ -98,6 +88,106 @@ class BankMutationAdminController extends Controller
         return view('features.bank-mutation.admin.index', compact(
             'mutations', 'summary', 'logs', 'settings', 'accounts', 'canManage', 'tab', 'webhookUrl', 'codesReady'
         ));
+    }
+
+    /** Query daftar mutasi sesuai filter halaman (tab + pencarian) — dipakai index & ekspor. */
+    private function filteredQuery(Request $request): \Illuminate\Database\Eloquent\Builder
+    {
+        $q = Mutation::query();
+        match ((string) $request->input('tab', 'review')) {
+            'matched' => $q->where('status', 'matched'),
+            'ignored' => $q->where('status', 'ignored'),
+            'all'     => null,
+            default   => $q->whereIn('status', ['review', 'unmatched']),
+        };
+        if ($s = trim((string) $request->input('search'))) {
+            $num = MutationParser::parseAmount($s);
+            $q->where(function ($w) use ($s, $num) {
+                $w->where('description', 'like', "%{$s}%")
+                    ->orWhere('invoice_number', 'like', "%{$s}%")
+                    ->orWhere('customer_name', 'like', "%{$s}%");
+                if ($num !== null && $num > 0) $w->orWhere('amount', abs($num));
+            });
+        }
+        return $q;
+    }
+
+    private static function companyLabel(?string $conn): string
+    {
+        if ($conn === null || $conn === '') return '';
+        try {
+            $id = $conn === CompanyContext::CONNECTION_B ? CompanyContext::COMPANY_B : CompanyContext::COMPANY_A;
+            return (string) (CompanyContext::nameFor($id) ?? $conn);
+        } catch (\Throwable) {
+            return $conn;
+        }
+    }
+
+    /** Ekspor Excel daftar mutasi + status cocok (filter sama dengan halaman: tab & pencarian). */
+    public function export(Request $request)
+    {
+        if (!$this->ready()) return $this->notReady();
+        @set_time_limit(300);
+
+        $headings = ['ID', 'Tanggal Mutasi', 'Sumber', 'Bank', 'Rekening', 'Nominal', 'Keterangan', 'Status', 'Jenis Cocok',
+            'Perusahaan Invoice', 'No. Invoice', 'Pelanggan', 'Masuk ke Invoice', 'Selisih', 'Penanganan Selisih',
+            'Jumlah Kandidat', 'Catatan', 'Dicocokkan Pada', 'Dicatat Pada'];
+        $rows = [];
+        foreach ($this->filteredQuery($request)->orderByDesc('mutation_date')->orderByDesc('id')->limit(self::EXPORT_MAX)->cursor() as $m) {
+            $rows[] = [
+                $m->id, $m->mutation_date, $m->source, $m->bank, $m->account, (float) $m->amount, $m->description,
+                Mutation::STATUS_LABELS[$m->status] ?? $m->status,
+                $m->match_type === 'auto' ? 'Otomatis' : ($m->match_type === 'manual' ? 'Manual' : ''),
+                self::companyLabel($m->invoice_connection), $m->invoice_number, $m->customer_name,
+                $m->paid_amount !== null ? (float) $m->paid_amount : null,
+                $m->extra_amount !== null ? (float) $m->extra_amount : null,
+                match ($m->extra_handling) { 'saldo' => 'Masuk saldo', 'ignore' => 'Diabaikan', default => (string) $m->extra_handling },
+                is_array($m->candidates) ? count($m->candidates) : 0,
+                $m->note, $m->matched_at, $m->created_at,
+            ];
+        }
+
+        return Excel::download(new RowsExport('Mutasi Bank', $headings, $rows), 'mutasi-bank-' . now()->format('Ymd-His') . '.xlsx');
+    }
+
+    /** Ekspor Excel log audit Mutasi Bank (opsional ?from=&to= tanggal). */
+    public function exportLog(Request $request)
+    {
+        if (!$this->ready()) return $this->notReady();
+        @set_time_limit(300);
+
+        $q = MutationLog::query();
+        foreach (['from' => '>=', 'to' => '<='] as $k => $op) {
+            if (!$request->filled($k)) continue;
+            try {
+                $d = \Carbon\Carbon::parse((string) $request->input($k));
+                $q->where('created_at', $op, $k === 'from' ? $d->startOfDay() : $d->endOfDay());
+            } catch (\Throwable) {
+            }
+        }
+        $rows = [];
+        foreach ($q->orderByDesc('id')->limit(self::EXPORT_MAX)->cursor() as $log) {
+            $rows[] = [
+                $log->created_at, $log->action, $log->bank_mutation_id, $log->user_name ?? 'sistem', $log->message,
+                is_array($log->data) && $log->data ? json_encode($log->data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) : '',
+            ];
+        }
+
+        return Excel::download(new RowsExport('Log Mutasi Bank', ['Waktu', 'Aksi', 'Mutasi #', 'Pengguna', 'Pesan', 'Data'], $rows),
+            'log-mutasi-bank-' . now()->format('Ymd-His') . '.xlsx');
+    }
+
+    /** Template CSV impor mutasi (format yang dibaca MutationParser::parseText). */
+    public function template()
+    {
+        $csv = "tanggal;keterangan;nominal;tipe;rekening\n"
+            . "28/11/2026 09:15;TRSF E-BANKING CR BUDI SANTOSO;150.123;CR;1234567890\n"
+            . "28/11/2026 10:02;SETORAN TUNAI SITI;200.456;CR;1234567890\n"
+            . "28/11/2026 11:30;BIAYA ADM;15.000;DB;1234567890\n";
+        return response("\xEF\xBB\xBF" . $csv, 200, [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => 'attachment; filename="template-mutasi-bank.csv"',
+        ]);
     }
 
     public function show(int $mutation)

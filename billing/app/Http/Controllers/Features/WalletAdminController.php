@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers\Features;
 
+use App\Exports\Generic\RowsExport;
 use App\Http\Controllers\Controller;
 use App\Models\Customer;
 use App\Models\CustomerWallet;
@@ -13,6 +14,7 @@ use App\Support\Features\Autopay;
 use App\Support\Features\Wallet;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
+use Maatwebsite\Excel\Facades\Excel;
 
 /**
  * Admin: Saldo / Deposit Pelanggan.
@@ -20,7 +22,10 @@ use Illuminate\Support\Facades\DB;
  */
 class WalletAdminController extends Controller
 {
-    public function index(Request $request)
+    private const EXPORT_MAX = 50000;
+
+    /** Dompet + data pelanggan sesuai filter halaman (search, filter) — dipakai index & ekspor. */
+    private function walletsQuery(Request $request)
     {
         $q = CustomerWallet::query()
             ->join('customers', 'customers.id', '=', 'customer_wallets.customer_id')
@@ -33,6 +38,66 @@ class WalletAdminController extends Controller
         }
         if ($request->input('filter') === 'positive') $q->where('customer_wallets.balance', '>', 0);
         if ($request->input('filter') === 'autopay')  $q->where('customer_wallets.auto_pay', true);
+        return $q;
+    }
+
+    private function canManage(): bool
+    {
+        $u = auth()->user();
+        if (!$u) return false;
+        $ctx = app(\App\Services\DeveloperRoleContextService::class);
+        if ($ctx->canUseDeveloperBypass($u) || $u->hasRole('Administrator')) return true;
+        return $ctx->canAccessPermission($u, 'saldo.index.edit');
+    }
+
+    /** Ekspor Excel daftar dompet (saldo + status auto-bayar) sesuai filter halaman. */
+    public function export(Request $request)
+    {
+        @set_time_limit(300);
+        $rows = $this->walletsQuery($request)->orderByDesc('customer_wallets.balance')->limit(self::EXPORT_MAX)->get()
+            ->map(fn ($w) => [
+                (string) $w->customer_code, $w->customer_name, $w->customer_wa, (float) $w->balance, (bool) $w->auto_pay, $w->updated_at,
+            ])->all();
+
+        return Excel::download(new RowsExport('Saldo Pelanggan', ['ID Pelanggan', 'Nama', 'WhatsApp', 'Saldo', 'Bayar Otomatis', 'Terakhir Berubah'], $rows),
+            'saldo-pelanggan-' . now()->format('Ymd-His') . '.xlsx');
+    }
+
+    /** Ekspor Excel pelanggan Bayar Otomatis: saldo vs tagihan belum lunas (kekurangan, jatuh tempo terdekat). */
+    public function exportAutopay(Request $request)
+    {
+        @set_time_limit(300);
+        $today = today()->toDateString();
+        $unpaid = DB::table('invoices')->whereIn('status', Autopay::UNPAID)->groupBy('customer_id')
+            ->selectRaw('customer_id, COUNT(*) as n, COALESCE(SUM(total_amount - paid_amount), 0) as due_total, MIN(due_date) as next_due,
+                SUM(CASE WHEN due_date < ? THEN 1 ELSE 0 END) as overdue_n', [$today]);
+
+        $rows = CustomerWallet::query()
+            ->join('customers', 'customers.id', '=', 'customer_wallets.customer_id')
+            ->leftJoinSub($unpaid, 'u', 'u.customer_id', '=', 'customer_wallets.customer_id')
+            ->where('customer_wallets.auto_pay', true)
+            ->orderByRaw('u.next_due IS NULL')->orderBy('u.next_due')->orderBy('customers.name')
+            ->limit(self::EXPORT_MAX)
+            ->get(['customers.customer_id as code', 'customers.name as cname', 'customers.whatsapp as wa', 'customer_wallets.balance',
+                'u.n', 'u.due_total', 'u.next_due', 'u.overdue_n'])
+            ->map(function ($r) {
+                $due = (float) ($r->due_total ?? 0);
+                $short = max(0, round($due - (float) $r->balance, 2));
+                return [
+                    (string) $r->code, $r->cname, $r->wa, (float) $r->balance, (int) ($r->n ?? 0), $due, $short,
+                    $r->next_due ? substr((string) $r->next_due, 0, 10) : null, (int) ($r->overdue_n ?? 0),
+                    $due <= 0 ? 'Tidak ada tagihan' : ($short > 0 ? 'Saldo kurang' : 'Saldo cukup'),
+                ];
+            })->all();
+        $headings = ['ID Pelanggan', 'Nama', 'WhatsApp', 'Saldo', 'Tagihan Belum Lunas', 'Total Tagihan', 'Kekurangan',
+            'Jatuh Tempo Terdekat', 'Lewat Jatuh Tempo (gagal)', 'Status'];
+
+        return Excel::download(new RowsExport('Bayar Otomatis', $headings, $rows), 'bayar-otomatis-' . now()->format('Ymd-His') . '.xlsx');
+    }
+
+    public function index(Request $request)
+    {
+        $q = $this->walletsQuery($request);
 
         $wallets = $q->orderByDesc('customer_wallets.balance')->paginate((int) $request->input('per_page', 25))->withQueryString();
 
@@ -53,7 +118,9 @@ class WalletAdminController extends Controller
             $autopay = null;
         }
 
-        return view('features.wallet.admin.index', compact('wallets', 'summary', 'autopay'));
+        $canManage = $this->canManage();
+
+        return view('features.wallet.admin.index', compact('wallets', 'summary', 'autopay', 'canManage'));
     }
 
     /** Cari pelanggan (AJAX) untuk top up pelanggan yang belum punya dompet. */

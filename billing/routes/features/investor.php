@@ -27,6 +27,7 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(fu
     Route::prefix('bagi-hasil-investor')->name('investor.')->controller(InvestorAdminController::class)->group(function () {
         Route::get('/',                                 'index')->name('index');
         Route::post('/pengaturan',                      'updateSettings')->name('settings.update');
+        Route::get('/laporan/ekspor',                   'statementsExport')->name('statements.export')->middleware('throttle:20,1');
 
         // Investor
         Route::get('/investor/buat',                    'investorCreate')->name('investors.create');
@@ -49,6 +50,7 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(fu
         Route::get('/laporan/{statement}',              'statementShow')->name('statements.show')->whereNumber('statement');
         Route::put('/laporan/{statement}/hitung-ulang', 'regenerate')->name('statements.regenerate.update')->whereNumber('statement');
         Route::get('/laporan/{statement}/pdf',          'statementPdf')->name('statements.pdf')->whereNumber('statement');
+        Route::get('/laporan/{statement}/ekspor',       'statementLinesExport')->name('statements.lines.export')->whereNumber('statement')->middleware('throttle:20,1');
         Route::get('/laporan/{statement}/bukti',        'statementProof')->name('statements.proof')->whereNumber('statement');
         Route::post('/laporan/{statement}/kirim-wa',    'sendWa')->name('statements.wa.store')->whereNumber('statement')->middleware('throttle:20,1');
 

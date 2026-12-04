@@ -18,6 +18,7 @@ class GuardNominalExport
     /** Prefix route yang dikecualikan (tanpa nominal / bukan dokumen). */
     private const ALLOW_PREFIX = ['onu.', 'monitoring.pppoe.', 'teknisi.', 'reseller.installation.'];
 
+    /* Juga menolak export lewat query (?export=csv), mis. saldo.mutasi. */
     public function handle(Request $request, Closure $next)
     {
         $user = $request->user();
@@ -25,7 +26,7 @@ class GuardNominalExport
 
         if ($user && $name && method_exists($user, 'hidesNominal')
             && !str_ends_with($name, '.upload')
-            && preg_match(self::BLOCK, $name)
+            && (preg_match(self::BLOCK, $name) || ($request->query->has('export') && !str_starts_with($name, 'absensi.')))
             && !collect(self::ALLOW_PREFIX)->contains(fn ($p) => str_starts_with($name, $p))
             && $user->hidesNominal()) {
             $msg = 'Akses dokumen berisi nominal (export/cetak/PDF) dinonaktifkan untuk akun Anda.';

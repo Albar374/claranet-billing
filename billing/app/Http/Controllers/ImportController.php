@@ -48,6 +48,14 @@ class ImportController extends Controller
         $t = Registry::get($type);
         abort_unless($t && !empty($t['import']) && class_exists($t['import']), 404);
 
+        // Jenis data milik modul tertentu: wajib punya hak Edit modul itu (bukan hanya akses Import Data).
+        if (!empty($t['permission'])) {
+            $user = $request->user();
+            if (!$user || !method_exists($user, 'canEditMenu') || !$user->canEditMenu($t['permission'])) {
+                return back()->with('import_error', "{$t['label']}: Anda tidak punya hak Edit untuk modul ini.");
+            }
+        }
+
         $request->validate([
             'file' => 'required|file|mimes:xlsx,xls,csv|max:10240',
         ], ['file.required' => 'Pilih file terlebih dahulu.']);

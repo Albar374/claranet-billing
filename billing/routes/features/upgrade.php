@@ -3,6 +3,7 @@
 use App\Http\Controllers\Features\PackageChangeAdminController;
 use App\Http\Controllers\Features\PackageChangePortalController;
 use App\Http\Controllers\Features\PackageChangeResellerController;
+use App\Http\Controllers\Features\LayananExportController;
 use Illuminate\Support\Facades\Route;
 
 // ── UPGRADE: Ubah Paket Mandiri (upgrade/downgrade) + Cuti Berlangganan ──────────
@@ -38,3 +39,9 @@ Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(fu
     Route::post('cuti-berlangganan/{hold}/tolak',           [PackageChangeAdminController::class, 'holdReject'])->whereNumber('hold')->name('package-changes.holds.reject');
     Route::post('cuti-berlangganan/{hold}/batal',           [PackageChangeAdminController::class, 'holdCancel'])->whereNumber('hold')->name('package-changes.holds.cancel');
 });
+
+// Ekspor Excel pengajuan ubah paket / cuti (permission lihat package-changes.index via menu.access).
+Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache', 'throttle:20,1'])
+    ->controller(LayananExportController::class)->group(function () {
+        Route::get('ubah-paket/ekspor', 'packageChanges')->name('package-changes.export');
+    });

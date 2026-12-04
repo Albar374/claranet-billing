@@ -20,4 +20,8 @@ Route::prefix('daftar')->name('signup.')->group(function () {
 Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(function () {
     Route::post('installation-requests/signup-settings', [OnlineSignupController::class, 'updateSettings'])
         ->name('installation-requests.signup.update');
+    // Ekspor Excel daftar request. URI 2 segmen: file ini di-require SETELAH GET installation-requests/{installationRequest}
+    // di web.php, jadi 'installation-requests/ekspor' akan tertangkap route detail.
+    Route::get('installation-requests/ekspor/excel', [\App\Http\Controllers\InstallationRequestController::class, 'export'])
+        ->middleware('throttle:20,1')->name('installation-requests.export');
 });
