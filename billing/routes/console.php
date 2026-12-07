@@ -694,6 +694,33 @@ Schedule::command('device-retrieval:remind')->dailyAt('10:00')->timezone('Asia/J
 Schedule::command('branch:notify-overdue')->hourlyAt(20)->name('branch-notify-overdue')
     ->when(fn () => (string) setting('branch_enabled', '0') === '1' && (string) setting('branch_notify_enabled', '0') === '1')
     ->withoutOverlapping(30);
+/* MODUL PERANGKAT IoT (core): iot:poll tiap menit (akun ber-driver polling, ±20 dtk per akun, backoff akun error, di latar
+   belakang), iot:offline-check tiap menit (tak terlihat > iot_offline_minutes → offline), iot:rollup tiap jam menit 7
+   (rollup per jam + retensi). Semua perusahaan. Master iot_enabled (default 0). */
+Schedule::command('iot:poll')->everyMinute()->name('iot-poll')
+    ->when(fn () => (string) setting('iot_enabled', '0') === '1')
+    ->withoutOverlapping(5)->runInBackground();
+Schedule::command('iot:offline-check')->everyMinute()->name('iot-offline-check')
+    ->when(fn () => (string) setting('iot_enabled', '0') === '1')
+    ->withoutOverlapping(5);
+Schedule::command('iot:rollup')->hourlyAt(7)->name('iot-rollup')
+    ->when(fn () => (string) setting('iot_enabled', '0') === '1')
+    ->withoutOverlapping(50);
+/* MODUL PERANGKAT IoT — MQTT: dengarkan broker akun MQTT aktif (Tasmota/ESPHome/JSON) ±55 dtk tiap menit, semua
+   perusahaan, di latar belakang (tanpa akun MQTT = langsung selesai). Master iot_enabled (default 0). */
+Schedule::command('iot:mqtt-listen --seconds=55')->everyMinute()->name('iot-mqtt-listen')
+    ->when(fn () => (string) setting('iot_enabled', '0') === '1')
+    ->withoutOverlapping(3)->runInBackground();
+/* MODUL PERANGKAT IoT — ENERGI: kWh & biaya listrik harian per perangkat (kemarin + kemarin lusa, idempoten) lalu posting
+   bulan tersentuh ke Laba per POP bila iot_energy_post_profit = 1 — harian 00:20, semua perusahaan. Master iot_enabled. */
+Schedule::command('iot:energy-daily')->dailyAt('00:20')->timezone('Asia/Jakarta')->name('iot-energy-daily')
+    ->when(fn () => (string) setting('iot_enabled', '0') === '1')
+    ->withoutOverlapping(60);
+/* MODUL PERANGKAT IoT — ATURAN & PERINGATAN: evaluasi aturan berdurasi / offline / jendela jadwal (pelengkap listener
+   ingest) — tiap menit, semua perusahaan. Master iot_enabled + iot_rules_enabled (command juga berhenti sendiri bila mati). */
+Schedule::command('iot:rules-check')->everyMinute()->name('iot-rules-check')
+    ->when(fn () => (string) setting('iot_enabled', '0') === '1' && (string) setting('iot_rules_enabled', '1') === '1')
+    ->withoutOverlapping(5);
 /* MODE AMAN BROADCAST WA: kirim antrian broadcast massal (jeda acak, gate balasan per batch, kuota harian) —
    tiap menit, satu putaran < 50 detik. Didaftarkan PALING AKHIR agar jeda (sleep) di dalamnya tidak
    menunda jadwal lain pada menit yang sama. */

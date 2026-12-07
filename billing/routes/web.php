@@ -2025,6 +2025,9 @@ require __DIR__.'/features/device_retrieval.php'; // PENARIKAN PERANGKAT PELANGG
 require __DIR__.'/features/branch_admin.php';    // MULTI CABANG — ADMIN: /cabang (cabang + profil, pengguna, pemetaan zona/regional, sinkron, pengaturan) + pemilih cabang header
 require __DIR__.'/features/branch_notify.php';   // MULTI CABANG — OPERASIONAL: tujuan notifikasi WA per cabang + pengaturan teknisi cabang (section di /cabang)
 require __DIR__.'/features/branch_report.php';   // LAPORAN PER CABANG: ringkasan per cabang, tren 12 bulan, drill-down per area + ekspor (baca-saja)
+require __DIR__.'/features/iot_rules.php';       // MODUL PERANGKAT IoT — ATURAN & PERINGATAN: /iot/aturan (CRUD) + /iot/peringatan (daftar, tangani, ekspor) — sebelum iot.php (rute /iot/{...})
+require __DIR__.'/features/iot_energy.php';      // MODUL PERANGKAT IoT — ENERGI & BIAYA LISTRIK PER POP: /iot/energi (laporan, tren, tarif, ekspor, posting Laba) — sebelum iot.php
+require __DIR__.'/features/iot.php';          // MODUL PERANGKAT IoT: dasbor, akun integrasi, perangkat, grafik, perintah, pengaturan (/iot)
 Route::prefix('webhook')->group(function () {
     Route::post('midtrans', [\App\Http\Controllers\Webhook\MidtransController::class, 'handle'])->name('webhook.midtrans');
     Route::post('xendit', [\App\Http\Controllers\Webhook\XenditController::class, 'handle'])->name('webhook.xendit');

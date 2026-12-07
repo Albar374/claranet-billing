@@ -239,3 +239,4 @@ require __DIR__.'/features/bank_mutation_api.php'; // MUTASI BANK: GET /api/pela
 require __DIR__.'/features/loyalty_api.php'; // POIN LOYALITAS: GET poin, POST poin/tukar (C2)
 require __DIR__.'/features/fup_api.php'; // FUP & NIGHT BOOST: GET fup, POST fup/topup (C1)
 require __DIR__.'/features/partner_api.php'; // WEBHOOK & API KEY MITRA: REST /api/partner/v1/* (Bearer kunci mitra)
+require __DIR__.'/features/iot_api.php'; // PERANGKAT IoT: webhook publik /api/iot/hook/{token}

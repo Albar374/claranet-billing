@@ -26,6 +26,7 @@ class WebMenu
         'RADIUS'        => 'RADIUS',
         'INFRASTRUKTUR' => 'Infrastruktur',
         'MONITORING'    => 'Monitoring',
+        'IOT'           => 'IoT',
         'OLT'           => 'OLT',
         'CCTV'          => 'CCTV',
         'INTEGRASI'     => 'Integrasi',
@@ -56,6 +57,7 @@ class WebMenu
         'RADIUS'        => 'fa-shield-halved',
         'INFRASTRUKTUR' => 'fa-network-wired',
         'MONITORING'    => 'fa-chart-line',
+        'IOT'           => 'fa-microchip',
         'OLT'           => 'fa-network-wired',
         'CCTV'          => 'fa-video',
         'INTEGRASI'     => 'fa-plug',
@@ -279,6 +281,10 @@ class WebMenu
                 ['route' => 'integration-health.index',   'match' => 'integration-health.*', 'icon' => 'fa-heart-pulse', 'label' => 'Kesehatan Integrasi'], // KESEHATAN INTEGRASI
                 ['route' => 'traffic.index',              'match' => 'traffic.*', 'icon' => 'fa-gauge-high', 'label' => 'Trafik Uplink'], // MONITORING TRAFIK UPLINK (dashboard)
                 ['route' => 'traffic-setup.index',        'match' => 'traffic-setup.*', 'icon' => 'fa-ethernet', 'label' => 'Setup Trafik Uplink'], // MONITORING TRAFIK UPLINK (setup)
+            ]],
+            // MODUL PERANGKAT IoT: halaman lain (perangkat, akun, pengaturan) lewat tab di dalam modul — izin semuanya iot.index.
+            ['section' => 'IOT', 'items' => [
+                ['route' => 'iot.index',                  'match' => 'iot.*', 'icon' => 'fa-microchip', 'label' => 'Perangkat IoT'], // MODUL PERANGKAT IoT
             ]],
             ['section' => 'OLT', 'items' => [
                 ['route' => 'olt.index',                  'icon' => 'fa-network-wired',  'label' => 'Daftar OLT'],

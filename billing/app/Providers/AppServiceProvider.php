@@ -144,6 +144,7 @@ class AppServiceProvider extends ServiceProvider
         \App\Models\Customer::observe(\App\Support\Features\DeviceRetrieval\DeviceRetrievalObserver::class); // PENARIKAN PERANGKAT (no-op bila device_retrieval_enabled = 0)
         \App\Support\Features\Branch\BranchCustomerObserver::register(); // MULTI CABANG: isi branch_id dari zona/regional (no-op bila branch_enabled = 0)
         \App\Support\Features\Branch\BranchNotify::register(); // MULTI CABANG: notifikasi WA per cabang (tiket/pembayaran/pelanggan baru; no-op bila branch_notify_enabled = 0)
+        \App\Support\Features\Iot\Rules\IotRules::register(); // MODUL PERANGKAT IoT — ATURAN & PERINGATAN: listener ingest/status (no-op bila iot_enabled = 0)
 
         \App\Models\Ticket::observe(\App\Support\Features\Sla\SlaTicketObserver::class); // SLA TIKET (no-op bila sla_enabled = 0)
         \App\Support\Features\PartnerApi\PartnerEventObserver::register(); // WEBHOOK MITRA: Customer/Invoice/Ticket → antrian webhook (no-op bila partner_api_enabled = 0)

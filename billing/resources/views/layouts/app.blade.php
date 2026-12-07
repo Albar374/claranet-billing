@@ -559,8 +559,8 @@
                     }
 
                     $groupKey   = strtolower($group['section']);
-                    $groupIcon  = $groupIcons[$group['section']] ?? 'fa-circle';
-                    $groupLabel = $groupLabels[$group['section']] ?? $group['section'];
+                    $groupIcon  = $groupIcons[$group['section']] ?? (\App\Support\WebMenu::SECTION_ICONS[$group['section']] ?? 'fa-circle');
+                    $groupLabel = $groupLabels[$group['section']] ?? (\App\Support\WebMenu::SECTION_LABELS[$group['section']] ?? $group['section']);
                     $isSingle   = in_array($group['section'], ['UTAMA']);
 
                     // Kumpulkan label submenu untuk JS search (termasuk anak subgroup yang boleh diakses)

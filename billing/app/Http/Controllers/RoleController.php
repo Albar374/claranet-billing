@@ -217,6 +217,8 @@ class RoleController extends Controller
                 ['permission' => 'integration-health.index',   'label' => 'Kesehatan Integrasi (Edit = periksa sekarang/pengaturan)', 'icon' => 'fa-heart-pulse'], // KESEHATAN INTEGRASI
                 ['permission' => 'traffic.index',              'label' => 'Trafik Uplink (dashboard, baca-saja)', 'icon' => 'fa-gauge-high'], // MONITORING TRAFIK UPLINK (dashboard)
                 ['permission' => 'traffic-setup.index',        'label' => 'Setup Trafik Uplink (Edit = daftar/ubah interface, uji, pengaturan)', 'icon' => 'fa-ethernet'], // MONITORING TRAFIK UPLINK (setup)
+                ['permission' => 'iot.index',                  'label' => 'Perangkat IoT (Edit = akun, perangkat, aturan, pengaturan)', 'icon' => 'fa-microchip'], // MODUL PERANGKAT IoT
+                ['permission' => 'iot.control',                'label' => 'Perangkat IoT — Kirim Perintah (ON/OFF/Reboot)', 'icon' => 'fa-power-off'], // MODUL PERANGKAT IoT
             ]],
             ['section' => 'CCTV', 'items' => [
                 ['permission' => 'cctv.dashboard',      'label' => 'Dashboard CCTV',   'icon' => 'fa-gauge-high'],
@@ -347,6 +349,7 @@ class RoleController extends Controller
         'investor.payout', // BAGI HASIL INVESTOR: satu izin (setujui & bayar), tanpa Edit
         'backup-auto.download', // BACKUP OTOMATIS: satu izin unduh, tanpa Edit
         'traffic.index', // MONITORING TRAFIK UPLINK: dashboard baca-saja, tanpa Edit
+        'iot.control', // MODUL PERANGKAT IoT: satu izin kirim perintah, tanpa Edit
         'geo-insight.index', // PETA SEBARAN & HEATMAP: baca-saja, tanpa Edit
         'branch-reports.index', // LAPORAN PER CABANG: baca-saja, tanpa Edit
         'security.logins', // KEAMANAN LOGIN: Riwayat Login baca-saja (+ ekspor), tanpa Edit

@@ -32,6 +32,8 @@ class Registry
         Types\FiturSales::class,        // 1.0.64 Target Sales
         Types\FiturAsetTetap::class,    // 1.0.64 Aset Tetap & Penyusutan
         Types\FiturCabang::class,       // 1.0.65 Multi Cabang
+        Types\FiturIotEnergi::class,    // 1.0.66 IoT — tarif listrik per lokasi
+        Types\FiturIotAturan::class,    // 1.0.66 IoT — aturan peringatan
     ];
 
     public const GROUPS = [
