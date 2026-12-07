@@ -19,6 +19,7 @@ class CustomerDismantleController extends Controller
         $q = CustomerDismantle::with(['customer.package', 'tickets.technician'])
             ->join('customers', 'customers.id', '=', 'customer_dismantles.customer_id')
             ->select('customer_dismantles.*', 'customers.name as customer_name');
+        \App\Support\Features\Branch\BranchAccess::applyToCustomers($q); // MULTI CABANG
 
         if ($search = $request->search) {
             $q->where(function ($q2) use ($search) {
@@ -135,6 +136,7 @@ class CustomerDismantleController extends Controller
             ->join('customer_dismantles', 'customer_dismantles.id', '=', 'dismantle_tickets.customer_dismantle_id')
             ->join('customers', 'customers.id', '=', 'customer_dismantles.customer_id')
             ->select('dismantle_tickets.*', 'customers.name as customer_name');
+        \App\Support\Features\Branch\BranchAccess::applyToCustomers($q); // MULTI CABANG
 
         if ($status = $request->status) {
             $q->where('dismantle_tickets.status', $status);

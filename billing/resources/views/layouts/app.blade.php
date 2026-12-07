@@ -909,6 +909,8 @@
                     </div>
                     @endif
 
+                    @include('features.branch._switcher') {{-- MULTI CABANG: pemilih cabang aktif --}}
+
                     {{-- Selector "Mode" (switch role-context Developer) dihilangkan dari navbar atas permintaan. --}}
 
                     <!-- Color mode toggle dipindah ke floating settings panel -->

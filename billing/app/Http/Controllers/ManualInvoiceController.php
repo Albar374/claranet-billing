@@ -26,6 +26,7 @@ class ManualInvoiceController extends Controller
         $year  = $request->has('year')  ? ($request->year  ?: null) : now()->year;
 
         $q = Invoice::with('customer')->where('is_manual', true)->latest();
+        \App\Support\Features\Branch\BranchAccess::applyViaCustomer($q); // MULTI CABANG
 
         if ($search = $request->search) {
             $q->where(function ($q) use ($search) {
@@ -62,6 +63,7 @@ class ManualInvoiceController extends Controller
         $q = Invoice::with(['customer', 'items', 'payments'])
             ->where('is_manual', true)
             ->latest();
+        \App\Support\Features\Branch\BranchAccess::applyViaCustomer($q); // MULTI CABANG
 
         if ($search = $request->search) {
             $q->where(function ($q) use ($search) {
@@ -81,6 +83,7 @@ class ManualInvoiceController extends Controller
 
         // Stats ikut filter bulan/tahun agar cocok dengan daftar yang ditampilkan.
         $base = Invoice::where('is_manual', true);
+        \App\Support\Features\Branch\BranchAccess::applyViaCustomer($base); // MULTI CABANG
         if ($month) $base->whereMonth('invoice_date', $month);
         if ($year)  $base->whereYear('invoice_date', $year);
         $stats = [

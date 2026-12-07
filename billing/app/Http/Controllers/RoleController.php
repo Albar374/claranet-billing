@@ -40,6 +40,7 @@ class RoleController extends Controller
                 ['permission' => 'package-changes.index',     'label' => 'Ubah Paket & Cuti (Edit = setujui/tolak)', 'icon' => 'fa-right-left'],
                 ['permission' => 'packages.index',            'label' => 'Paket Internet',         'icon' => 'fa-box'],
                 ['permission' => 'regionals.index',           'label' => 'Regional Paket',         'icon' => 'fa-map'],
+                ['permission' => 'branches.index',            'label' => 'Cabang (Edit = kelola cabang, pengguna, pemetaan zona/regional, sinkron, pengaturan)', 'icon' => 'fa-code-branch'], // MULTI CABANG
                 ['permission' => 'promo.index',               'label' => 'Kode Promo & Referral (Edit = kupon, terapkan, pengaturan)', 'icon' => 'fa-tags'],
                 ['permission' => 'contracts.index',           'label' => 'Kontrak Digital (Edit = buat/kirim, batalkan, pengaturan)', 'icon' => 'fa-file-signature'], // KONTRAK DIGITAL
                 ['permission' => 'contracts.templates',       'label' => 'Template Kontrak (Edit = buat/ubah/hapus template)', 'icon' => 'fa-file-lines'],      // KONTRAK DIGITAL
@@ -244,6 +245,7 @@ class RoleController extends Controller
                 ['permission' => 'audit-findings.index',    'label' => 'Audit & Anti-Kecurangan (Edit = tinjau temuan, pindai, pengaturan)', 'icon' => 'fa-user-secret'], // AUDIT & ANTI-KECURANGAN
                 ['permission' => 'approvals.index',         'label' => 'Persetujuan Berjenjang (Edit = setujui/tolak permintaan, pengaturan)', 'icon' => 'fa-stamp'], // PERSETUJUAN BERJENJANG
                 ['permission' => 'owner-report.index',      'label' => 'Laporan Owner Otomatis (Edit = pengaturan & buat/kirim)', 'icon' => 'fa-file-pdf'], // LAPORAN OWNER
+                ['permission' => 'branch-reports.index',    'label' => 'Laporan per Cabang (baca-saja; daftar penunggak butuh akses Pelanggan)', 'icon' => 'fa-sitemap'], // LAPORAN PER CABANG
                 ['permission' => 'reports.index',          'label' => 'Laporan Pendapatan',             'icon' => 'fa-coins'],
                 ['permission' => 'reports.invoices',        'label' => 'Laporan Invoice',                'icon' => 'fa-receipt'],
                 ['permission' => 'reports.new-customers',   'label' => 'Laporan Invoice Pelanggan Baru', 'icon' => 'fa-user-plus'],
@@ -346,6 +348,7 @@ class RoleController extends Controller
         'backup-auto.download', // BACKUP OTOMATIS: satu izin unduh, tanpa Edit
         'traffic.index', // MONITORING TRAFIK UPLINK: dashboard baca-saja, tanpa Edit
         'geo-insight.index', // PETA SEBARAN & HEATMAP: baca-saja, tanpa Edit
+        'branch-reports.index', // LAPORAN PER CABANG: baca-saja, tanpa Edit
         'security.logins', // KEAMANAN LOGIN: Riwayat Login baca-saja (+ ekspor), tanpa Edit
         // Akuntansi (laporan read-only)
         'finance.accounting.ledger', 'finance.accounting.trial-balance',

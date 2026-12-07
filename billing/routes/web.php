@@ -738,7 +738,7 @@ Route::middleware(['auth', 'no.cache'])->group(function () {
 });
 
 // Authenticated admin routes
-Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache'])->group(function () {
+Route::middleware(['auth', 'app.licensed', 'menu.access', 'no.cache', 'branch.guard'])->group(function () {
     Route::get('/admin', [DashboardController::class, 'index'])->name('dashboard');
     Route::post('/admin/broadcast-isolir', [DashboardController::class, 'broadcastIsolir'])->name('dashboard.broadcast-isolir');
 
@@ -2022,6 +2022,9 @@ require __DIR__.'/features/fixed_assets.php';    // ASET TETAP & PENYUSUTAN: reg
 require __DIR__.'/features/partner_api_admin.php'; // WEBHOOK & API KEY MITRA: admin /integrasi-mitra (kunci, webhook, log, pengaturan) + dokumentasi publik
 require __DIR__.'/features/sales_target.php';    // TARGET SALES & PAPAN PERINGKAT: target bulanan sales/area, capaian, funnel lead, ekspor (admin) + Target Saya (portal sales)
 require __DIR__.'/features/device_retrieval.php'; // PENARIKAN PERANGKAT PELANGGAN BERHENTI: tugas tarik + hasil per perangkat (admin /penarikan-perangkat + portal teknisi)
+require __DIR__.'/features/branch_admin.php';    // MULTI CABANG — ADMIN: /cabang (cabang + profil, pengguna, pemetaan zona/regional, sinkron, pengaturan) + pemilih cabang header
+require __DIR__.'/features/branch_notify.php';   // MULTI CABANG — OPERASIONAL: tujuan notifikasi WA per cabang + pengaturan teknisi cabang (section di /cabang)
+require __DIR__.'/features/branch_report.php';   // LAPORAN PER CABANG: ringkasan per cabang, tren 12 bulan, drill-down per area + ekspor (baca-saja)
 Route::prefix('webhook')->group(function () {
     Route::post('midtrans', [\App\Http\Controllers\Webhook\MidtransController::class, 'handle'])->name('webhook.midtrans');
     Route::post('xendit', [\App\Http\Controllers\Webhook\XenditController::class, 'handle'])->name('webhook.xendit');

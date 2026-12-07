@@ -601,6 +601,7 @@ class WhatsappService
             'no_hp_reseller'    => $resellerWa,
             'whatsapp_reseller' => $resellerWa,
         ];
+        $vars += \App\Support\Features\Branch\BranchProfile::waVars($c); // MULTI CABANG: {cabang}, {cabang_alamat}, {cabang_wa}, {cabang_rekening}
 
         // Telegram bot reseller (tambahan) — dipanggil lebih dulu supaya tetap terkirim
         // walau WA gagal / gateway ISP belum ada (yang di bawah bisa throw).
@@ -870,6 +871,7 @@ class WhatsappService
             'link_bayar'        => $invoice->payUrl(),
             'nama_isp'          => setting('company_name', config('app.name')),
         ];
+        $vars += \App\Support\Features\Branch\BranchProfile::waVars($c); // MULTI CABANG
         // Telegram bot reseller (tambahan, tidak mempengaruhi hasil WA).
         $this->notifyResellerTelegram($c, 'payment_reminder', $vars);
 
@@ -927,6 +929,7 @@ class WhatsappService
             'link_bayar'        => $invoice->payUrl(),
             'nama_isp'          => setting('company_name', config('app.name')),
         ];
+        $vars += \App\Support\Features\Branch\BranchProfile::waVars($c); // MULTI CABANG
         // Telegram bot reseller (tambahan) — sebelum alur WA yang bisa throw.
         $this->notifyResellerTelegram($c, 'payment_confirm', $vars);
 
@@ -1005,6 +1008,7 @@ class WhatsappService
             'link_invoice'      => $invoice->publicUrl(),
             'nama_isp'          => setting('company_name', config('app.name')),
         ];
+        $vars += \App\Support\Features\Branch\BranchProfile::waVars($customer); // MULTI CABANG
         if ($this->sendViaResellerGateway($customer, (string) ($customer->whatsapp_number ?? ''), 'suspension', $vars)) {
             return true;
         }

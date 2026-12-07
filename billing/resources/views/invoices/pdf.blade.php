@@ -213,6 +213,7 @@ table.items tbody td.r { text-align: right; font-family: monospace; font-weight:
             @if($invoice->notes)
             <div class="notes-box"><strong>Catatan:</strong> {{ $invoice->notes }}</div>
             @endif
+@include('features.branch.profile.invoice-pdf')
             @if(!empty($qrCode))
             <div style="margin-bottom:6px">
                 <img src="{{ $qrCode }}" style="width:72px;height:72px;display:block">

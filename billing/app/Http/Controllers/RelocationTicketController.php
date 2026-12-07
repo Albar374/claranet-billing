@@ -27,6 +27,7 @@ class RelocationTicketController extends Controller
         $q = RelocationTicket::with(['customer', 'technician'])
             ->join('customers', 'customers.id', '=', 'relocation_tickets.customer_id')
             ->select('relocation_tickets.*', 'customers.name as customer_name');
+        \App\Support\Features\Branch\BranchAccess::applyToCustomers($q); // MULTI CABANG
 
         if ($search = $request->search) {
             $q->where(function ($w) use ($search) {
@@ -59,7 +60,7 @@ class RelocationTicketController extends Controller
     {
         $q = $request->input('q', '');
         $sz = safe_zone_ids(); $sr = safe_reseller_ids();
-        $customers = Customer::whereIn('status', ['active','inactive','off_sementara'])
+        $customers = \App\Support\Features\Branch\BranchAccess::applyToCustomers(Customer::whereIn('status', ['active','inactive','off_sementara'])) // MULTI CABANG
             ->when($sz !== null, fn($q) => $q->where(fn($q) =>
                 $q->where(fn($i) => $i->whereNull('reseller_id')->whereIn('zone_id', $sz))
                   ->orWhere(fn($i) => $i->whereNotNull('reseller_id')->whereIn('reseller_id', $sr))

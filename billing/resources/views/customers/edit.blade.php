@@ -295,6 +295,7 @@
                         <p class="text-[11px] text-gray-400 mt-1"><i class="fas fa-info-circle"></i> Daftar paket disesuaikan dengan reseller pelanggan ini.</p>
                         @endif
                     </div>
+                    @include('features.branch._customer_select', ['customer' => $customer, 'wrap' => false]) {{-- MULTI CABANG --}}
                     {{-- Pelanggan reseller: zona biasa (tanpa regional), di bawah Paket. --}}
                     @if($kemitraanMode)
                     <div>

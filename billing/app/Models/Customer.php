@@ -7,7 +7,7 @@ use App\Models\Setting;
 use Laravel\Sanctum\HasApiTokens;
 class Customer extends Model {
     use HasApiTokens;
-    protected $fillable = ['customer_id','name','email','whatsapp','id_card','ktp_photo','photo_house','photo_modem','photo_odp','photo_fo_power','photo_speedtest','address','zone_id','regional_id','reseller_id','vendor_id','sales_id','sales_name','package_id','installation_address','latitude','longitude','maps_url','pppoe_username','pppoe_password','connection_type','mikrotik_device_id','use_radius','ip_address','netmask','gateway','dns','mac_address','olt_device_id','olt_port','olt_ont_id','olt_sn','modem_sn','vlan','genieacs_device_id','odp_id','status','service_status','billing_date','join_date','inactive_scheduled_at','temp_off_scheduled_at','notes','addon_ids','tax_enabled','invoice_due_days','created_by','portal_password','portal_password_plain','discount_type','discount_value','discount_period_from','discount_period_to','discount_note'];
+    protected $fillable = ['customer_id','name','email','whatsapp','id_card','ktp_photo','photo_house','photo_modem','photo_odp','photo_fo_power','photo_speedtest','address','zone_id','regional_id','reseller_id','vendor_id','sales_id','sales_name','package_id','installation_address','latitude','longitude','maps_url','pppoe_username','pppoe_password','connection_type','mikrotik_device_id','use_radius','ip_address','netmask','gateway','dns','mac_address','olt_device_id','olt_port','olt_ont_id','olt_sn','modem_sn','vlan','genieacs_device_id','odp_id','status','service_status','billing_date','join_date','inactive_scheduled_at','temp_off_scheduled_at','notes','addon_ids','tax_enabled','invoice_due_days','created_by','portal_password','portal_password_plain','discount_type','discount_value','discount_period_from','discount_period_to','discount_note','branch_id'];
     protected $casts    = ['join_date' => 'date', 'inactive_scheduled_at' => 'date', 'temp_off_scheduled_at' => 'date', 'addon_ids' => 'array', 'tax_enabled' => 'boolean', 'invoice_due_days' => 'integer', 'portal_password_plain' => 'encrypted', 'discount_value' => 'decimal:2', 'discount_period_from' => 'date', 'discount_period_to' => 'date'];
     // Sengaja TIDAK menyembunyikan portal_password_plain di sini supaya bisa
     // ditampilkan di halaman detail untuk admin/reseller. Akses field ini sudah
@@ -96,6 +96,7 @@ class Customer extends Model {
     }
     public function zone(): BelongsTo { return $this->belongsTo(Zone::class); }
     public function regional(): BelongsTo { return $this->belongsTo(Regional::class); }
+    public function branch(): BelongsTo { return $this->belongsTo(Branch::class); } // MULTI CABANG
     public function mikrotikDevice(): BelongsTo { return $this->belongsTo(MikrotikDevice::class); }
     public function package(): BelongsTo { return $this->belongsTo(Package::class); }
     public function reseller(): BelongsTo { return $this->belongsTo(Reseller::class); }

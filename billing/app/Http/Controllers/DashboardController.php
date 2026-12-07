@@ -56,6 +56,7 @@ class DashboardController extends Controller
             $q->whereNull('reseller_id');
         }
         if ($sz !== null) $q->whereIn('zone_id', $sz);
+        \App\Support\Features\Branch\BranchAccess::applyToCustomers($q); // MULTI CABANG
 
         $wa = app(\App\Services\WhatsappService::class);
         $sent = 0; $failed = 0; $skipped = 0;
@@ -109,7 +110,8 @@ class DashboardController extends Controller
 
         // Factory closures: filter customer sesuai scope.
         $sz  = safe_zone_ids(); // null = no filter, array = safe mode filter
-        $custFilter = function ($q) use ($kemitraanMode, $sz, $sr) {
+        $bids = \App\Support\Features\Branch\BranchAccess::effectiveIds(); // MULTI CABANG: null = semua cabang
+        $custFilter = function ($q) use ($kemitraanMode, $sz, $sr, $bids) {
             if ($kemitraanMode) {
                 $q->whereNotNull('reseller_id');
                 if ($sr !== null) $q->whereIn('reseller_id', $sr);
@@ -117,6 +119,7 @@ class DashboardController extends Controller
                 $q->whereNull('reseller_id');
             }
             if ($sz !== null) $q->whereIn('zone_id', $sz);
+            if ($bids !== null) $q->whereIn('customers.branch_id', $bids); // MULTI CABANG
         };
         // Invoice manual (pemasangan/aktivasi/lainnya) punya halaman sendiri &
         // tak masuk tagihan bulanan → dikeluarkan dari metrik dashboard agar

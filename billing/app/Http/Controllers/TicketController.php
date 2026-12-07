@@ -40,6 +40,7 @@ class TicketController extends Controller
             ->whereNull('closed_at')
             ->whereNull('reseller_id')
             ->latest();
+        \App\Support\Features\Branch\BranchAccess::applyToTickets($q); // MULTI CABANG
 
         if ($isTechnician) {
             $q->whereHas('technicians', fn($t) => $t->where('users.id', $user->id));
@@ -63,14 +64,14 @@ class TicketController extends Controller
         $perPage       = in_array((int)$request->per_page, [10, 25, 50, 100]) ? (int)$request->per_page : 10;
         $tickets       = $q->paginate($perPage)->withQueryString();
         $sz = safe_zone_ids(); $sr = safe_reseller_ids();
-        $customers     = Customer::where('status', 'active')
+        $customers     = \App\Support\Features\Branch\BranchAccess::applyToCustomers(Customer::where('status', 'active')) // MULTI CABANG
             ->when($sz !== null, fn($q) => $q->where(fn($q) =>
                 $q->where(fn($i) => $i->whereNull('reseller_id')->whereIn('zone_id', $sz))
                   ->orWhere(fn($i) => $i->whereNotNull('reseller_id')->whereIn('reseller_id', $sr))
             ))
             ->with('zone:id,name')
             ->orderBy('name')->get(['id', 'name', 'customer_id', 'whatsapp', 'reseller_id', 'zone_id']);
-        $technicians   = User::ispTeknisi(['id', 'name']);
+        $technicians   = \App\Support\Features\Branch\BranchStaff::arrangeForUser(User::ispTeknisi(['id', 'name'])); // MULTI CABANG: teknisi cabang aktif di atas
         $resellers     = \App\Models\Reseller::safeMode()->orderBy('name')->get(['id', 'name']);
         $complaintTypes = ComplaintType::where('is_active', true)->orderBy('name')->get(['id', 'name', 'color']);
 
@@ -105,7 +106,7 @@ class TicketController extends Controller
         // (hanya dari teknisi yang boleh untuk tiket ini — teknisi mitra tidak untuk tiket ISP).
         if ($request->boolean('auto_assign') && empty($techIds)) {
             $tech = User::roleInsensitive(User::TEKNISI_ROLE)
-                ->whereIn('id', User::assignableTeknisi(['id'], !empty($data['reseller_id']) ? (int) $data['reseller_id'] : null)->pluck('id'))
+                ->whereIn('id', \App\Support\Features\Branch\BranchStaff::preferred(User::assignableTeknisi(['id'], !empty($data['reseller_id']) ? (int) $data['reseller_id'] : null), \App\Support\Features\Branch\BranchStaff::branchIdForCustomer($data['customer_id'] ?? null))->pluck('id')) // MULTI CABANG
                 ->where('is_active', true)
                 ->withCount(['tickets as active_tickets_count' => fn($q) => $q->whereIn('status', ['open', 'in_progress'])])
                 ->orderBy('active_tickets_count')
@@ -363,7 +364,7 @@ class TicketController extends Controller
             'progresses',
         ]);
         // Data untuk form edit admin (teknisi & jenis gangguan).
-        $technicians    = User::assignableTeknisi(['id', 'name'], $ticket->reseller_id ? (int) $ticket->reseller_id : null);
+        $technicians    = \App\Support\Features\Branch\BranchStaff::arrange(User::assignableTeknisi(['id', 'name'], $ticket->reseller_id ? (int) $ticket->reseller_id : null), \App\Support\Features\Branch\BranchStaff::branchIdForTicket($ticket)); // MULTI CABANG
         $complaintTypes = ComplaintType::where('is_active', true)->orderBy('name')->get(['id', 'name']);
         return view('tickets.trouble-show', compact('ticket', 'technicians', 'complaintTypes'));
     }
@@ -684,6 +685,7 @@ class TicketController extends Controller
             ->whereNull('closed_at')
             ->whereNull('reseller_id')
             ->latest();
+        \App\Support\Features\Branch\BranchAccess::applyToTickets($q); // MULTI CABANG
 
         if ($isTechnician) {
             $q->whereHas('technicians', fn($t) => $t->where('users.id', auth()->id()));
@@ -713,7 +715,7 @@ class TicketController extends Controller
 
         $perPage         = in_array((int)$request->per_page, [10, 25, 50, 100]) ? (int)$request->per_page : 10;
         $tickets         = $q->paginate($perPage)->withQueryString();
-        $technicians     = User::ispTeknisi(['id', 'name']);
+        $technicians     = \App\Support\Features\Branch\BranchStaff::arrangeForUser(User::ispTeknisi(['id', 'name'])); // MULTI CABANG: teknisi cabang aktif di atas
         $resellers       = \App\Models\Reseller::safeMode()->orderBy('name')->get(['id', 'name']);
         $mikrotikDevices = MikrotikDevice::where('is_active', true)->whereNull('reseller_id')->orderBy('name')->get(['id', 'name']);
         $oltDevices      = OltDevice::where('is_active', true)->orderBy('name')->get(['id', 'name', 'device_type']);
@@ -803,6 +805,7 @@ class TicketController extends Controller
             ->where('type', 'survei')
             ->whereNull('closed_at')
             ->latest();
+        \App\Support\Features\Branch\BranchAccess::applyToTickets($q); // MULTI CABANG
 
         if ($isTechnician) {
             $q->whereHas('technicians', fn($t) => $t->where('users.id', auth()->id()));
@@ -850,7 +853,7 @@ class TicketController extends Controller
                 'capacity' => $o->capacity,
                 'used'     => $o->customers_count,
             ]);
-        $technicians = User::assignableTeknisi(['id', 'name'], $ticket->reseller_id ? (int) $ticket->reseller_id : null);
+        $technicians = \App\Support\Features\Branch\BranchStaff::arrange(User::assignableTeknisi(['id', 'name'], $ticket->reseller_id ? (int) $ticket->reseller_id : null), \App\Support\Features\Branch\BranchStaff::branchIdForTicket($ticket)); // MULTI CABANG
 
         return view('tickets.survey-show', compact('ticket', 'odps', 'technicians', 'isTechnician'));
     }
@@ -1674,6 +1677,7 @@ class TicketController extends Controller
             ->whereNotNull('closed_at')
             ->whereNull('reseller_id')
             ->latest('closed_at');
+        \App\Support\Features\Branch\BranchAccess::applyToTickets($q); // MULTI CABANG
 
         if ($request->filled('search')) {
             $q->where(function ($query) use ($request) {
@@ -1746,6 +1750,8 @@ class TicketController extends Controller
             ->where('type', 'pemasangan')
             ->whereNotNull('closed_at')
             ->latest('closed_at');
+        \App\Support\Features\Branch\BranchAccess::applyToTickets($qComplaint); // MULTI CABANG
+        \App\Support\Features\Branch\BranchAccess::applyToTickets($qInstall); // MULTI CABANG
 
         if ($isTechnician) {
             $qComplaint->whereHas('technicians', fn($t) => $t->where('users.id', $user->id));
@@ -1870,6 +1876,7 @@ class TicketController extends Controller
             ->whereNotNull('closed_at')
             ->whereNull('reseller_id')
             ->latest('closed_at');
+        \App\Support\Features\Branch\BranchAccess::applyToTickets($q); // MULTI CABANG
 
         if ($request->filled('search')) {
             $q->where(function ($query) use ($request) {

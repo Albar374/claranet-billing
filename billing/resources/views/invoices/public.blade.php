@@ -219,6 +219,7 @@
                 <strong>Catatan:</strong> {{ $invoice->notes }}
             </div>
             @endif
+@include('features.branch.profile.invoice-public')
 
             {{-- Pay Section --}}
             @if(in_array($invoice->status, ['unpaid', 'partial', 'overdue']))

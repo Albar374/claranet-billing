@@ -68,6 +68,7 @@ return Application::configure(basePath: dirname(__DIR__))
             'api.company'       => \App\Http\Middleware\ApiCompanyContext::class,
             'service.key'       => \App\Http\Middleware\EnsureServiceKey::class,
             'staff.user'        => \App\Http\Middleware\EnsureStaffUser::class,
+            'branch.guard'      => \App\Http\Middleware\BranchGuard::class, // MULTI CABANG
             'role'              => \Spatie\Permission\Middleware\RoleMiddleware::class,
             'permission'        => \Spatie\Permission\Middleware\PermissionMiddleware::class,
             'role_or_permission'=> \Spatie\Permission\Middleware\RoleOrPermissionMiddleware::class,

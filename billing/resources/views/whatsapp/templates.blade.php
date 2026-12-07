@@ -126,6 +126,7 @@
                 '{link_status}'       => 'Link lacak status pendaftaran online',
             ],
         ];
+        if (\App\Support\Features\Branch\BranchProfile::enabled()) $varGroups['Cabang'] = ['{cabang}' => 'Nama cabang pelanggan', '{cabang_alamat}' => 'Alamat cabang', '{cabang_wa}' => 'Nomor WA cabang (62xxx)', '{cabang_rekening}' => 'Rekening cabang (satu per baris)']; // MULTI CABANG
         @endphp
         <div class="space-y-3">
             @foreach($varGroups as $group => $vars)
@@ -574,6 +575,9 @@ const PREVIEW_VARS = {
     '{link_maps_lama}'   : 'https://maps.google.com/?q=-7.123456,110.654321',
     '{alamat_baru}'      : 'Jl. Kenanga No. 5 RT 03',
     '{perubahan}'        : 'Pindah ODP (ODP-KNG-02)',
+@if(\App\Support\Features\Branch\BranchProfile::enabled())
+    '{cabang}': 'Cabang Sukabumi', '{cabang_alamat}': 'Jl. Raya No. 1, Sukabumi', '{cabang_wa}': '6281234567890', '{cabang_rekening}': 'BCA 1234567890 a.n. PT Contoh',
+@endif
 };
 
 let modalOpen = false;

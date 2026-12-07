@@ -689,6 +689,11 @@ Schedule::command('assets:depreciate')->monthlyOn(1, '05:30')->timezone('Asia/Ja
 Schedule::command('device-retrieval:remind')->dailyAt('10:00')->timezone('Asia/Jakarta')->name('device-retrieval-remind')
     ->when(fn () => (string) setting('device_retrieval_enabled', '0') === '1' && (string) setting('device_retrieval_wa_reminder', '0') === '1')
     ->withoutOverlapping(30);
+/* MULTI CABANG — OPERASIONAL: tiket melewati SLA → grup/nomor WA cabang (branch_notify_targets) — tiap jam menit 20,
+   semua perusahaan, sekali per tiket per tujuan per hari. Master branch_enabled + branch_notify_enabled (default 0). */
+Schedule::command('branch:notify-overdue')->hourlyAt(20)->name('branch-notify-overdue')
+    ->when(fn () => (string) setting('branch_enabled', '0') === '1' && (string) setting('branch_notify_enabled', '0') === '1')
+    ->withoutOverlapping(30);
 /* MODE AMAN BROADCAST WA: kirim antrian broadcast massal (jeda acak, gate balasan per batch, kuota harian) —
    tiap menit, satu putaran < 50 detik. Didaftarkan PALING AKHIR agar jeda (sleep) di dalamnya tidak
    menunda jadwal lain pada menit yang sama. */

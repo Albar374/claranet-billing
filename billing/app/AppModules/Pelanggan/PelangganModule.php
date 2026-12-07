@@ -63,15 +63,15 @@ abstract class PelangganModule extends AppModule
      */
     protected function technicianOptions(): \Closure
     {
-        return fn () => User::withRoleScoped('teknisi', ['id', 'name'])
-            ->whereNotIn('id', User::teknisiMitraUserIds())->pluck('name', 'id')->all();
+        return fn () => \App\Support\Features\Branch\BranchStaff::arrangeOptions(User::withRoleScoped('teknisi', ['id', 'name']) // MULTI CABANG: teknisi cabang user di atas
+            ->whereNotIn('id', User::teknisiMitraUserIds())->pluck('name', 'id')->all(), $this->user);
     }
 
     /** Teknisi aktif versi controller lama: User::roleInsensitive(User::TEKNISI_ROLE)->where('is_active', true). Tanpa teknisi mitra. */
     protected function activeTechnicianOptions(): \Closure
     {
-        return fn () => User::roleInsensitive(User::TEKNISI_ROLE)->where('is_active', true)
-            ->whereNotIn('id', User::teknisiMitraUserIds())->orderBy('name')->pluck('name', 'id')->all();
+        return fn () => \App\Support\Features\Branch\BranchStaff::arrangeOptions(User::roleInsensitive(User::TEKNISI_ROLE)->where('is_active', true) // MULTI CABANG
+            ->whereNotIn('id', User::teknisiMitraUserIds())->orderBy('name')->pluck('name', 'id')->all(), $this->user);
     }
 
     protected function userOptions(): \Closure

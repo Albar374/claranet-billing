@@ -43,6 +43,7 @@ class ProspectCustomerController extends Controller
     {
         $q = ProspectCustomer::with(['zone', 'package', 'createdBy', 'sales', 'reseller'])
             ->where('status', 'pending');
+        \App\Support\Features\Branch\BranchAccess::applyToCustomers($q, 'prospect_customers.branch_id'); // MULTI CABANG
 
         if ($request->search) {
             $q->where(function ($query) use ($request) {
@@ -84,6 +85,7 @@ class ProspectCustomerController extends Controller
     {
         $q = ProspectCustomer::with(['zone', 'package', 'createdBy', 'sales'])
             ->where('status', 'on_hold');
+        \App\Support\Features\Branch\BranchAccess::applyToCustomers($q, 'prospect_customers.branch_id'); // MULTI CABANG
 
         if ($request->search) {
             $q->where(function ($query) use ($request) {
@@ -939,6 +941,7 @@ class ProspectCustomerController extends Controller
     {
         $q = ProspectCustomer::with(['zone', 'package', 'approvedBy', 'sales', 'reseller'])
             ->where('status', 'approved');
+        \App\Support\Features\Branch\BranchAccess::applyToCustomers($q, 'prospect_customers.branch_id'); // MULTI CABANG
 
         if ($request->search) {
             $q->where(function ($query) use ($request) {

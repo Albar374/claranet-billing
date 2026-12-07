@@ -31,6 +31,7 @@ class Registry
         Types\FiturPelanggan::class,
         Types\FiturSales::class,        // 1.0.64 Target Sales
         Types\FiturAsetTetap::class,    // 1.0.64 Aset Tetap & Penyusutan
+        Types\FiturCabang::class,       // 1.0.65 Multi Cabang
     ];
 
     public const GROUPS = [

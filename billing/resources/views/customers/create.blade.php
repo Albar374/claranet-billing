@@ -272,6 +272,7 @@
                         @error('package_id')<p class="text-red-500 text-xs mt-1">{{ $message }}</p>@enderror
                     </div>
                 </div>
+                @include('features.branch._customer_select', ['customer' => null, 'wrap' => true]) {{-- MULTI CABANG --}}
                 <div class="grid grid-cols-1 md:grid-cols-2 gap-5 mt-5">
                     <div>
                         <label class="block text-sm font-semibold text-gray-700 mb-1.5">Status <span class="text-red-500">*</span></label>

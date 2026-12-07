@@ -56,7 +56,7 @@ android {
             resValue("string", "app_name", "PGT Staf")
             buildConfigField("String", "APP_NAME", "\"PGT Staf\"")
             buildConfigField("String", "BRAND", "\"pgt\"")
-            buildConfigField("String", "DEFAULT_SERVER", "\"https://demo-skynet.103-250-14-70.sslip.io\"")
+            buildConfigField("String", "DEFAULT_SERVER", "\"https://pgt-billing.103-250-14-70.sslip.io\"")
             buildConfigField("String", "APK_FILE", "\"PGT-Staf.apk\"")
         }
     }

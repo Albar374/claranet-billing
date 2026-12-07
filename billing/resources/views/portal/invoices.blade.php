@@ -89,6 +89,7 @@
     @if($invoices->hasPages())
     <div class="mt-4">{{ $invoices->links() }}</div>
     @endif
+@include('features.branch.profile.portal-invoices')
 </div>
 @endsection
 

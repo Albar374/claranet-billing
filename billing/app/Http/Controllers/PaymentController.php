@@ -11,6 +11,7 @@ class PaymentController extends Controller
     public function index(Request $request)
     {
         $q = Payment::with(['customer', 'invoice'])->latest('paid_at');
+        \App\Support\Features\Branch\BranchAccess::applyViaCustomer($q); // MULTI CABANG
 
         if ($request->search) {
             $q->where(function ($q) use ($request) {
@@ -43,7 +44,7 @@ class PaymentController extends Controller
         // Role lain: filter owner=reseller → total disembunyikan; selain itu total hanya pelanggan ISP.
         $canSeeMitra = can_see_mitra_revenue();
         $totalScope  = $canSeeMitra ? 'all' : ($request->owner === 'reseller' ? 'hidden' : 'isp');
-        $totalMonth  = $totalScope === 'hidden' ? null : Payment::whereMonth('paid_at', now()->month)
+        $totalMonth  = $totalScope === 'hidden' ? null : \App\Support\Features\Branch\BranchAccess::applyViaCustomer(Payment::whereMonth('paid_at', now()->month)) // MULTI CABANG
             ->whereYear('paid_at', now()->year)
             ->when($totalScope === 'isp', fn($p) => $p->whereHas('customer', fn($c) => $c->whereNull('reseller_id')))
             ->sum('amount');

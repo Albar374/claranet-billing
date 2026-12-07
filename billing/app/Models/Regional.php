@@ -6,7 +6,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class Regional extends Model
 {
-    protected $fillable = ['name', 'code', 'description', 'is_active'];
+    protected $fillable = ['name', 'code', 'description', 'is_active', 'branch_id'];
 
     protected $casts = ['is_active' => 'boolean'];
 

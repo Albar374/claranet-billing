@@ -205,6 +205,7 @@
             @if($invoice->notes)
             <div class="notes-box"><strong>Catatan:</strong> {{ $invoice->notes }}</div>
             @endif
+@include('features.branch.profile.invoice-print')
             <div style="margin-bottom:6px">
                 <img src="https://api.qrserver.com/v1/create-qr-code/?size=72x72&data={{ urlencode($invoice->publicUrl()) }}" style="width:72px;height:72px;display:block">
                 <div style="font-size:9px;color:#9ca3af;margin-top:2px">Scan untuk verifikasi Invoice</div>

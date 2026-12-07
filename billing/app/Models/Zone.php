@@ -4,7 +4,7 @@ use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 class Zone extends Model {
-    protected $fillable = ['reseller_id', 'regional_id', 'name', 'description', 'is_active'];
+    protected $fillable = ['reseller_id', 'regional_id', 'name', 'description', 'is_active', 'branch_id'];
     protected $casts = ['is_active' => 'boolean'];
     public function reseller(): BelongsTo { return $this->belongsTo(Reseller::class); }
     public function regional(): BelongsTo { return $this->belongsTo(Regional::class); }

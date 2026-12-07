@@ -203,7 +203,7 @@ class StaffModuleApiController extends Controller implements HasMiddleware
      */
     private function listQuery(AppModule $m, User $user, Request $request): array
     {
-        $q = $m->query($user, $request);
+        $q = \App\Support\Features\Branch\BranchStaff::scopeModule($m, $m->query($user, $request), $user); // MULTI CABANG (no-op bila mati)
 
         $term = trim((string) $request->query('q', ''));
         if ($term !== '' && !$m->handleSearch($q, $term) && ($cols = $m->searchable())) {
@@ -588,7 +588,7 @@ class StaffModuleApiController extends Controller implements HasMiddleware
     private function find(AppModule $m, User $user, Request $request, string $id): Model
     {
         $id = $this->enterRowCompany($m, $user, $id);
-        $q = $m->query($user, $request);
+        $q = \App\Support\Features\Branch\BranchStaff::scopeModule($m, $m->query($user, $request), $user); // MULTI CABANG (no-op bila mati)
         $model = $q->whereKey($id)->first();
         abort_if(!$model, 404, 'Data tidak ditemukan.');
 

@@ -244,6 +244,7 @@ class WebMenu
                 ['route' => 'ipam.index',               'match' => 'ipam.*', 'icon' => 'fa-sitemap', 'label' => 'IPAM'], // IPAM
                 ['route' => 'packages.index',           'icon' => 'fa-box',                 'label' => 'Paket Internet'],
                 ['route' => 'regionals.index',          'icon' => 'fa-map',                 'label' => 'Regional Paket'],
+                ['route' => 'branches.index',           'match' => 'branches.*', 'icon' => 'fa-code-branch', 'label' => 'Cabang'], // MULTI CABANG
                 ['route' => 'mikrotik.config',          'icon' => 'fa-terminal',            'label' => 'Konfigurasi Mikrotik'],
                 ['route' => 'mikrotik.isolir-template', 'icon' => 'fa-paint-brush',         'label' => 'Template Isolir'],
                 ['route' => 'vouchers.index',           'match' => 'vouchers.*',           'icon' => 'fa-ticket',              'label' => 'Voucher Hotspot'],
@@ -308,6 +309,7 @@ class WebMenu
             ['section' => 'LAPORAN', 'items' => [
                 // ANALITIK BISNIS: prediksi churn & proyeksi pendapatan
                 ['route' => 'analytics.index',         'icon' => 'fa-chart-line',          'label' => 'Analitik Bisnis'],
+                ['route' => 'branch-reports.index',    'match' => 'branch-reports.*', 'icon' => 'fa-sitemap', 'label' => 'Laporan per Cabang'], // LAPORAN PER CABANG
                 ['route' => 'audit-findings.index',    'match' => 'audit-findings.*', 'icon' => 'fa-user-secret', 'label' => 'Audit & Anti-Kecurangan'], // AUDIT & ANTI-KECURANGAN
                 ['route' => 'approvals.index',         'match' => 'approvals.*', 'icon' => 'fa-stamp', 'label' => 'Persetujuan Berjenjang'], // PERSETUJUAN BERJENJANG
                 ['route' => 'reports.index',           'icon' => 'fa-coins',               'label' => 'Laporan Pendapatan'],

@@ -17,7 +17,7 @@ class ProspectCustomer extends Model
         'mikrotik_device_id', 'use_radius', 'olt_device_id', 'olt_type', 'olt_port', 'olt_ont_id',
         'vlan', 'user_vlan',
         'modem_sn', 'odp_id', 'billing_date', 'join_date', 'addon_ids',
-        'tax_enabled', 'invoice_due_days',
+        'tax_enabled', 'invoice_due_days', 'branch_id',
     ];
 
     protected $casts = [

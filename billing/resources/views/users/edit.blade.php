@@ -118,6 +118,8 @@
         </form>
     </div>
 
+    @include('features.branch._user_branches', ['user' => $user]) {{-- MULTI CABANG --}}
+
 </div>
 <script>
 (function () {

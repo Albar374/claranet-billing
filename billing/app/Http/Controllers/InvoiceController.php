@@ -40,6 +40,7 @@ class InvoiceController extends Controller
                 ->when($sz !== null, fn($q) => $q->whereIn('zone_id', $sz)))
             ->where('is_manual', false)
             ->latest();
+        \App\Support\Features\Branch\BranchAccess::applyViaCustomer($q); // MULTI CABANG
 
         if ($request->search) {
             $search  = $request->search;
@@ -133,6 +134,7 @@ class InvoiceController extends Controller
                 ->when($sz !== null, fn($q) => $q->whereIn('zone_id', $sz)))
             ->where('is_manual', false)
             ->latest();
+        \App\Support\Features\Branch\BranchAccess::applyViaCustomer($q); // MULTI CABANG
 
         if ($request->search) {
             $search  = $request->search;
@@ -181,6 +183,7 @@ class InvoiceController extends Controller
         // Base query untuk stats — ikuti filter bulan, tahun, zona, exclude reseller dan invoice manual
         $base = Invoice::query()->whereHas('customer', fn($c) => $c->whereNull('reseller_id')
             ->when($sz !== null, fn($q) => $q->whereIn('zone_id', $sz)))->where('is_manual', false);
+        \App\Support\Features\Branch\BranchAccess::applyViaCustomer($base); // MULTI CABANG
         if ($month) $base->whereMonth('period_start', $month);
         if ($year)  $base->whereYear('period_start', $year);
         if ($request->zone_id) $base->whereHas('customer', fn($c) => $c->where('zone_id', $request->zone_id));
@@ -230,6 +233,7 @@ class InvoiceController extends Controller
         $q = Invoice::with(['customer.reseller', 'package', 'payments'])
             ->whereHas('customer', fn($c) => $c->when($sz !== null, fn($q) => $q->whereIn('zone_id', $sz)))
             ->whereHas('payments', fn($p) => $p->where('is_titip', true));
+        \App\Support\Features\Branch\BranchAccess::applyViaCustomer($q); // MULTI CABANG
 
         // Filter pemilik: ISP (tanpa reseller) / Reseller. Default: tampilkan keduanya.
         if ($request->owner === 'isp') {
@@ -301,6 +305,7 @@ class InvoiceController extends Controller
         // Statistik berdasarkan pembayaran titip (ikut scope zona + filter bulan bila dipilih)
         $payBase = \App\Models\Payment::where('is_titip', true)
             ->whereHas('customer', fn($c) => $c->when($sz !== null, fn($q) => $q->whereIn('zone_id', $sz)));
+        \App\Support\Features\Branch\BranchAccess::applyViaCustomer($payBase); // MULTI CABANG
         if ($monthFilter) {
             $payBase->whereYear('paid_at', $monthFilter[0])->whereMonth('paid_at', $monthFilter[1]);
         }
@@ -423,7 +428,7 @@ class InvoiceController extends Controller
         $kemitraanMode = $request->routeIs('kemitraan.search-customers');
         $sz = safe_zone_ids(); $sr = safe_reseller_ids();
 
-        $customers = Customer::active()
+        $customers = \App\Support\Features\Branch\BranchAccess::applyToCustomers(Customer::active()) // MULTI CABANG
             ->with(['package', 'zone'])
             ->where(function ($query) use ($q) {
                 $query->where('name', 'like', "%{$q}%")

@@ -280,7 +280,7 @@ class SmartDispatch
     {
         try {
             $resellerId = $ticket->reseller_id ? (int) $ticket->reseller_id : null;
-            $cands = User::assignableTeknisi(['id', 'name', 'phone'], $resellerId);
+            $cands = \App\Support\Features\Branch\BranchStaff::preferred(User::assignableTeknisi(['id', 'name', 'phone'], $resellerId), \App\Support\Features\Branch\BranchStaff::branchIdForTicket($ticket)); // MULTI CABANG
         } catch (\Throwable $e) {
             Log::info('[SmartDispatch] kandidat gagal: ' . $e->getMessage());
             return [];

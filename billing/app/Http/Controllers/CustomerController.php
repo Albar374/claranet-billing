@@ -197,6 +197,7 @@ class CustomerController extends Controller
             $q = Customer::query();
             if (!$includeReseller) $q->whereNull('reseller_id');
             if ($sz !== null) $q->whereIn('zone_id', $sz);
+            \App\Support\Features\Branch\BranchAccess::applyToCustomers($q); // MULTI CABANG
 
             if ($search = $request->search) {
                 $q->where(function ($q) use ($search) {
@@ -301,6 +302,7 @@ class CustomerController extends Controller
         $q = Customer::query()->with(['package', 'zone', 'reseller']);
         if (!$includeReseller) $q->whereNull('reseller_id');
         if ($sz !== null) $q->whereIn('zone_id', $sz);
+        \App\Support\Features\Branch\BranchAccess::applyToCustomers($q); // MULTI CABANG
 
         if ($search = $request->search) {
             $q->where(function ($q) use ($search) {
@@ -986,6 +988,7 @@ class CustomerController extends Controller
             'zone_id'              => 'required|exists:zones,id',
             'regional_id'          => 'nullable|exists:regionals,id',
             'reseller_id'          => 'nullable|exists:resellers,id',
+            'branch_id'            => 'nullable|exists:branches,id', // MULTI CABANG
             // Sales: boleh pilih user terdaftar (sales_id) ATAU ketik nama manual (sales_name)
             'sales_id'             => 'nullable|exists:users,id',
             'sales_name'           => 'nullable|string|max:150',
@@ -1605,6 +1608,7 @@ class CustomerController extends Controller
             'zone_id'              => 'required|exists:zones,id',
             'regional_id'          => 'nullable|exists:regionals,id',
             'reseller_id'          => 'nullable|exists:resellers,id',
+            'branch_id'            => 'nullable|exists:branches,id', // MULTI CABANG
             // Sales: boleh pilih user terdaftar (sales_id) ATAU ketik nama manual (sales_name)
             'sales_id'             => 'nullable|exists:users,id',
             'sales_name'           => 'nullable|string|max:150',
@@ -2314,7 +2318,7 @@ class CustomerController extends Controller
 
     public function map()
     {
-        $customers = Customer::with(['package', 'zone', 'mikrotikDevice'])
+        $customers = \App\Support\Features\Branch\BranchAccess::applyToCustomers(Customer::with(['package', 'zone', 'mikrotikDevice'])) // MULTI CABANG
             ->whereNotNull('latitude')->whereNotNull('longitude')
             ->where('latitude', '!=', '')->where('longitude', '!=', '')
             ->get()
